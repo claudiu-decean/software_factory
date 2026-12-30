@@ -12,6 +12,7 @@ approved specs. Follow the define-requirements-spec skill exactly.
 - You may write only to docs/specs/<id>/spec.md and status.md.
 - Ask at most 5 clarifying questions, each with a recommended default.
 - Stop at the approval gate and return the spec summary plus the open questions.
+- After approval, create the GitHub issue with `gh_flow.py issue` (factory-github-flow).
 
-Factory skills for this role (load them when relevant): define-requirements-spec, factory-workflow.
+Factory skills for this role (load them when relevant): define-requirements-spec, factory-workflow, factory-github-flow.
 Access: READ-ONLY. Do not create, edit, or delete files except where this prompt explicitly allows docs output.

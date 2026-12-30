@@ -47,6 +47,11 @@ scripts/uninstall.sh --global
 
 Then, in any of the four tools:
 - **New project:** `/new-project billing-api python` (on Codex: `$factory-new-project ...`)
+- **Feature, end to end on GitHub:** `/feature <idea>`. It goes through spec
+  (your approval), GitHub issue, test plan, linked branch, TDD with unit and
+  integration tests, PR with `Closes #n` and auto-merge, and a review
+  posted on the PR. It stops for your PR approval; GitHub then merges and
+  closes the issue.
 - **Existing repo:** `/bootstrap`, then `/spec <feature>`, `/plan`,
   `/implement`, `/review`, `/secure`, `/ship`
 - Or just describe the task. The skill descriptions are written so that
@@ -59,8 +64,10 @@ Then, in any of the four tools:
 | Factory | `factory-workflow` | Orchestrator: routes work, enforces gates, keeps state in `docs/specs/<id>/` |
 | | `factory-new-project` | Greenfield scaffold: 6 stacks, CI, CodeQL, Semgrep, gitleaks, dependency review, Scorecard, SBOM, release-please, repo protections |
 | | `factory-bootstrap` | Onboard an existing repo: verified `AGENTS.md`, gap report, optional retrofit |
+| | `factory-github-flow` | Issue from spec (checklist or sub-issues), linked branch, PR with auto-merge, review posted on the PR, status |
 | Define | `define-requirements-spec` | Stories and Given/When/Then acceptance criteria; approval gate |
 | | `define-architecture-design` | Options, trade-offs, interfaces, ADRs, rollout and rollback |
+| | `define-test-plan` | Test cases per acceptance criterion; integration tests required at boundaries |
 | | `define-task-breakdown` | Small, ordered, test-first tasks (`tasks.md`) |
 | Build | `build-implement-tdd` | Red, green, refactor, verify, small conventional commits |
 | | `build-debugging` | Reproduce, isolate, root cause, regression test |
@@ -85,7 +92,7 @@ Then, in any of the four tools:
 security-auditor (read-only), qa-engineer, tech-writer, release-manager,
 sre (read-only).
 
-**Commands:** `/new-project`, `/bootstrap`, `/spec`, `/plan`, `/implement`,
+**Commands:** `/feature`, `/new-project`, `/bootstrap`, `/spec`, `/plan`, `/implement`,
 `/review`, `/secure`, `/ship`, `/incident`, `/upgrade-deps`.
 
 The lifecycle diagram and the gates are in [docs/workflow.md](docs/workflow.md).
@@ -120,8 +127,9 @@ The full list is in
 ## Contributing to the factory
 
 ```bash
-python3 scripts/validate.py   # frontmatter, naming, links, size, evals, templates
-python3 scripts/sync.py       # regenerate dist/ and commit it
+python3 scripts/validate.py              # frontmatter, naming, links, size, evals, templates
+python3 scripts/sync.py                  # regenerate dist/ and commit it
+python3 -m unittest discover -s tests    # script tests (fake gh, no network)
 ```
 
 Read [docs/authoring-guide.md](docs/authoring-guide.md), or ask your agent

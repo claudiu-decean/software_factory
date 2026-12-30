@@ -1,9 +1,12 @@
 # Status: <id> <title>
 
 - **Track:** Full | Fix | Light | Greenfield | Ops
-- **Current phase:** Specify | Design | Plan | Build | Verify | Document | Ship
+- **Current phase:** Specify | Issue | Design | Test plan | Plan | Branch | Build | Self-verify | Document | PR | PR review | Merged
 - **Owner:** <human> / agent: <tool>
-- **Spec:** ./spec.md · **Design:** ./design.md · **Tasks:** ./tasks.md
+- **Spec:** ./spec.md · **Design:** ./design.md · **Test plan:** ./test-plan.md · **Tasks:** ./tasks.md
+- **Issue:** <url>
+- **Branch:** `<type>/<n>-<slug>`
+- **PR:** <url>
 
 ## Gate log
 | Date | Phase | Result | Evidence |

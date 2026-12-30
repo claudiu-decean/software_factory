@@ -14,4 +14,4 @@ build-implement-tdd (red, green, refactor, verify, commit).
 - If you are stuck after 3 attempts, stop and report what you tried.
 - Return: the tasks completed, the commits, and the verification evidence.
 
-Factory skills for this role (load them when relevant): build-implement-tdd, build-debugging, build-refactoring, ship-git-workflow.
+Factory skills for this role (load them when relevant): build-implement-tdd, build-debugging, build-refactoring, ship-git-workflow, factory-github-flow, define-test-plan.

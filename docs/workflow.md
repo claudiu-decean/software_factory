@@ -1,9 +1,30 @@
 # The factory lifecycle
 
+## Feature flow (Full track, GitHub-native)
+
+```mermaid
+flowchart TD
+  A[define-requirements-spec] -->|human approves spec| B[gh_flow issue<br/>issue + AC checklist<br/>or sub-issues]
+  B --> C[define-architecture-design]
+  C --> D[define-test-plan<br/>unit + integration per AC]
+  D --> E[define-task-breakdown]
+  E --> F[gh_flow branch<br/>linked to issue]
+  F --> G[build-implement-tdd<br/>red → green → refactor]
+  G --> H[verify-security-review<br/>verify-static-analysis]
+  H --> I[ship-documentation]
+  I --> J[gh_flow pr<br/>Closes #n + test plan<br/>auto-merge on]
+  J --> K[verify-code-review<br/>gh_flow review posted on PR]
+  K -->|changes requested| G
+  K --> L{human approves<br/>+ required checks green}
+  L -->|GitHub auto-merge, squash| M[merged · branch deleted · issue closed]
+```
+
+## All skills by phase
+
 ```mermaid
 flowchart LR
   subgraph Define
-    S[define-requirements-spec] -->|human approves| D[define-architecture-design] --> T[define-task-breakdown]
+    S[define-requirements-spec] --> D[define-architecture-design] --> TP[define-test-plan] --> T[define-task-breakdown]
   end
   subgraph Build
     I[build-implement-tdd]
@@ -28,9 +49,12 @@ flowchart LR
     MIG[ops-database-migration]
     RB[ops-runbook-authoring]
   end
+  GH[factory-github-flow] -.issue / branch / PR / review.- S
+  GH -.- GIT
+  GH -.- CR
   NP[factory-new-project] --> S
   BS[factory-bootstrap] --> S
-  T --> I --> CR --> SR --> SA --> DOC
+  T --> I --> SR --> SA --> DOC
   DBG --> I
   REL --> OBS
   INC --> DBG
@@ -42,20 +66,22 @@ and enforces the gates.
 
 | Track | Sequence | Human gates |
 |---|---|---|
-| Greenfield | new-project, then spec, then the Full track | GitHub creation; spec |
-| Full | spec, design, tasks, TDD, review, security, static analysis, docs, PR | spec; design if risky; merge |
-| Fix | debugging, TDD (regression test first), review, PR | merge |
-| Light | refactoring, review, PR | merge |
+| Greenfield | new-project, then the Full track | GitHub repo creation; spec |
+| Full | spec → issue → design → test plan → tasks → linked branch → TDD → security/static → docs → PR (auto-merge) → PR review | spec; design if risky; **PR approval** (GitHub then merges) |
+| Fix | debugging → fix issue → linked branch → regression test → PR → review | PR approval |
+| Light | refactoring → branch → PR → review | PR approval |
+| Offline | Full track without issue, branch link, or auto-merge; local review | spec; merge |
 | Ops | incident, observability, dependencies, or migration skill | every production action |
 
 **State** lives in `docs/specs/<id>-<slug>/` (`spec.md`, `design.md`,
-`tasks.md`, `status.md`), so any tool or a fresh session can pick up where
+`test-plan.md`, `tasks.md`, `status.md`, `.github-flow.json`), so any tool or a fresh session can pick up where
 the last one left off.
 
 **Agents per phase.** Where the tool supports subagents, the phases map to
 these roles:
-- `product-analyst` for spec
+- `product-analyst` for spec and issue
 - `architect` for design and plan
+- `qa-engineer` for the test plan
 - `implementer` for build
 - `reviewer`, `security-auditor`, and `qa-engineer` for verify
 - `tech-writer` for docs

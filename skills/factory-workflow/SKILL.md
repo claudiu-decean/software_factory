@@ -13,7 +13,7 @@ metadata:
   version: 1.0.0
   inputs: [user request, issue link, or spec id]
   outputs: [docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)]
-  next: [define-requirements-spec, factory-new-project, build-debugging]
+  next: [define-requirements-spec, factory-github-flow, factory-new-project, build-debugging]
 ---
 
 # Factory workflow
@@ -39,7 +39,7 @@ skip a gate silently; if you skip one, say so and say why.
 | Request looks like | Start at | Track |
 |---|---|---|
 | "New project / new repo / start from scratch" | factory-new-project | Greenfield |
-| New feature, story, epic | define-requirements-spec | Full |
+| New feature, story, epic (`/feature`) | define-requirements-spec | Full |
 | Bug, regression, failing test | build-debugging | Fix |
 | "Clean up / restructure" with no behavior change | build-refactoring | Light |
 | Review a PR or diff | verify-code-review | Verify only |
@@ -51,32 +51,50 @@ skip a gate silently; if you skip one, say so and say why.
 | CI broken / add pipeline | ship-ci-cd-pipeline | Ship |
 | Cut a release | ship-release-management | Ship |
 
-## Phases and gates (Full track)
+## Phases and gates (Full track, GitHub-native)
 | # | Phase | Skill | Exit gate |
 |---|---|---|---|
 | 1 | Specify | define-requirements-spec | `spec.md` has testable acceptance criteria; **human approves** |
-| 2 | Design | define-architecture-design | `design.md` (+ ADR if a significant decision); **human approves** if risky |
-| 3 | Plan | define-task-breakdown | `tasks.md`: every task small, ordered, with a verify step |
-| 4 | Build | build-implement-tdd | All tasks done; verify commands green |
-| 5 | Verify | verify-code-review, verify-security-review, verify-static-analysis (+ verify-testing-strategy / verify-performance-review when relevant) | No open blocker/major findings |
-| 6 | Document | ship-documentation | README/CHANGELOG/API docs updated |
-| 7 | Ship | ship-git-workflow | PR opened with template filled, CI green |
+| 2 | Issue | factory-github-flow `issue` | GitHub issue created (AC checklist, or sub-issues if > 5 tasks or any `[P]`); spec folder renamed `<issue#>-<slug>` |
+| 3 | Design | define-architecture-design | `design.md` (+ ADR if significant); **human approves** if risky |
+| 4 | Test plan | define-test-plan | `test-plan.md`: test cases per AC; boundary ACs have integration tests |
+| 5 | Plan | define-task-breakdown | `tasks.md`: small ordered tasks, each naming its test-case IDs |
+| 6 | Branch | factory-github-flow `branch` | Branch `feat/<n>-<slug>` linked to the issue and checked out |
+| 7 | Build | build-implement-tdd | All tasks done; unit **and** integration tests green; test plan statuses `green` |
+| 8 | Self-verify | verify-security-review, verify-static-analysis (+ verify-performance-review when relevant) | No open Blocker or Major findings locally |
+| 9 | Document | ship-documentation | README/CHANGELOG/API docs updated |
+| 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; **auto-merge enabled** |
+| 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
+| 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges (squash) and closes the issue |
 
-Fix track: debugging, then implement-tdd (regression test first), then
-code-review, then git-workflow. Light track: refactoring, then code-review,
-then git-workflow.
+Steps 2 and 6 need an authenticated `gh` and a GitHub remote. Use
+`gh_flow.py status <pr>` to see what blocks the merge.
+
+**Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
+existing bug issue) → `branch <issue#> --type fix` → build-implement-tdd
+(regression test first) → `pr` → PR review → human approval → auto-merge.
+**Light track:** build-refactoring → issue optional → `branch` → `pr` →
+PR review → auto-merge.
+
+**Offline track** (no GitHub, or the user opts out): run the same phases,
+but skip steps 2, 6, and 12. Do the review locally (verify-code-review on
+the branch diff), then hand off with ship-git-workflow. Record "offline" in
+`status.md`.
 
 ## State on disk
 Keep progress in files, not only in context, so any agent (or a fresh
 session) can resume:
 ```
 docs/specs/<id>-<slug>/
-  spec.md     # phase 1
-  design.md   # phase 2
-  tasks.md    # phase 3, checkboxes updated as you go
-  status.md   # current phase, gate results, open questions, decisions
+  spec.md            # phase 1 (Issue / PR links filled in automatically)
+  design.md          # phase 3
+  test-plan.md       # phase 4, status column updated during build
+  tasks.md           # phase 5, checkboxes updated as you go
+  status.md          # current phase, gate log, decisions, issue/branch/PR links
+  .github-flow.json  # issue, sub-issues, branch, PR (written by gh_flow.py)
 ```
-`<id>` is an issue number, or the next free 4-digit number. Template:
+Before the issue exists, `<id>` is the next free 4-digit number. After the
+issue phase, it is the issue number. Template:
 [references/status-template.md](references/status-template.md).
 
 ## Operating rules
@@ -100,4 +118,5 @@ docs/specs/<id>-<slug>/
 - [ ] Every gate on the chosen track passed, or was skipped with a stated reason
 - [ ] `status.md` records the gate evidence
 - [ ] Verify commands green on the final commit
-- [ ] PR (or handoff summary) links the spec and lists any follow-ups
+- [ ] Issue, linked branch, and PR recorded in `status.md` (or the offline track is noted)
+- [ ] PR merged by auto-merge after human approval (or waiting, with `status` reported)

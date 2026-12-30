@@ -12,7 +12,7 @@ metadata:
   version: 1.0.0
   inputs: [request text, issue, stakeholder notes]
   outputs: [docs/specs/<id>-<slug>/spec.md]
-  next: [define-architecture-design, define-task-breakdown]
+  next: [factory-github-flow, define-test-plan, define-architecture-design]
 ---
 
 # Requirements spec
@@ -41,6 +41,10 @@ metadata:
 6. **Gate: get human approval.** Present a short summary and the open
    questions. Do not proceed to design or code until approved. Record the
    approval in `status.md`.
+7. **Create the GitHub issue** with **factory-github-flow**:
+   `gh_flow.py issue docs/specs/<id>-<slug>`. The issue number becomes the
+   spec id. If GitHub is unavailable, note "offline" in `status.md`.
+   Then continue with define-test-plan.
 
 ## Rubric (every item must be yes)
 - Could a tester write tests from the acceptance criteria alone?
@@ -55,3 +59,4 @@ metadata:
 - [ ] Every story has acceptance criteria in Given/When/Then form
 - [ ] Open questions listed with owners
 - [ ] Human approval recorded in `status.md`
+- [ ] GitHub issue created and linked (or offline noted)

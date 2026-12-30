@@ -17,6 +17,14 @@ body:
     validations:
       required: true
   - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: One per line, Given/When/Then
+      placeholder: "- [ ] AC1: Given ..., when ..., then ...\n- [ ] AC2: Given ..., when ..., then ..."
+    validations:
+      required: true
+  - type: textarea
     id: alternatives
     attributes:
       label: Alternatives considered
