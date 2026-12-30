@@ -107,11 +107,11 @@ class RunnerTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_evals(self, mapping, *extra):
+    def run_evals(self, mapping, *extra, json_out=True):
         self.map.write_text(json.dumps(mapping))
         env = dict(os.environ, FAKE_CLAUDE_MAP=str(self.map), FAKE_CLAUDE_ARGS=str(self.args))
         return subprocess.run([sys.executable, str(SCRIPT), "--claude", str(self.claude),
-                               "--evals-dir", str(self.evals), "--json", *extra],
+                               "--evals-dir", str(self.evals), *(["--json"] if json_out else []), *extra],
                               capture_output=True, text=True, env=env)
 
     # TC38
@@ -166,6 +166,27 @@ class RunnerTest(unittest.TestCase):
                              "--timeout", "20")
         report = json.loads(res.stdout)
         self.assertEqual((report["errors"], report["overall"]["trigger_rate"]), ([], 1.0))
+
+    # TC45
+    def test_exit_2_when_most_probes_error_but_not_below_half(self):
+        bad = {"crash": "__api_error__", "fail": "__api_error__", "bug": "build-debugging"}
+        res = self.run_evals(bad)  # 2 errors of 4 probes (the near miss is fine): exactly half
+        self.assertEqual(res.returncode, 0, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report["overall"]["should"], 1)  # errored probes are not scored
+        self.assertEqual(report["skills"]["build-debugging"]["misses"], [])
+        res = self.run_evals(dict(bad, slow="__api_error__"))
+        self.assertEqual(res.returncode, 2, res.stderr)
+        self.assertIn("3 of 4 probes errored", res.stderr)
+
+    # TC46
+    def test_table_lists_errors_with_stderr_tail(self):
+        res = self.run_evals({"fail": "__exit__", "crash": "build-debugging", "bug": "build-debugging"},
+                             json_out=False)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("ERRORS (1)", res.stdout)
+        self.assertIn("build-debugging: 'why does it fail'", res.stdout)
+        self.assertIn("cannot reach the API", res.stdout)
 
     # TC41
     def test_missing_claude_is_a_clear_error(self):

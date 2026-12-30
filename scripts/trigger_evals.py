@@ -12,7 +12,8 @@ editing and shell tools disallowed, and each run stopped as soon as a skill is l
 
 Prints a table (or --json) of the per-skill and overall should-trigger and false-trigger rates.
 Exit 0 when the overall should-trigger rate is at least --min-trigger-rate (default 0.8),
-1 when it is below, 2 on a usage or runner error. Each prompt is one model call: mind the cost.
+1 when it is below, 2 on a usage error or when more than half of the probes errored (timeout, API
+error, early exit). Each prompt is one model call: mind the cost.
 Stdlib only, Python 3.9+.
 """
 from __future__ import annotations
@@ -180,6 +181,8 @@ def score(results: list[dict]) -> dict:
     for r in results:
         s = per.setdefault(r["skill"], {"should": 0, "triggered": 0, "should_not": 0, "false_triggers": 0,
                                         "misses": [], "false": []})
+        if r.get("error"):
+            continue  # a failed probe says nothing about the description
         if r["kind"] == "should":
             s["should"] += 1
             if r["invoked"] == r["skill"]:
@@ -213,6 +216,10 @@ def table(report: dict) -> str:
     o = report["overall"]
     rows.append(f"{'OVERALL':32} {_pct(o['trigger_rate']):>8} {_pct(o['false_trigger_rate']):>8}"
                 f"   ({o['triggered']}/{o['should']} triggered, {o['false_triggers']}/{o['should_not']} false)")
+    errors = report.get("errors") or []
+    if errors:
+        rows.append(f"ERRORS ({len(errors)}), left out of the rates:")
+        rows += [f"    {e['skill']}: {e['prompt']!r}: {' | '.join(e['error'].splitlines())}" for e in errors]
     return "\n".join(rows)
 
 
@@ -277,12 +284,13 @@ def main(argv=None) -> int:
         shutil.rmtree(proj, ignore_errors=True)
 
     errors = [r for r in results if r["error"]]
-    if errors and len(errors) == len(results):
-        print(f"error: every run failed; first error: {errors[0]['error']}", file=sys.stderr)
-        return 2
     report = score(results)
     report["errors"] = [{"skill": r["skill"], "prompt": r["prompt"], "error": r["error"]} for r in errors]
     print(json.dumps(report, separators=(",", ":")) if args.json else table(report))
+    if len(errors) * 2 > len(results):
+        print(f"error: {len(errors)} of {len(results)} probes errored, so the rates mean little; "
+              f"first error: {errors[0]['error']}", file=sys.stderr)
+        return 2
     rate = report["overall"]["trigger_rate"]
     if rate is None or rate < args.min_trigger_rate:
         print(f"FAIL: should-trigger rate {_pct(rate).strip()} is below {args.min_trigger_rate:.0%}", file=sys.stderr)

@@ -15,8 +15,8 @@ and T8 are independent of them and of each other.
 
 ## T2: Report errors and exit 2 when most probes fail  (covers AC2.1, AC2.2)
 - Tests: TC45, TC46
-- [ ] Implement in: `scripts/trigger_evals.py` (`score`, `table`, `main`); leave errored probes out of the rates
-- [ ] Verify: `python3 -m unittest tests.test_trigger_evals`
+- [x] Implement in: `scripts/trigger_evals.py` (`score`, `table`, `main`); leave errored probes out of the rates
+- [x] Verify: `python3 -m unittest tests.test_trigger_evals`
 - Depends on: T1
 
 ## T3: `--runs N` reports the mean  (covers AC1.2)
