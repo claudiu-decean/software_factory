@@ -62,6 +62,16 @@ class EvalFileTest(unittest.TestCase):
         self.assertEqual(validate.overlap_eval_errors(evals, validate.load_overlaps()), [])
 
 
+class NearMissMessageTest(unittest.TestCase):
+    # TC60
+    def test_self_expecting_near_miss_message(self):
+        data = dict(GOOD, should_not_trigger=GOOD["should_not_trigger"]
+                    + [{"prompt": "x", "expect": "build-debugging"}])
+        errs = validate.eval_errors("build-debugging", data, SKILLS)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("must name another skill", errs[0])
+
+
 class EventParsingTest(unittest.TestCase):
     # TC36
     def test_skill_is_read_from_a_skill_tool_use(self):

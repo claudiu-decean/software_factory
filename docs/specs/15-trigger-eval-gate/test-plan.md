@@ -20,7 +20,7 @@ IDs continue from TC42 (#10), because the tests share files.
 | TC55 | AC3.1 | integration | test_pr_warns_when_no_approval_required | tests/test_gh_flow.py | green |
 | TC56 | AC3.1 | integration | test_status_waits_when_rules_or_review_decision_require_approval | tests/test_gh_flow.py | green |
 | TC57 | AC3.1 | integration | test_rules_lookup_failure_falls_back_to_review_decision | tests/test_gh_flow.py | green |
-| TC58 | AC4.1 | unit | test_description_warning_and_error_limits | tests/test_listing_budget.py | planned |
-| TC59 | AC4.2 | unit | test_long_reference_needs_contents (100 and 101 lines) | tests/test_context_budget.py | planned |
-| TC60 | AC4.4 | unit | test_self_expecting_near_miss_message | tests/test_trigger_evals.py | planned |
+| TC58 | AC4.1 | unit | test_description_warning_and_error_limits | tests/test_listing_budget.py | green |
+| TC59 | AC4.2 | unit | test_long_reference_needs_contents (100 and 101 lines) | tests/test_context_budget.py | green |
+| TC60 | AC4.4 | unit | test_self_expecting_near_miss_message | tests/test_trigger_evals.py | green |
 | TC61 | AC4.3, AC4.4 | manual | Read the two docs against the cited pages | docs/compatibility.md, evals/README.md | planned |

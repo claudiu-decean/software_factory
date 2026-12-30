@@ -38,6 +38,10 @@ MAX_LINES = 500
 # has a budget: Claude Code truncates past its listing budget, and Codex falls back
 # to names only past about 8,000 characters.
 MAX_DESC = 500
+# Softer targets that keep headroom in the listing; stack skills are many, so tighter.
+WARN_DESC, WARN_STACK_DESC = 350, 250
+# Agents often preview a long file; a Contents section shows them what else is in it.
+REF_TOC_LINES = 100
 MAX_LISTING = 8000
 OVERLAPS = EVALS / "overlaps.json"
 # A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
@@ -116,6 +120,19 @@ def description_errors(desc: str) -> list[str]:
     return out
 
 
+def description_warnings(name: str, desc: str) -> list[str]:
+    limit = WARN_STACK_DESC if name.startswith("stack-") else WARN_DESC
+    if limit < len(desc) <= MAX_DESC:
+        return [f"description is {len(desc)} chars (aim for {limit} or less)"]
+    return []
+
+
+def reference_errors(text: str) -> list[str]:
+    if len(text.splitlines()) > REF_TOC_LINES and not re.search(r"^## Contents\s*$", text, flags=re.M):
+        return [f"over {REF_TOC_LINES} lines: add a '## Contents' section near the top"]
+    return []
+
+
 def listing_errors(descs: dict[str, str]) -> list[str]:
     total = sum(len(name) + len(desc) for name, desc in descs.items())
     if total > MAX_LISTING:
@@ -170,7 +187,9 @@ def eval_errors(name: str, data: dict, skills: set[str]) -> list[str]:
             out.append("each should_not_trigger item needs a 'prompt'")
             continue
         expect = item.get("expect")
-        if expect is not None and (expect not in skills or expect == name):
+        if expect == name:
+            out.append(f"should_not_trigger 'expect' must name another skill, not {name!r}")
+        elif expect is not None and expect not in skills:
             out.append(f"should_not_trigger expects unknown skill {expect!r}")
         elif expect:
             near += 1
@@ -247,6 +266,8 @@ def validate_skills() -> set[str]:
             err(skill_md, "description is required")
         for e in description_errors(desc) if desc else []:
             err(skill_md, e)
+        for w in description_warnings(d.name, desc):
+            warn(skill_md, w)
         descs[d.name] = desc
         meta = fm.get("metadata", {})
         if not isinstance(meta, dict):
@@ -285,6 +306,8 @@ def validate_skills() -> set[str]:
             err(skill_md, e)
         for ref in (d / "references").rglob("*.md") if (d / "references").exists() else []:
             check_links(ref)
+            for e in reference_errors(ref.read_text(encoding="utf-8")):
+                err(ref, e)
         eval_json = EVALS / f"{d.name}.json"
         if not eval_json.exists():
             err(skill_md, f"missing eval evals/{d.name}.json")

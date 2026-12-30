@@ -48,10 +48,10 @@ and T8 are independent of them and of each other.
 
 ## T7 [P]: Tighter validator rules  (covers AC4.1, AC4.2, AC4.4)
 - Tests: TC58, TC59, TC60
-- [ ] Implement in: `scripts/validate.py`
-- [ ] Add `## Contents` to `skills/stack-python-pytorch/references/testing-patterns.md`
-- [ ] State the new limits in `docs/authoring-guide.md`
-- [ ] Verify: `python3 scripts/validate.py` reports 0 errors and 0 warnings
+- [x] Implement in: `scripts/validate.py`
+- [x] Add `## Contents` to `skills/stack-python-pytorch/references/testing-patterns.md`
+- [x] State the new limits in `docs/authoring-guide.md`
+- [x] Verify: `python3 scripts/validate.py` reports 0 errors and 0 warnings
 - Depends on: none
 
 ## T8 [P]: Document listing budgets and competing built-ins  (covers AC4.3, AC4.4)

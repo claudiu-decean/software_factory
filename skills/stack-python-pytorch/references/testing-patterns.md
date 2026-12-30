@@ -1,5 +1,9 @@
 # PyTorch testing patterns (copy-ready)
 
+## Contents
+- [What to test, and why](#what-to-test-and-why)
+- [Fixtures](#fixtures): `conftest.py`, unit tests, training smoke test
+
 ## What to test, and why
 CPU-only CI must run the suite. Mark GPU tests and skip them without a GPU:
 `@pytest.mark.gpu` plus `pytest.mark.skipif(not torch.cuda.is_available(), ...)`.
