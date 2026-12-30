@@ -1,6 +1,7 @@
 # Review: <PR/branch>
 
 **Verdict:** Approve | Approve with nits | Request changes
+**Scope:** matches intent | unneeded changes flagged below
 **Scope reviewed:** <files/commits> · **Checks run:** <commands + result>
 
 ## Findings
