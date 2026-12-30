@@ -279,9 +279,17 @@ class WorkflowTest(unittest.TestCase):
     def test_trigger_evals_job_is_path_filtered_and_skips_without_the_secret(self):
         text = (ROOT / ".github/workflows/trigger-evals.yml").read_text()
         for needle in ("pull_request:", "skills/**", "evals/**", "ANTHROPIC_API_KEY",
-                       "scripts/trigger_evals.py", "--min-trigger-rate 0.8", "needs.secret.outputs.present"):
+                       "scripts/trigger_evals.py", "needs.secret.outputs.present"):
             self.assertIn(needle, text)
         self.assertNotIn("pull_request_target", text)
+
+    # TC53
+    def test_workflow_compares_with_base_and_model_is_configurable(self):
+        text = (ROOT / ".github/workflows/trigger-evals.yml").read_text()
+        for needle in ("fetch-depth: 2", "git archive HEAD^1 skills", "--compare-skills-dir",
+                       "vars.TRIGGER_EVAL_MODEL || 'haiku'", "vars.TRIGGER_EVAL_RUNS || '2'", '--runs "$RUNS"'):
+            self.assertIn(needle, text)
+        self.assertNotIn("--min-trigger-rate", text)  # the runner's default covers a run without a base
 
 
 if __name__ == "__main__":

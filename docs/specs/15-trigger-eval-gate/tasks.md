@@ -33,9 +33,9 @@ and T8 are independent of them and of each other.
 
 ## T5: Run the comparison in CI  (covers AC1.1, AC1.2)
 - Tests: TC53
-- [ ] Implement in: `.github/workflows/trigger-evals.yml` (base from `HEAD^1`, model and runs variables)
-- [ ] Document the gate, options, cost, and exit codes in `evals/README.md`; correct the 80% wording in `docs/authoring-guide.md`
-- [ ] Verify: `python3 -m unittest tests.test_trigger_evals`
+- [x] Implement in: `.github/workflows/trigger-evals.yml` (base from `HEAD^1`, model and runs variables)
+- [x] Document the gate, options, cost, and exit codes in `evals/README.md`; correct the 80% wording in `docs/authoring-guide.md`
+- [x] Verify: `python3 -m unittest tests.test_trigger_evals`
 - Depends on: T4
 
 ## T6 [P]: Warn when nothing requires an approval  (covers AC3.1)

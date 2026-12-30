@@ -101,4 +101,5 @@ three should-trigger prompts, should-not-trigger prompts that include a
 **near miss** (a prompt another skill owns, named in `expect`), and an
 expected-behavior checklist. When you change a skill, run
 `python3 scripts/trigger_evals.py --skills <name>` (Claude Code, ≥ 80% trigger
-rate) and check at least one other tool by hand.
+rate) and check at least one other tool by hand. CI compares the PR with its
+base instead and fails on a regression ([evals/README.md](../evals/README.md)).
