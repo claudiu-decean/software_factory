@@ -107,7 +107,7 @@ not be reported as merging without review.)
 ### CI workflow
 - Check out with `fetch-depth: 2` and extract the base from `HEAD^1`, the
   exact commit the PR was merged onto. (#13 used `base.sha`.)
-- Model: `vars.TRIGGER_EVAL_MODEL`, or `haiku`. Runs:
+- Model: `vars.TRIGGER_EVAL_MODEL`, or the CLI's default. Runs:
   `vars.TRIGGER_EVAL_RUNS`, or 2.
 - `workflow_dispatch` has no base, so it keeps the 80% threshold.
 
@@ -142,14 +142,14 @@ The job is not a required check, so a bad gate cannot block a merge. Roll
 back by reverting the PR. No migration.
 
 ## Risks and open questions
-- **Cost:** 178 prompts x 2 sides x 2 runs = 712 haiku calls per run. #13's
-  workflow put a one-run comparison at about $1.30, so expect roughly $2.60.
-  Setting `TRIGGER_EVAL_RUNS` to 1 halves it, with more noise.
+- **Cost:** 178 prompts x 2 sides x 2 runs = 712 calls per run, on the CLI's
+  default model. Not measured. Setting `TRIGGER_EVAL_RUNS` to 1 halves it,
+  with more noise.
 - **`haiku` rarely loads a skill in the probe.** A sample on 2026-12-30 (five
   skills, 30 should-trigger probes each) loaded the expected skill in 20% with
   `haiku`, 43% with `haiku` limited to `--tools Skill`, and 63% with the CLI's
-  default model. A low base leaves the gate little to lose. Open: change the CI
-  model or the probe's tools.
+  default model. A low base leaves the gate little to lose, so the owner approved
+  the CLI's default model for CI.
 - **Noise is unmeasured.** The gate trips at a net change of 6 of 102
   should-trigger prompts, or 4 of 76 near misses. If it fails on unchanged
   skills, raise the runs before the tolerance.

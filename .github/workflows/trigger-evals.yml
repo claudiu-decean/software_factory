@@ -60,7 +60,7 @@ jobs:
       - name: Run trigger evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          TRIGGER_EVAL_MODEL: ${{ vars.TRIGGER_EVAL_MODEL || 'haiku' }}
+          TRIGGER_EVAL_MODEL: ${{ vars.TRIGGER_EVAL_MODEL }}
           RUNS: ${{ vars.TRIGGER_EVAL_RUNS || '2' }}
         run: |
           args=(--claude "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" --jobs 8 --runs "$RUNS")

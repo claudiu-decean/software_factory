@@ -297,7 +297,7 @@ class WorkflowTest(unittest.TestCase):
     def test_workflow_compares_with_base_and_model_is_configurable(self):
         text = (ROOT / ".github/workflows/trigger-evals.yml").read_text()
         for needle in ("fetch-depth: 2", "git archive HEAD^1 skills", "--compare-skills-dir",
-                       "vars.TRIGGER_EVAL_MODEL || 'haiku'", "vars.TRIGGER_EVAL_RUNS || '2'", '--runs "$RUNS"'):
+                       "TRIGGER_EVAL_MODEL: ${{ vars.TRIGGER_EVAL_MODEL }}\n", "vars.TRIGGER_EVAL_RUNS || '2'", '--runs "$RUNS"'):
             self.assertIn(needle, text)
         self.assertNotIn("--min-trigger-rate", text)  # the runner's default covers a run without a base
 

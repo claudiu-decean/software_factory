@@ -15,6 +15,8 @@
 | 2026-12-30 | Build T1-T8 | green | 112/112 tests; validate 0 errors, 0 warnings; dist up to date; `gh_flow.py status 14` warns |
 
 ## Decisions
+- 2026-12-30: the owner approved the CLI's default model for CI (not
+  `haiku`), and a PR with auto-merge off.
 - Not tested: the `trigger-evals` workflow in CI (no `ANTHROPIC_API_KEY`
   secret). The runner was run locally against the real CLI (2.1.352).
 - One test was red on the untouched branch when the checkout sits under the

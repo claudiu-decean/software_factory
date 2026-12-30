@@ -39,7 +39,7 @@ the factory skills, and reports per skill and overall:
 To check a change the way CI does:
 ```bash
 mkdir -p /tmp/base && git archive main skills | tar -x -C /tmp/base
-python3 scripts/trigger_evals.py --model haiku --runs 2 --compare-skills-dir /tmp/base/skills
+python3 scripts/trigger_evals.py --runs 2 --compare-skills-dir /tmp/base/skills
 ```
 
 **Gate.** Both sides run the same evals, interleaved in one pool, so model
@@ -56,8 +56,9 @@ are listed with the end of stderr and left out of the rates.
 **CI** (`.github/workflows/trigger-evals.yml`, not a required check) runs this
 on pull requests that touch `skills/` or `evals/`, when the
 `ANTHROPIC_API_KEY` secret is set. The repository variables
-`TRIGGER_EVAL_MODEL` (default `haiku`) and `TRIGGER_EVAL_RUNS` (default 2)
-tune it. Cost: 178 prompts x 2 sides x 2 runs = 712 model calls.
+`TRIGGER_EVAL_MODEL` (default: the CLI's default model) and
+`TRIGGER_EVAL_RUNS` (default 2) tune it. A cheaper model may load skills far
+less often, which leaves the gate little to lose. Cost: 178 prompts x 2 sides x 2 runs = 712 model calls.
 
 The probe project holds only the factory's skills (no user skills), but
 Claude Code's built-in ones (`debug`, `code-review`, `simplify`, `verify`)
