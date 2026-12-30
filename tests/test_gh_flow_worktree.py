@@ -124,6 +124,7 @@ class WorktreeTest(unittest.TestCase):
         self.assertNotIn(BRANCH, git(self.repo, "branch", "--list"))
         self.assertNotIn(BRANCH, git(self.repo, "branch", "-r"))  # pruned
         self.assertTrue((self.repo / "feature.txt").exists())     # main fast-forwarded
+        self.assertFalse(self.default_wt.parent.exists())          # empty worktrees parent removed
 
     # TC11 (PR #6 review, Major)
     def test_cleanup_from_inside_the_worktree(self):
@@ -145,6 +146,36 @@ class WorktreeTest(unittest.TestCase):
         git(self.repo, "branch", BRANCH)                    # e.g. left from an earlier plain `branch`
         out = self.make_worktree()
         self.assertEqual(git(Path(out["worktree"]), "branch", "--show-current"), BRANCH)
+
+    # TC13 (#9 AC1.1, AC1.2)
+    def test_cleanup_reports_worktree_already_removed(self):
+        self.make_worktree()
+        git(self.repo, "worktree", "remove", "--force", str(self.default_wt))   # what gh did on an instant merge
+        git(self.repo, "branch", "-D", BRANCH)
+        out = json.loads(self.run_flow("cleanup", "7", env={"FAKE_GH_PR_STATE": "MERGED"}).stdout)
+        self.assertEqual(out["worktree"], "already removed")
+        self.assertFalse(out["worktree_removed"])
+        self.assertFalse(self.default_wt.parent.exists())          # empty proj.worktrees/ removed
+
+    # TC15 (#9 AC1.1: a plain checkout is not reported as removed)
+    def test_cleanup_plain_branch_reports_no_worktree(self):
+        git(self.repo, "switch", "-q", "-c", BRANCH)
+        git(self.repo, "switch", "-q", "main")
+        out = json.loads(self.run_flow("cleanup", "7", env={"FAKE_GH_PR_STATE": "MERGED"}).stdout)
+        self.assertEqual(out["worktree"], "none")
+        self.assertTrue(out["branch_deleted"])
+
+    # TC14 (#9 AC1.2)
+    def test_cleanup_keeps_non_empty_worktrees_parent(self):
+        self.make_worktree()
+        other = self.default_wt.parent / "99-other"
+        other.mkdir()
+        (other / "keep.txt").write_text("x")
+        git(self.default_wt, "add", ".")
+        git(self.default_wt, "commit", "-q", "-m", "wip")
+        out = json.loads(self.run_flow("cleanup", "7", env={"FAKE_GH_PR_STATE": "MERGED"}).stdout)
+        self.assertTrue(out["worktree_removed"])
+        self.assertTrue((other / "keep.txt").exists())
 
     # TC8
     def test_cleanup_refuses_dirty_worktree_without_force(self):

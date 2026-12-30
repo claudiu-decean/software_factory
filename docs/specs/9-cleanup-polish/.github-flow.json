@@ -1,0 +1,14 @@
+{
+  "issue": 9,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/9",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "fix",
+  "complete": true,
+  "branch": "fix/9-cleanup-polish",
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/9-cleanup-polish",
+  "pr": 11,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/11",
+  "auto_merge": false
+}

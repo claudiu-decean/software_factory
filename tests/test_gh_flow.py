@@ -182,6 +182,12 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--no-auto-merge").stdout)
         self.assertEqual(out["title"], "feat: GitHub-native export")
 
+    def test_branch_type_carries_into_pr_title(self):          # #9: --type fix produced a feat: title
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        self.run_flow("branch", "docs/specs/100-export-csv", "--type", "fix")
+        out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--no-auto-merge").stdout)
+        self.assertTrue(out["title"].startswith("fix: "), out["title"])
+
     def test_pr_uses_repo_template_and_warns_without_auto_merge(self):
         (self.repo / ".github").mkdir()
         (self.repo / ".github/pull_request_template.md").write_text(
