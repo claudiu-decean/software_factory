@@ -1,10 +1,12 @@
 # Status: 15-trigger-eval-gate
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/16
+
 - **Branch:** `feat/15-trigger-eval-gate`
 
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/15
 - **Track:** Full (GitHub-native)
-- **Current phase:** Build done (T1-T8); T9 waits for push and PR
+- **Current phase:** PR #16 open, auto-merge off; next: owner reviews and merges
 - **Owner:** claudiu-decean / agent: Claude Code
 
 ## Gate log

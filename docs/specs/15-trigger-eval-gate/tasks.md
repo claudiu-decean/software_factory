@@ -64,7 +64,7 @@ and T8 are independent of them and of each other.
 
 ## T9: Verify all ACs end-to-end and update docs  (covers all)
 - [x] Run the full verify command, `python3 scripts/sync.py --check`, and the `pin_actions.py --check` command from AGENTS.md
-- [ ] Run `gh_flow.py status` on the new PR and confirm that it warns about 0 approvals
-- [ ] If the API key is set, confirm one real `trigger-evals` CI run; otherwise record in `status.md` that it is untested
-- [ ] Mark the test plan green, tick the issue's criteria, and commit `dist/` with the sources
+- [x] Run `gh_flow.py status` on the new PR and confirm that it warns about 0 approvals
+- [x] If the API key is set, confirm one real `trigger-evals` CI run; otherwise record in `status.md` that it is untested
+- [x] Mark the test plan green, tick the issue's criteria, and commit `dist/` with the sources
 - Depends on: T1 to T8

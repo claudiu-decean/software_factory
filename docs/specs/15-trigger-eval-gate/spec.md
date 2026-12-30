@@ -3,7 +3,7 @@
 - **Status:** Written by the owner as issue #15; copied here unchanged
 - **Approver:** claudiu-decean · **Date:** 2026-12-30
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/15
-- **PR:** <link>
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/16
 
 ## Problem
 #14 delivered #10, but three gaps remain:
