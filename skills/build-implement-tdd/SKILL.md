@@ -58,7 +58,9 @@ service is done only when its **unit and integration** tests are green.
 - Do not add dependencies without asking (see AGENTS.md boundaries).
 - If you are stuck after 3 attempts on the same failure, stop, summarize what
   you tried, and switch to **build-debugging** or ask the human.
-- Keep the diff focused. Note unrelated improvements as follow-ups.
+- Change only what the task needs: no speculative abstractions, flags, or
+  drive-by edits. Keep the diff focused; note unrelated improvements as
+  follow-ups.
 
 ## Test quality checklist
 - Tests behavior, not implementation details

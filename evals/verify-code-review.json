@@ -3,7 +3,8 @@
   "should_trigger": [
     "Review PR #128.",
     "Check my changes on this branch before I merge.",
-    "Is this diff LGTM?"
+    "Is this diff LGTM?",
+    "Is this PR over-engineered?"
   ],
   "should_not_trigger": [
     {
@@ -17,12 +18,17 @@
     {
       "prompt": "Write the code for feature X.",
       "expect": null
+    },
+    {
+      "prompt": "Simplify this module's code.",
+      "expect": "build-refactoring"
     }
   ],
   "expected_behavior": [
     "Reads intent (PR/spec) and surrounding code",
     "Findings have file:line, severity, scenario, fix",
     "Unverified concerns phrased as questions",
-    "Read-only; ends with a verdict"
+    "Read-only; ends with a verdict",
+    "Flags unneeded or speculative changes and proposes the simpler version"
   ]
 }
