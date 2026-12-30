@@ -12,4 +12,5 @@ Spec: ./spec.md · Issue: #8 · Command: `python3 -m unittest discover -s tests`
 | TC6 | AC1.5 | unit | test_upgrade_keeps_branch_tracking_pin | tests/test_pin_actions.py | green |
 | TC7 | AC1.5 | unit | test_one_bad_ref_does_not_abort_other_files | tests/test_pin_actions.py | green |
 | TC8 | AC2.1 | e2e | CI `stacks (*)`, all 6 green | .github/workflows/validate.yml | planned |
+| TC10 | AC2.1 | e2e | Found by the first `stacks` run: Java hello skeleton at 73% coverage (Main untested), fixed with MainTest; TS fresh project failed Prettier (md tables, package.json style, YAML comment spacing), fixed and verified locally on Node 24.24/pnpm 12.31 (`make setup lint typecheck test build` green) | templates | green |
 | TC9 | AC2.2 | manual | `protect-main` requires the six `stacks (…)` checks (gh api) | n/a | planned |

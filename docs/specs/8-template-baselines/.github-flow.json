@@ -7,5 +7,8 @@
   "type": "feat",
   "complete": true,
   "branch": "feat/8-template-baselines",
-  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/8-template-baselines"
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/8-template-baselines",
+  "pr": 12,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/12",
+  "auto_merge": false
 }

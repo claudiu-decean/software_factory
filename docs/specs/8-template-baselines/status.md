@@ -1,5 +1,7 @@
 # Status: 0006-template-baselines
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/12
+
 - **Worktree:** `/Users/claudiudecean/work/repos/software_factory.worktrees/8-template-baselines`
 
 - **Branch:** `feat/8-template-baselines`

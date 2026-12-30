@@ -2,3 +2,5 @@ dist
 coverage
 pnpm-lock.yaml
 CHANGELOG.md
+# Prose: rendered placeholders change table widths, so Prettier would flag fresh projects.
+*.md
