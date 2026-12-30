@@ -1,9 +1,9 @@
-# Spec 0009: code review checks for over-engineering and unneeded changes
+# Spec 20: code review checks for over-engineering and unneeded changes
 
 - **Status:** Approved
 - **Author:** Claude (factory-workflow) · **Approver:** claudiu-decean · **Date:** 2026-12-30
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/20
-- **PR:** <link>
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/21
 
 ## Problem
 `verify-code-review` only has a generic "Design" check. Nothing asks the
@@ -25,7 +25,7 @@ As a maintainer, I want reviews to push back on over-engineering and unrelated c
 **Acceptance criteria**
 - AC1.1: Given the code-review skill, then its check order has a "Simplicity and scope" check right after Tests, covering speculative generality, one-off helpers and pass-through wrappers, defensive code for impossible cases, unneeded dependencies, unrelated changes mixed in, and diff size out of proportion to the intent.
 - AC1.2: Given a simplicity finding, then it proposes the simpler version; it is Minor by default and Major when it adds a public API, a dependency, or unrelated changes large enough to hide the real change.
-- AC1.3: Given the review template, then it has a Scope line, and the skill's definition of done includes the scope check.
+- AC1.3: Given the review template, then it has an Intent fit line, and the skill's definition of done includes the scope check.
 - AC1.4: Given a sample diff that adds an unused config flag and an unrelated rename, when the reviewer agent reviews it, then it flags both and suggests removing them.
 
 ### S2: Same rule for the implementer

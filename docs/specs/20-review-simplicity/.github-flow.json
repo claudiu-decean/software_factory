@@ -7,5 +7,8 @@
   "type": "feat",
   "complete": true,
   "branch": "feat/20-review-simplicity",
-  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/20-review-simplicity"
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/20-review-simplicity",
+  "pr": 21,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/21",
+  "auto_merge": false
 }

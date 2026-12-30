@@ -3,7 +3,8 @@ name: verify-code-review
 description: >-
   Reviews a diff or PR for bugs, missing tests, over-engineering, design, and
   readability, ranked by severity with file:line evidence. Use for "review",
-  "code review", "LGTM?", or "is this over-engineered?". Not for a security review (use verify-security-review).
+  "code review", "LGTM?", or "is this over-engineered?". Not for a security
+  review (use verify-security-review).
 license: MIT
 metadata:
   phase: verify
@@ -31,12 +32,15 @@ metadata:
       change needed for the stated intent? Flag:
       - Speculative generality: abstractions, interfaces, plugin points, or
         config options with one user or none; parameters nobody passes.
-      - One-off helpers or layers, and wrappers that only forward calls.
-      - Defensive code for cases that cannot happen; duplicate validation.
+      - One-off helpers or layers that add indirection without making the
+        caller clearer, and wrappers that only forward calls.
+      - Defensive code for cases that cannot happen inside a trust
+        boundary. Keep validation of external input (see Security).
       - New dependencies where existing code or the stdlib does the job.
       - Unrelated changes mixed in: drive-by refactors, renames,
         reformatting, dead-code churn. Ask for a separate PR.
-      - Diff size out of proportion to the intent.
+      - Diff size out of proportion to the intent (ignore generated files
+        and lockfiles).
 
       Each finding proposes the simpler version, usually a deletion.
    4. **Security**: input validation, authz checks, injection, secrets,
