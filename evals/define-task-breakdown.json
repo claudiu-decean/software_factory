@@ -1,0 +1,24 @@
+{
+  "skill": "define-task-breakdown",
+  "should_trigger": [
+    "Break spec 0007 into implementation tasks.",
+    "Make an implementation plan from this design.",
+    "Split this epic into small PR-sized tasks."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "We want team invites but nobody agrees on the rules yet; write the spec.",
+      "expect": "define-requirements-spec"
+    },
+    {
+      "prompt": "Implement task T3.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Tasks are vertical slices sized 30-120 min",
+    "Each task has test-first step and verify command",
+    "Every acceptance criterion maps to a task",
+    "Parallelizable tasks tagged [P]"
+  ]
+}

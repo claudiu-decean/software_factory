@@ -1,0 +1,24 @@
+{
+  "skill": "ops-runbook-authoring",
+  "should_trigger": [
+    "Write a runbook for the HighErrorRate alert.",
+    "Document how to rotate the database credentials.",
+    "Create on-call docs for the queue workers."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Prod is down: checkout returns 502 for everyone.",
+      "expect": "ops-incident-response"
+    },
+    {
+      "prompt": "Fix the alert threshold bug.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "One runbook per alert/task, linked from the alert",
+    "Diagnosis steps are read-only and come first",
+    "Risky steps marked as requiring approval",
+    "Has escalation and Last verified date"
+  ]
+}

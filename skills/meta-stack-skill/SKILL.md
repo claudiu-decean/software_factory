@@ -91,8 +91,9 @@ Always also `phase: stack`, `sources` (official https docs), and
      `python3 <worktree>/skills/ship-ci-cd-pipeline/scripts/pin_actions.py <dir>`
    - `docker/Dockerfile`
    - a hello skeleton with one passing test
-7. **Eval and checks** (in the worktree): add `evals/<skill-name>.md`
-   (should and should not trigger, expected behavior), then run
+7. **Eval and checks** (in the worktree): add `evals/<skill-name>.json`
+   (should-trigger prompts, a near miss for the neighboring stack skill,
+   expected behavior), then run
    ```bash
    cd <worktree> && python3 <worktree>/scripts/validate.py && python3 <worktree>/scripts/sync.py \
      && python3 -m unittest discover -s tests

@@ -155,6 +155,45 @@ def overlap_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
     return out
 
 
+def eval_errors(name: str, data: dict, skills: set[str]) -> list[str]:
+    """Shape of evals/<skill>.json, which scripts/trigger_evals.py runs."""
+    out: list[str] = []
+    if data.get("skill") != name:
+        out.append(f"'skill' must name {name!r}")
+    should = data.get("should_trigger") or []
+    if len(should) < 3 or not all(isinstance(p, str) and p.strip() for p in should):
+        out.append("should_trigger needs at least 3 prompts")
+    negatives = data.get("should_not_trigger") or []
+    near = 0
+    for item in negatives:
+        if not isinstance(item, dict) or not str(item.get("prompt", "")).strip():
+            out.append("each should_not_trigger item needs a 'prompt'")
+            continue
+        expect = item.get("expect")
+        if expect is not None and (expect not in skills or expect == name):
+            out.append(f"should_not_trigger expects unknown skill {expect!r}")
+        elif expect:
+            near += 1
+    if not near:
+        out.append("should_not_trigger needs a near-miss: a prompt whose 'expect' names the skill that "
+                   "should load instead")
+    if not data.get("expected_behavior"):
+        out.append("expected_behavior needs at least one check")
+    return out
+
+
+def overlap_eval_errors(evals: dict[str, dict], overlaps: list[dict]) -> list[str]:
+    """Each overlap pair is tested from both sides as a near-miss."""
+    out: list[str] = []
+    for o in overlaps:
+        for skill, other in ((o["owner"], o["other"]), (o["other"], o["owner"])):
+            expects = {i.get("expect") for i in evals.get(skill, {}).get("should_not_trigger", [])
+                       if isinstance(i, dict)}
+            if other not in expects:
+                out.append(f"evals/{skill}.json: add a near-miss for {o['phrase']!r} that expects {other}")
+    return out
+
+
 def stack_meta_errors(name: str, meta: dict) -> list[str]:
     """Rules for stack-<lang> and stack-<lang>-<framework> skills."""
     out: list[str] = []
@@ -184,6 +223,7 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
 def validate_skills() -> set[str]:
     names = {d.name for d in skill_dirs()}
     descs: dict[str, str] = {}
+    evals: dict[str, dict] = {}
     for d in skill_dirs():
         skill_md = d / "SKILL.md"
         if not skill_md.exists():
@@ -245,12 +285,26 @@ def validate_skills() -> set[str]:
             err(skill_md, e)
         for ref in (d / "references").rglob("*.md") if (d / "references").exists() else []:
             check_links(ref)
-        if not (EVALS / f"{d.name}.md").exists():
-            err(skill_md, f"missing eval evals/{d.name}.md")
+        eval_json = EVALS / f"{d.name}.json"
+        if not eval_json.exists():
+            err(skill_md, f"missing eval evals/{d.name}.json")
+        else:
+            try:
+                evals[d.name] = json.loads(eval_json.read_text(encoding="utf-8"))
+            except ValueError as e:
+                err(eval_json, f"invalid JSON: {e}")
+            else:
+                for e in eval_errors(d.name, evals[d.name], names):
+                    err(eval_json, e)
     for e in listing_errors(descs):
         err(SKILLS, e)
     for e in overlap_errors(descs, load_overlaps()):
         err(OVERLAPS, e)
+    for e in overlap_eval_errors(evals, load_overlaps()):
+        err(EVALS, e)
+    for stray in sorted(EVALS.glob("*.json")):
+        if stray != OVERLAPS and stray.stem not in names:
+            err(stray, "eval for an unknown skill")
     return names
 
 

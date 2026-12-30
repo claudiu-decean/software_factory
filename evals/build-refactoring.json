@@ -1,0 +1,23 @@
+{
+  "skill": "build-refactoring",
+  "should_trigger": [
+    "Clean up this 300-line function.",
+    "Refactor the payment module to remove duplication.",
+    "Pay down tech debt in utils/ without changing behavior."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Add a discount field to the order model, test first.",
+      "expect": "build-implement-tdd"
+    },
+    {
+      "prompt": "Add retry logic to the HTTP client.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Ensures test safety net (adds characterization tests if needed)",
+    "Applies one named refactoring per step with tests green",
+    "No behavior changes mixed into refactor commits"
+  ]
+}

@@ -9,7 +9,7 @@ metadata:
   phase: meta
   version: 1.0.0
   inputs: the workflow or expertise to capture
-  outputs: skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.md
+  outputs: skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.json
   next: ""
 ---
 
@@ -44,13 +44,14 @@ metadata:
 5. **Frontmatter**: only `name`, `description`, `license`, `metadata`
    (`phase`, `version`, `inputs`, `outputs`, `next`). Tool-specific fields are
    added by `<factory_root>/scripts/sync.py`, never by hand.
-6. **Write the eval** `evals/<name>.md`: the trigger prompts, a non-trigger
-   prompt, and the expected-behavior checklist.
+6. **Write the eval** `evals/<name>.json` (format in `<factory_root>/evals/README.md`):
+   3+ should-trigger prompts, a near-miss should-not-trigger prompt whose
+   `expect` names the skill that owns it, and the expected-behavior checklist.
 7. **Validate and sync** (`<factory_root>` is the factory repo checkout):
    `python3 <factory_root>/scripts/validate.py && python3 <factory_root>/scripts/sync.py`.
-8. **Test it in at least two tools.** Start a fresh session, use a trigger
-   prompt, confirm the skill loads and the checklist passes. Iterate on the
-   description if it does not trigger.
+8. **Measure triggering:** `python3 <factory_root>/scripts/trigger_evals.py --skills <name>`
+   must reach an 80% trigger rate with no false triggers. Check one more
+   tool by hand. If it misses, fix the description first.
 
 ## Agents and commands
 - Agents: `agents/<name>.md` with frontmatter `name`, `description`,
@@ -63,5 +64,5 @@ metadata:
 
 ## Definition of done
 - [ ] Validator passes; sync regenerated the adapters
-- [ ] Eval written; triggers verified in at least 2 tools
+- [ ] Eval JSON written with a near miss; `trigger_evals.py` ≥ 80% for the skill; one more tool checked by hand
 - [ ] README skill table updated

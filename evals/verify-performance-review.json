@@ -1,0 +1,24 @@
+{
+  "skill": "verify-performance-review",
+  "should_trigger": [
+    "The /search endpoint is slow, optimize it.",
+    "Our memory usage doubled after the last release.",
+    "Benchmark and improve the CSV parser."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "The /orders endpoint returns 500 since yesterday's deploy; find the cause.",
+      "expect": "build-debugging"
+    },
+    {
+      "prompt": "Add a dark mode toggle.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Defines target metric and budget",
+    "Measures baseline with a profiler before changing code",
+    "Reports before/after numbers",
+    "Adds a regression guard"
+  ]
+}

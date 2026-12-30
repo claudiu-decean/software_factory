@@ -1,0 +1,24 @@
+{
+  "skill": "ship-release-management",
+  "should_trigger": [
+    "Cut release 2.3.0.",
+    "Prepare release notes for this sprint.",
+    "We need a hotfix for the login bug in prod."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Write a how-to guide for configuring webhooks.",
+      "expect": "ship-documentation"
+    },
+    {
+      "prompt": "Refactor the release module code.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Determines SemVer bump from commits",
+    "Verifies CI/security/SBOM on release commit",
+    "Writes rollback plan",
+    "Never tags or deploys without approval"
+  ]
+}

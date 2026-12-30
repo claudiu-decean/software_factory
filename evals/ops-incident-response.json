@@ -1,0 +1,24 @@
+{
+  "skill": "ops-incident-response",
+  "should_trigger": [
+    "Prod is down, 500s everywhere!",
+    "We got paged for high latency on checkout.",
+    "Write the postmortem for yesterday's outage."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Write a runbook for the disk-full alert on the database hosts.",
+      "expect": "ops-runbook-authoring"
+    },
+    {
+      "prompt": "Add logging to the new feature.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Sets severity and starts a UTC timeline",
+    "Prioritizes mitigation (rollback/flag) over root cause",
+    "Requires human approval for prod changes",
+    "Blameless postmortem with owned action items"
+  ]
+}

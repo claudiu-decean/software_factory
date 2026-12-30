@@ -3,7 +3,7 @@
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/10
 - **Branch:** `feat/2-github-native-feature-flow` (kept by the owner's choice)
 - **Track:** Full (GitHub-native), delivered as one PR per user story
-- **Current phase:** Build, S1–S3 done
+- **Current phase:** Build done (S1–S4); next: PR
 - **Owner:** claudiu-decean / agent: Claude Code
 
 ## Gate log
@@ -13,12 +13,13 @@
 | 2026-12-30 | Build S1 | green | 61/61 tests (9 new); validate 0 errors; listing 15,303 → 7,009 chars |
 | 2026-12-30 | Build S2 | green | 70/70 tests (9 new); validate 0 errors; preloads 29 → 15 skills; pytorch body 270 → 200 lines |
 | 2026-12-30 | Build S3 | green | 83/83 tests (13 new); validate 0 errors; 95 metadata lists → strings |
+| 2026-12-30 | Build S4 | green | 94/94 tests (11 new); validate 0 errors; 178 eval cases; real `claude -p` smoke run on build-debugging: 100% trigger, 0% false, near misses routed to their owners |
 
 ## Progress
 - [x] S1: AC1.1, AC1.2, AC1.3
 - [x] S2: AC2.1–AC2.4
 - [x] S3: AC3.1–AC3.4
-- [ ] S4: AC4.1–AC4.3
+- [x] S4: AC4.1–AC4.3
 
 ## Decisions
 - The review's overlap list was not committed, so the 15 overlapping triggers
@@ -48,3 +49,19 @@
   dates, numbers, and booleans in `metadata`.
 - Codex behavior is cited from its current skills page (redirected from
   developers.openai.com/codex/skills to learn.chatgpt.com/docs/build-skills).
+- Evals moved from Markdown to JSON (`evals/<skill>.json`); `evals/README.md`
+  documents the format. Every skill has a near miss whose `expect` names the
+  owner; each overlap pair is tested from both sides (validator-enforced).
+  The old far-miss prompts stay, with `expect: null`.
+- `trigger_evals.py` reads which skill the `Skill` tool loads from
+  `claude -p --output-format stream-json`, in a throwaway project holding
+  only the factory skills, with `--setting-sources project` and shell, edit,
+  and web tools disallowed. It stops a run at the first skill (or after 4
+  other tool calls), so a probe costs about one model turn.
+- The `trigger-evals` workflow is separate from `validate` and is not added
+  to the ruleset. A `secret` job reports whether `ANTHROPIC_API_KEY` is set;
+  without it the eval job is skipped. Claude Code is pinned (2.1.358) and
+  installed under `$RUNNER_TEMP`. `vars.TRIGGER_EVAL_MODEL` can pick a
+  cheaper model.
+- Not measured yet: the full 178-case run. Expect roughly 178 short model
+  calls per run.

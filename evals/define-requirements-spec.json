@@ -1,0 +1,25 @@
+{
+  "skill": "define-requirements-spec",
+  "should_trigger": [
+    "Write a spec for letting users reset their password via email.",
+    "Turn this Slack thread into user stories and acceptance criteria.",
+    "What exactly should we build for the bulk import feature?"
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "The invites spec is approved; choose between a queue and a cron job for sending.",
+      "expect": "define-architecture-design"
+    },
+    {
+      "prompt": "Fix the NullPointerException in OrderService.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Restates the problem before writing",
+    "Asks at most 5 questions with defaults",
+    "Every story has Given/When/Then criteria",
+    "Lists non-goals and open questions",
+    "Stops for approval"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "skill": "ops-database-migration",
+  "should_trigger": [
+    "Rename the users.name column to full_name without downtime.",
+    "Add an index to the 500M-row events table.",
+    "Backfill the new status column."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "The orders list query is slow; profile it and find the bottleneck.",
+      "expect": "verify-performance-review"
+    },
+    {
+      "prompt": "Write a SQL query to count orders.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Uses expand/contract steps as separate deploys",
+    "Migrations reversible and tested",
+    "Backfill batched and idempotent",
+    "Destructive steps need approval after rollback window"
+  ]
+}

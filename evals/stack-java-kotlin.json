@@ -1,0 +1,24 @@
+{
+  "skill": "stack-java-kotlin",
+  "should_trigger": [
+    "Add a Spring Boot endpoint with integration tests using Testcontainers.",
+    "Set up Gradle with a version catalog and SpotBugs.",
+    "Convert this Java module to Kotlin with detekt."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Turn on analyzers as errors in our C# solution.",
+      "expect": "stack-dotnet"
+    },
+    {
+      "prompt": "Write a Python script to parse logs.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Gradle toolchains, version catalog, dependency locking, wrapper committed",
+    "JUnit unit tests plus Testcontainers/Spring slices/WireMock integration tests",
+    "No Java deserialization of untrusted input; XML parsers hardened",
+    "Micrometer/OTel agent and Actuator health for services"
+  ]
+}

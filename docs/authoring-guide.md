@@ -96,6 +96,9 @@ The agent sees only `name` and `description` until it loads the skill.
   `skills/meta-stack-skill/templates/stack-skill.md`.
 
 ## 8. Evals
-Every skill has `evals/<name>.md`: three trigger prompts, one non-trigger
-prompt, and an expected-behavior checklist. Run them in at least two tools
-when you change a skill.
+Every skill has `evals/<name>.json` ([format](../evals/README.md)): at least
+three should-trigger prompts, should-not-trigger prompts that include a
+**near miss** (a prompt another skill owns, named in `expect`), and an
+expected-behavior checklist. When you change a skill, run
+`python3 scripts/trigger_evals.py --skills <name>` (Claude Code, ≥ 80% trigger
+rate) and check at least one other tool by hand.

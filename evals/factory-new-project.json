@@ -1,0 +1,25 @@
+{
+  "skill": "factory-new-project",
+  "should_trigger": [
+    "Create a new Python API project called billing-api.",
+    "Start a new TypeScript library from scratch with CI.",
+    "Scaffold a Go CLI with GitHub Actions and security scanning."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Onboard this existing Django repo to the factory.",
+      "expect": "factory-bootstrap"
+    },
+    {
+      "prompt": "Add a GitHub Actions workflow to my existing repo.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Interviews for name, type, stack, license, GitHub, Docker in one batch",
+    "Runs scaffold.py with --dry-run before writing",
+    "Generated repo includes ci, codeql, semgrep, dependency-review, secrets, scorecard, sbom, release, pr-title workflows",
+    "Runs make setup lint typecheck test build and reports results",
+    "Asks before creating the GitHub repo; github_setup.sh applies ruleset + security features"
+  ]
+}

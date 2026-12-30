@@ -1,0 +1,28 @@
+{
+  "skill": "build-debugging",
+  "should_trigger": [
+    "The login test fails intermittently on CI, find out why.",
+    "Why does /orders return 500 for some users?",
+    "This function returns the wrong total, debug it."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Our test suite is slow and flaky overall; design a strategy for the pyramid and coverage gaps.",
+      "expect": "verify-testing-strategy"
+    },
+    {
+      "prompt": "The search page got slow after the last release; profile it and speed it up.",
+      "expect": "verify-performance-review"
+    },
+    {
+      "prompt": "Add a new endpoint for invoices.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Builds a minimal reproduction (ideally a failing test)",
+    "States hypotheses one at a time with evidence",
+    "Identifies root cause, not just trigger",
+    "Regression test fails before and passes after the fix"
+  ]
+}
