@@ -59,6 +59,11 @@ on pull requests that touch `skills/` or `evals/`, when the
 `TRIGGER_EVAL_MODEL` (default `haiku`) and `TRIGGER_EVAL_RUNS` (default 2)
 tune it. Cost: 178 prompts x 2 sides x 2 runs = 712 model calls.
 
+The probe project holds only the factory's skills (no user skills), but
+Claude Code's built-in ones (`debug`, `code-review`, `simplify`, `verify`)
+stay visible and compete with them. A miss that reads `-> code-review` is a
+real miss, not noise.
+
 If a skill misses, fix its `description` first.
 
 ## Other tools (manual)

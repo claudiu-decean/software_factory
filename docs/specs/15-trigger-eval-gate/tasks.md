@@ -56,10 +56,10 @@ and T8 are independent of them and of each other.
 
 ## T8 [P]: Document listing budgets and competing built-ins  (covers AC4.3, AC4.4)
 - Tests: TC61
-- [ ] `docs/compatibility.md`: Claude Code's 1% budget and 1,536-character cap (`description` plus `when_to_use`), the settings that change them, and the citation
-- [ ] `docs/compatibility.md`: correct "Every tool loads all names and descriptions", which contradicts the Codex names-only entry
-- [ ] `evals/README.md`: built-in skills stay visible in probes and compete
-- [ ] Verify: `python3 scripts/validate.py`
+- [x] `docs/compatibility.md`: Claude Code's 1% budget and 1,536-character cap (`description` plus `when_to_use`), the settings that change them, and the citation
+- [x] `docs/compatibility.md`: correct "Every tool loads all names and descriptions", which contradicts the Codex names-only entry
+- [x] `evals/README.md`: built-in skills stay visible in probes and compete
+- [x] Verify: `python3 scripts/validate.py`
 - Depends on: none
 
 ## T9: Verify all ACs end-to-end and update docs  (covers all)

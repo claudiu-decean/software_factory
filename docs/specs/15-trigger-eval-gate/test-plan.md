@@ -23,4 +23,4 @@ IDs continue from TC42 (#10), because the tests share files.
 | TC58 | AC4.1 | unit | test_description_warning_and_error_limits | tests/test_listing_budget.py | green |
 | TC59 | AC4.2 | unit | test_long_reference_needs_contents (100 and 101 lines) | tests/test_context_budget.py | green |
 | TC60 | AC4.4 | unit | test_self_expecting_near_miss_message | tests/test_trigger_evals.py | green |
-| TC61 | AC4.3, AC4.4 | manual | Read the two docs against the cited pages | docs/compatibility.md, evals/README.md | planned |
+| TC61 | AC4.3, AC4.4 | manual | Read the two docs against the cited pages | docs/compatibility.md, evals/README.md | green |

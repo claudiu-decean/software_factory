@@ -46,9 +46,16 @@ fast, so re-check this page when a tool releases a major version, and update
   ([Codex docs][codex-skills]). So skill **names** must be self-explanatory,
   and the generated `AGENTS.md` names `factory-workflow` and the stack
   skill. Explicit invocation (`$skill-name`) always works.
-- **Listing budgets.** Every tool loads all names and descriptions in each
-  session, so `scripts/validate.py` caps descriptions at 500 characters and
-  the whole listing at 8,000, the Codex fallback above.
+- **Claude Code's listing budget** is 1% of the model's context window, and
+  each skill's `description` plus `when_to_use` is cut at 1,536 characters.
+  When the listing overflows, it drops the descriptions of the least-used
+  skills first. `skillListingBudgetFraction`,
+  `SLASH_COMMAND_TOOL_CHAR_BUDGET`, and `skillListingMaxDescChars` change
+  these limits ([Claude Code docs][claude-listing]).
+- **Listing budgets.** The listing is loaded in every session, so
+  `scripts/validate.py` caps descriptions at 500 characters (warning above
+  350, or 250 for stack skills) and the whole listing at 8,000, the Codex
+  fallback above.
 - **Gemini subagents** are enabled by default (disable with
   `experimental.enableAgents: false`).
 - **Copilot custom agents on GitHub.com** ignore `model`, `argument-hint`,
@@ -63,5 +70,6 @@ fast, so re-check this page when a tool releases a major version, and update
 - AGENTS.md: https://agents.md
 - Checked 2026-12-30.
 
+[claude-listing]: https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short
 [codex-skills]: https://learn.chatgpt.com/docs/build-skills
 [vsc-skills]: https://code.visualstudio.com/docs/agent-customization/agent-skills
