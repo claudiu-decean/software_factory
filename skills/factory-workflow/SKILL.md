@@ -50,6 +50,8 @@ skip a gate silently; if you skip one, say so and say why.
 | Schema change | ops-database-migration | Full |
 | CI broken / add pipeline | ship-ci-cd-pipeline | Ship |
 | Cut a release | ship-release-management | Ship |
+| Language or framework the factory has no `stack-*` skill for | meta-stack-skill | Factory PR (then continue) |
+| Writing code in a covered stack | load `stack-<lang>` (+ `stack-<lang>-<framework>`) alongside the phase skill | n/a |
 
 ## Phases and gates (Full track, GitHub-native)
 | # | Phase | Skill | Exit gate |

@@ -95,6 +95,10 @@ place_dist_dir() {  # place every file from dist/<reldir>
   done
 }
 
+if [[ "$(git -C "$FACTORY" rev-parse --git-dir 2>/dev/null)" == *"/worktrees/"* ]]; then
+  echo "warning: installing from a linked worktree ($FACTORY); links break when it is cleaned up." >&2
+  echo "         Install from the main clone after the PR merges." >&2
+fi
 echo "software factory -> $MODE ($BASE) tools=$TOOLS method=$METHOD$([[ $DRY_RUN -eq 1 ]] && echo ' [dry-run]')"
 
 # Skills: Claude reads .claude/skills; Codex, Copilot and Gemini share .agents/skills.
@@ -115,6 +119,13 @@ if [[ $DRY_RUN -eq 0 ]]; then
   mkdir -p "$(dirname "$MANIFEST")"
   touch "$MANIFEST"
   printf '%s\n' ${INSTALLED[@]+"${INSTALLED[@]}"} | cat - "$MANIFEST" | sort -u > "$MANIFEST.tmp" && mv "$MANIFEST.tmp" "$MANIFEST"
+  # Pointer so skills (meta-stack-skill) can find the factory repo to extend it.
+  # Always the durable main clone: never a linked worktree that cleanup will delete.
+  POINTER_ROOT="$FACTORY"
+  common="$(git -C "$FACTORY" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  [[ -n "$common" && -d "$common" ]] && POINTER_ROOT="$(cd "$common/.." && pwd)"
+  mkdir -p "$HOME/.software-factory"
+  printf '%s\n' "$POINTER_ROOT" > "$HOME/.software-factory/factory-root"
 fi
 
 echo "done: ${#INSTALLED[@]} installed/up to date, $SKIPPED skipped. Manifest: $MANIFEST"

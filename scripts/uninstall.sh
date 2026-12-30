@@ -42,6 +42,7 @@ done < "$MANIFEST"
 
 if [[ $DRY_RUN -eq 0 && $kept -eq 0 ]]; then
   rm -f "$MANIFEST"
+  [[ $MODE == global ]] && rm -f "$HOME/.software-factory/factory-root"
   # prune now-empty directories we may have created
   for d in .claude/skills .claude/agents .claude/commands .agents/skills .agents .codex/agents \
            .github/agents .github/prompts .gemini/agents .gemini/commands .copilot/agents; do

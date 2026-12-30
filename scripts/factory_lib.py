@@ -23,7 +23,7 @@ COMMANDS = ROOT / "commands"
 EVALS = ROOT / "evals"
 DIST = ROOT / "dist"
 
-PHASES = ("factory", "define", "build", "verify", "ship", "ops", "meta")
+PHASES = ("factory", "define", "build", "verify", "ship", "ops", "stack", "meta")
 SKILL_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 
 

@@ -24,6 +24,14 @@ SCAFFOLD_VARS = {
     "dependabot_ecosystem", "release_type",
 }
 PLACEHOLDER_RE = re.compile(r"(?<!\$)\{\{([a-z_]+)\}\}")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Every stack-* skill uses the same section shape, so agents know where to look.
+STACK_SECTIONS = (
+    "Toolchain", "Project layout", "Lint, format, and types", "Unit tests", "Integration tests",
+    "Security", "Dependencies", "Packaging, Docker, and CI", "Observability", "Common mistakes",
+    "Definition of done",
+)
+FRAMEWORK_SECTIONS = ("When to use / when not", "Testing", "Security", "Common mistakes", "Definition of done")
 MAX_LINES = 500
 MAX_DESC = 1024
 
@@ -49,6 +57,32 @@ def check_links(md: Path) -> None:
         path = target.split("#", 1)[0]
         if path and not (md.parent / path).exists():
             err(md, f"broken relative link: {target}")
+
+
+def stack_meta_errors(name: str, meta: dict) -> list[str]:
+    """Rules for stack-<lang> and stack-<lang>-<framework> skills."""
+    out: list[str] = []
+    stack = meta.get("stack")
+    framework = meta.get("framework")
+    if not stack:
+        out.append("metadata.stack is required for stack-* skills")
+    else:
+        want = f"stack-{stack}-{framework}" if framework else f"stack-{stack}"
+        if name != want:
+            if not framework and name.startswith(f"stack-{stack}-"):
+                out.append(f"framework skill {name!r} needs metadata.framework")
+            else:
+                out.append(f"name must be {want!r} for stack={stack!r} framework={framework!r}")
+    sources = meta.get("sources")
+    if not isinstance(sources, list) or not sources:
+        out.append("metadata.sources must be a non-empty list of official doc URLs")
+    else:
+        bad = [s for s in sources if not str(s).startswith("https://")]
+        if bad:
+            out.append(f"metadata.sources must be https URLs: {bad}")
+    if not DATE_RE.match(str(meta.get("verified", ""))):
+        out.append("metadata.verified must be the date the sources were checked (YYYY-MM-DD)")
+    return out
 
 
 def validate_skills() -> set[str]:
@@ -89,6 +123,14 @@ def validate_skills() -> set[str]:
             err(skill_md, f"folder must be prefixed with its phase '{phase}-'")
         if not meta.get("version"):
             err(skill_md, "metadata.version is required")
+        if phase == "stack":
+            for e in stack_meta_errors(d.name, meta):
+                err(skill_md, e)
+            sections = FRAMEWORK_SECTIONS if meta.get("framework") else STACK_SECTIONS
+            heads = {h.strip() for h in re.findall(r"^## (.+)$", body, flags=re.M)}
+            for s in sections:
+                if s not in heads:
+                    err(skill_md, f"stack skill missing section '## {s}'")
         for nxt in meta.get("next", []) or []:
             if nxt not in names:
                 err(skill_md, f"metadata.next references unknown skill {nxt!r}")
@@ -164,9 +206,9 @@ def validate_templates() -> None:
                          "docker/Dockerfile"):
             if not (stack / required).exists():
                 err(stack, f"stack missing {required}")
-        guide = ROOT / "skills/factory-new-project/references/stacks" / f"{stack.name}.md"
-        if not guide.exists():
-            err(stack, f"missing stack guide {guide.relative_to(ROOT)}")
+        skill = ROOT / "skills" / f"stack-{stack.name}"
+        if not (skill / "SKILL.md").exists():
+            err(stack, f"scaffold pack has no detailed stack skill skills/stack-{stack.name}/SKILL.md")
         mk = (stack / "Makefile").read_text() if (stack / "Makefile").exists() else ""
         for target in ("setup", "lint", "format", "typecheck", "test", "build", "audit"):
             if not re.search(rf"^{target}:", mk, flags=re.M):

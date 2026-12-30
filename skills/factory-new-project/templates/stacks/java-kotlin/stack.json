@@ -1,5 +1,5 @@
 {
-  "description": "Java 21 LTS with Gradle (Kotlin DSL), Spotless (google-java-format), javac -Werror, SpotBugs, JUnit 5, JaCoCo, OWASP dependency-check. Kotlin: swap in the kotlin plugin + detekt/ktlint (see stack guide).",
+  "description": "Java 21 LTS with Gradle (Kotlin DSL), Spotless (google-java-format), javac -Werror, SpotBugs, JUnit 5, JaCoCo, OWASP dependency-check. Kotlin: swap in the kotlin plugin + detekt/ktlint (see the stack-java-kotlin skill).",
   "codeql_language": "java-kotlin",
   "codeql_build_mode": "none",
   "dependabot_ecosystem": "gradle",
