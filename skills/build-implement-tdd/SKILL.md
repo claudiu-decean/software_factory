@@ -25,6 +25,8 @@ metadata:
 3. Create the branch **linked to the issue**:
    `gh_flow.py branch docs/specs/<n>-<slug>` (from **factory-github-flow**).
    It creates `feat/<n>-<slug>` with `gh issue develop` and checks it out.
+   Add `--worktree` to work in a separate folder (parallel agents, or when the
+   main checkout is in use), then run everything from that folder.
    Offline: `git switch -c feat/<id>-<slug>`.
 
 ## The loop (per task)

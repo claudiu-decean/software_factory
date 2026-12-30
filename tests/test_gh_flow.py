@@ -231,6 +231,12 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED"}).stdout)
         self.assertIn("auto-merge will merge", out["next"])
 
+    def test_status_behind_suggests_update_branch(self):
+        out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED",
+                                                           "FAKE_GH_MERGE_STATE": "BEHIND"}).stdout)
+        self.assertIn("gh pr update-branch 7 --rebase", out["next"])
+        self.assertIn("workflow", out["next"])
+
     def test_dry_run_calls_nothing(self):
         (self.spec / "tasks.md").write_text(tasks_md(6))
         res = self.run_flow("--dry-run", "issue", "docs/specs/0001-export-csv")

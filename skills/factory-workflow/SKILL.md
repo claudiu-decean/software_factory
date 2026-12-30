@@ -67,7 +67,9 @@ skip a gate silently; if you skip one, say so and say why.
 | 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
 | 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges (squash) and closes the issue |
 
-Steps 2 and 6 need an authenticated `gh` and a GitHub remote. Use
+Steps 2 and 6 need an authenticated `gh` and a GitHub remote. For parallel
+work (sub-issues, several agents), use `branch --worktree`: one worktree
+per issue. After step 12, run `gh_flow.py cleanup <pr>`. Use
 `gh_flow.py status <pr>` to see what blocks the merge.
 
 **Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
