@@ -84,7 +84,10 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
   summary, `Closes #<issue>` (plus every sub-issue), the **test-plan table**,
   and the remaining sections of the repo's PR template.
 - Then the script **enables auto-merge** (squash, delete branch). GitHub
-  merges only after a human approves and the required checks are green. A
+  merges when the required checks are green and the approvals the base branch
+  asks for are in. **If it asks for none**, the output has
+  `"approval_required": false` and a `warning`: tell the user at once, because
+  the PR will merge without review. A
   draft PR skips auto-merge; when it is ready, run `gh pr ready <n>` and then
   `gh_flow.py automerge <n>`.
 
@@ -110,6 +113,8 @@ auto-merge state, and a `next` hint. Act on that hint:
 - Failing checks: fix them on the branch and push.
 - Changes requested: address the comments, push, and re-request review.
 - Waiting: tell the user the PR is ready for their approval.
+- No approval required (`warning`): never say it is waiting for approval; say
+  that it merges, or can be merged, without review.
 
 ### 6. Clean up after the merge
 ```bash

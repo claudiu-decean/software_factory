@@ -83,7 +83,8 @@ the whole group is killed, so a child holding stdout open cannot hang it.
 `approval_gate(gh, pr)` reads `reviewDecision` and `baseRefName`, then
 `repos/{owner}/{repo}/rules/branches/<base>`, taking the highest
 `required_approving_review_count`. Approval is required when
-`reviewDecision` is `REVIEW_REQUIRED` or the count is above 0.
+`reviewDecision` is not empty or the count is above 0. (An `APPROVED` PR must
+not be reported as merging without review.)
 
 - `pr` calls it after creating the PR and before enabling auto-merge. It
   still enables auto-merge, as the spec asks for a warning only.

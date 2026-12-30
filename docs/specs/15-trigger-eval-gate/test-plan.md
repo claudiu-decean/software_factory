@@ -16,10 +16,10 @@ IDs continue from TC42 (#10), because the tests share files.
 | TC51 | AC1.1 | unit | test_compare_skips_new_skills_and_unpaired_errors | tests/test_trigger_evals.py | green |
 | TC52 | AC1.1 | integration | test_compare_passes_below_80_percent_when_not_worse | tests/test_trigger_evals.py | green |
 | TC53 | AC1.1, AC1.2 | unit | test_workflow_compares_with_base_and_model_is_configurable (updates TC42) | tests/test_trigger_evals.py | green |
-| TC54 | AC3.1 | integration | test_status_warns_when_no_approval_required | tests/test_gh_flow.py | planned |
-| TC55 | AC3.1 | integration | test_pr_warns_when_no_approval_required | tests/test_gh_flow.py | planned |
-| TC56 | AC3.1 | integration | test_status_waits_when_rules_or_review_decision_require_approval | tests/test_gh_flow.py | planned |
-| TC57 | AC3.1 | integration | test_rules_lookup_failure_falls_back_to_review_decision | tests/test_gh_flow.py | planned |
+| TC54 | AC3.1 | integration | test_status_warns_when_no_approval_required | tests/test_gh_flow.py | green |
+| TC55 | AC3.1 | integration | test_pr_warns_when_no_approval_required | tests/test_gh_flow.py | green |
+| TC56 | AC3.1 | integration | test_status_waits_when_rules_or_review_decision_require_approval | tests/test_gh_flow.py | green |
+| TC57 | AC3.1 | integration | test_rules_lookup_failure_falls_back_to_review_decision | tests/test_gh_flow.py | green |
 | TC58 | AC4.1 | unit | test_description_warning_and_error_limits | tests/test_listing_budget.py | planned |
 | TC59 | AC4.2 | unit | test_long_reference_needs_contents (100 and 101 lines) | tests/test_context_budget.py | planned |
 | TC60 | AC4.4 | unit | test_self_expecting_near_miss_message | tests/test_trigger_evals.py | planned |

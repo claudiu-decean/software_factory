@@ -244,6 +244,46 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED"}).stdout)
         self.assertIn("auto-merge will merge", out["next"])
 
+    # TC54
+    def test_status_warns_when_no_approval_required(self):
+        none = {"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""}  # GitHub returns "" when none is required
+        out = json.loads(self.run_flow("status", "7", env=none).stdout)
+        self.assertEqual((out["approval_required"], out["review"]), (False, "NOT_REQUIRED"))
+        self.assertIn("0 approvals", out["warning"])
+        self.assertIn("merge without review", out["next"])
+        self.assertNotIn("waiting for human approval", out["next"])
+        rules = [c["argv"] for c in self.calls() if c["argv"][0] == "api"]
+        self.assertEqual(rules, [["api", "repos/{owner}/{repo}/rules/branches/main"]])
+        out = json.loads(self.run_flow("status", "7", env=dict(none, FAKE_GH_CODEQL="FAILURE")).stdout)
+        self.assertIn("fix failing checks", out["next"])
+
+    # TC55
+    def test_pr_warns_when_no_approval_required(self):
+        out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
+        self.assertEqual(out["issue"], 100)
+        res = self.run_flow("pr", "docs/specs/100-export-csv",
+                            env={"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""})
+        out = json.loads(res.stdout)
+        self.assertEqual((out["approval_required"], out["auto_merge"]), (False, True))
+        self.assertIn("auto-merge will merge without review", out["warning"])
+        kinds = [c["argv"][:2] for c in self.calls()]
+        self.assertLess(kinds.index(["api", "repos/{owner}/{repo}/rules/branches/main"]),
+                        kinds.index(["pr", "merge"]))  # checked before an instant merge can happen
+
+    # TC56
+    def test_status_waits_when_rules_or_review_decision_require_approval(self):
+        for env in ({"FAKE_GH_APPROVALS": "1", "FAKE_GH_REVIEW": ""},
+                    {"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": "REVIEW_REQUIRED"}):
+            out = json.loads(self.run_flow("status", "7", env=env).stdout)
+            self.assertEqual((out["approval_required"], out["next"]), (True, "waiting for human approval"), env)
+            self.assertNotIn("warning", out)
+
+    # TC57
+    def test_rules_lookup_failure_falls_back_to_review_decision(self):
+        res = self.run_flow("status", "7", env={"FAKE_GH_RULES_FAIL": "1"})
+        self.assertEqual(json.loads(res.stdout)["next"], "waiting for human approval")
+        self.assertIn("could not read the branch rules", res.stderr)
+
     def test_status_behind_suggests_update_branch(self):
         out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED",
                                                            "FAKE_GH_MERGE_STATE": "BEHIND"}).stdout)

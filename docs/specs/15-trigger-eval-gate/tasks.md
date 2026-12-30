@@ -40,10 +40,10 @@ and T8 are independent of them and of each other.
 
 ## T6 [P]: Warn when nothing requires an approval  (covers AC3.1)
 - Tests: TC54, TC55, TC56, TC57
-- [ ] Add rules responses and an empty review decision to `tests/fake_gh.py`
-- [ ] Implement in: `skills/factory-github-flow/scripts/gh_flow.py` (`approval_gate`, `cmd_pr`, `cmd_status`)
-- [ ] Update steps 3 and 5 and the prerequisites in `skills/factory-github-flow/SKILL.md`
-- [ ] Verify: `python3 -m unittest tests.test_gh_flow tests.test_gh_flow_worktree`
+- [x] Add rules responses and an empty review decision to `tests/fake_gh.py`
+- [x] Implement in: `skills/factory-github-flow/scripts/gh_flow.py` (`approval_gate`, `cmd_pr`, `cmd_status`)
+- [x] Update steps 3 and 5 and the prerequisites in `skills/factory-github-flow/SKILL.md`
+- [x] Verify: `python3 -m unittest tests.test_gh_flow tests.test_gh_flow_worktree`
 - Depends on: none
 
 ## T7 [P]: Tighter validator rules  (covers AC4.1, AC4.2, AC4.4)
