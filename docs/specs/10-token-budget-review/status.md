@@ -1,5 +1,7 @@
 # Status: 0008-token-budget-review
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/13
+
 - **Worktree:** `/Users/claudiudecean/work/repos/software_factory.worktrees/10-token-budget-review`
 
 - **Branch:** `feat/10-token-budget-review`

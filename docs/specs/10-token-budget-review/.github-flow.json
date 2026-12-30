@@ -7,5 +7,8 @@
   "type": "feat",
   "complete": true,
   "branch": "feat/10-token-budget-review",
-  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/10-token-budget-review"
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/10-token-budget-review",
+  "pr": 13,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/13",
+  "auto_merge": false
 }
