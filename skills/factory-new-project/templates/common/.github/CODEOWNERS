@@ -1,0 +1,5 @@
+# Default owners for everything in the repo
+* {{codeowners}}
+
+# Workflows and security-sensitive config need owner review
+/.github/ {{codeowners}}

@@ -1,0 +1,8 @@
+{
+  "description": "TypeScript on Node 22 LTS with pnpm, tsc (strict), ESLint (typescript-eslint, flat config), Prettier, Vitest + coverage",
+  "codeql_language": "javascript-typescript",
+  "codeql_build_mode": "none",
+  "dependabot_ecosystem": "npm",
+  "release_type": "node",
+  "required_tools": ["node", "pnpm"]
+}

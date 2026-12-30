@@ -1,0 +1,65 @@
+# Authoring guide: writing good factory skills
+
+These rules combine the guidance from Anthropic (Agent Skills, Claude Code
+best practices), OpenAI (Codex AGENTS.md and skills), GitHub (Copilot custom
+agents and skills), Google (Gemini CLI), and community practice (GitHub
+Spec Kit, Conventional Commits, ADRs). `scripts/validate.py` enforces the
+mechanical rules.
+
+## 1. Portability first
+- Use only the open-spec frontmatter fields: `name`, `description`,
+  `license`, `metadata` (plus `compatibility` and `allowed-tools` if they are
+  ever needed). Put custom data under `metadata`. Quote any value that
+  contains `: `.
+- Never put tool-specific syntax in canonical files. `scripts/sync.py`
+  translates agents and commands.
+- Never hardcode stack commands. Refer to `AGENTS.md` or `make <target>`.
+  The new-project templates guarantee that the uniform targets
+  `setup lint format typecheck test build audit` exist.
+- Paths to bundled scripts and templates are relative to the skill folder.
+
+## 2. Descriptions decide triggering
+The agent sees only `name` and `description` until it loads the skill.
+- Third person. Say *what* the skill does, then *when* to use it ("Use
+  when ..."), with concrete trigger words users actually type.
+- 1024 characters at most. Be specific: "Reviews diffs for correctness bugs
+  ..." beats "Helps with code".
+- If a skill does not trigger in evals, fix the description before anything
+  else.
+
+## 3. Progressive disclosure, concise bodies
+- `SKILL.md` stays under 500 lines (most are 60–150). The agent is smart:
+  write only what it would not otherwise know (order, gates, conventions,
+  sharp edges).
+- Put long checklists and reference material in `references/` and link them
+  from the step that needs them. Links go only one level deep.
+- Put output skeletons in `templates/`, and deterministic or fragile
+  operations in `scripts/` (stdlib Python or POSIX shell, with clear errors
+  and a `--dry-run` where they write).
+
+## 4. Shape of a skill
+`When to use / when not` → `Procedure` (numbered, imperative) → `Rules` →
+`Definition of done` (a checklist the agent verifies). Name the next skill in
+`metadata.next` so `factory-workflow` can chain phases.
+
+## 5. Safety and honesty built in
+- Human approval gates for specs, risky designs, production actions,
+  destructive DB steps, pushes and merges, and creating GitHub repos.
+- Read-only by default for reviewers, auditors, and incident diagnosis.
+- "Never weaken tests or disable rules to go green." "Report failures
+  plainly." Every skill's definition of done asks for evidence that the
+  checks actually ran.
+- Least privilege everywhere: agent tool lists, and CI `permissions:`.
+
+## 6. Context engineering
+- Persist state to files (`docs/specs/<id>/status.md`) rather than relying on
+  the conversation.
+- Explore, then plan, then implement, then verify, then commit. Keep PRs
+  small.
+- Delegate to narrow subagents for parallel or noisy work (searching,
+  reviewing). Summarize their results back.
+
+## 7. Evals
+Every skill has `evals/<name>.md`: three trigger prompts, one non-trigger
+prompt, and an expected-behavior checklist. Run them in at least two tools
+when you change a skill.

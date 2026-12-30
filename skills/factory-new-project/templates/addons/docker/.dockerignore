@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+**/target
+**/bin
+**/obj
+**/.venv
+coverage
+dist
+*.md
+.env*

@@ -1,0 +1,8 @@
+{
+  "description": ".NET 10 LTS with SDK analyzers (latest-recommended, warnings as errors), nullable, dotnet format, xUnit + coverlet, vulnerable-package audit",
+  "codeql_language": "csharp",
+  "codeql_build_mode": "none",
+  "dependabot_ecosystem": "nuget",
+  "release_type": "simple",
+  "required_tools": ["dotnet"]
+}

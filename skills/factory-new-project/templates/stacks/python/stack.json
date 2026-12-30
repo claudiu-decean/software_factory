@@ -1,0 +1,8 @@
+{
+  "description": "Python 3.12+ with uv, ruff, mypy (strict), pytest + coverage, bandit rules, pip-audit",
+  "codeql_language": "python",
+  "codeql_build_mode": "none",
+  "dependabot_ecosystem": "uv",
+  "release_type": "python",
+  "required_tools": ["uv"]
+}

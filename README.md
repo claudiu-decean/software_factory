@@ -1,0 +1,133 @@
+# software_factory
+
+A reusable, tool-agnostic **software factory** for AI coding agents. It
+defines one set of skills, agent roles, and commands that take work from idea
+to production, and it runs the same way in **Claude Code, OpenAI Codex,
+GitHub Copilot, and Google Gemini CLI**.
+
+It covers the whole software lifecycle (SDLC) plus operations, and it can
+create new projects with CI, static analysis, and supply-chain security
+already configured.
+
+## How it works
+
+```
+skills/   ──(as-is: open Agent Skills format)──────────────► .claude/skills/  +  .agents/skills/
+agents/   ──scripts/sync.py──► dist/ ──scripts/install.sh──► .claude/agents  .codex/agents  .github/agents  .gemini/agents
+commands/ ──scripts/sync.py──► dist/ ──scripts/install.sh──► .claude/commands  .github/prompts  .gemini/commands
+```
+
+- **Write once.** Skills use the open `SKILL.md` standard. Instructions use
+  `AGENTS.md` (`CLAUDE.md` and `GEMINI.md` are just `@AGENTS.md`).
+- **Thin adapters.** `sync.py` renders the agents and commands into each
+  tool's native format, including least-privilege tool lists for read-only
+  roles.
+- **Uniform commands.** Every project exposes
+  `make setup lint format typecheck test build audit`. Skills and CI call
+  only these targets, which is what keeps everything stack-agnostic.
+
+See [docs/compatibility.md](docs/compatibility.md) for exactly which paths
+each tool reads.
+
+## Quickstart
+
+```bash
+git clone <this repo> ~/work/repos/software_factory && cd ~/work/repos/software_factory
+
+# Everywhere, for you (symlinks: `git pull` updates all tools)
+scripts/install.sh --global --dry-run      # preview
+scripts/install.sh --global
+
+# Into one project, for your team (copies you commit)
+scripts/install.sh --project ../my-service --tools claude,copilot
+
+# Remove
+scripts/uninstall.sh --global
+```
+
+Then, in any of the four tools:
+- **New project:** `/new-project billing-api python` (on Codex: `$factory-new-project ...`)
+- **Existing repo:** `/bootstrap`, then `/spec <feature>`, `/plan`,
+  `/implement`, `/review`, `/secure`, `/ship`
+- Or just describe the task. The skill descriptions are written so that
+  agents pick the right skill automatically.
+
+## Skills
+
+| Phase | Skill | Purpose |
+|---|---|---|
+| Factory | `factory-workflow` | Orchestrator: routes work, enforces gates, keeps state in `docs/specs/<id>/` |
+| | `factory-new-project` | Greenfield scaffold: 6 stacks, CI, CodeQL, Semgrep, gitleaks, dependency review, Scorecard, SBOM, release-please, repo protections |
+| | `factory-bootstrap` | Onboard an existing repo: verified `AGENTS.md`, gap report, optional retrofit |
+| Define | `define-requirements-spec` | Stories and Given/When/Then acceptance criteria; approval gate |
+| | `define-architecture-design` | Options, trade-offs, interfaces, ADRs, rollout and rollback |
+| | `define-task-breakdown` | Small, ordered, test-first tasks (`tasks.md`) |
+| Build | `build-implement-tdd` | Red, green, refactor, verify, small conventional commits |
+| | `build-debugging` | Reproduce, isolate, root cause, regression test |
+| | `build-refactoring` | Behavior-preserving, test-protected steps |
+| Verify | `verify-code-review` | Severity-ranked findings with evidence |
+| | `verify-security-review` | Threat model, OWASP and CWE mapping, scanners |
+| | `verify-static-analysis` | Triage CodeQL, Semgrep, and linters; justified suppressions |
+| | `verify-testing-strategy` | Pyramid, traceability, flaky tests, coverage ratchet |
+| | `verify-performance-review` | Measure, profile, fix, guard against regressions |
+| Ship | `ship-git-workflow` | Branches, Conventional Commits, PRs |
+| | `ship-documentation` | Docs as code (Diátaxis), changelog |
+| | `ship-release-management` | SemVer, release-please, SBOM, rollback |
+| | `ship-ci-cd-pipeline` | Hardened GitHub Actions, SHA pinning (`pin_actions.py`) |
+| Operate | `ops-incident-response` | Mitigate first, timeline, blameless postmortem |
+| | `ops-observability` | OpenTelemetry, SLOs, burn-rate alerts |
+| | `ops-dependency-upgrade` | CVE triage, risk-batched upgrades |
+| | `ops-database-migration` | Expand/contract, zero downtime |
+| | `ops-runbook-authoring` | Runbooks an on-call engineer can follow |
+| Meta | `meta-skill-authoring` | Extend the factory correctly |
+
+**Agents:** product-analyst, architect, implementer, reviewer (read-only),
+security-auditor (read-only), qa-engineer, tech-writer, release-manager,
+sre (read-only).
+
+**Commands:** `/new-project`, `/bootstrap`, `/spec`, `/plan`, `/implement`,
+`/review`, `/secure`, `/ship`, `/incident`, `/upgrade-deps`.
+
+The lifecycle diagram and the gates are in [docs/workflow.md](docs/workflow.md).
+
+## New projects: what you get
+
+`factory-new-project` supports **typescript-node, python, go, java-kotlin,
+dotnet, rust**, plus an optional Docker add-on. Every generated repo
+includes:
+
+- **Agent instructions:** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and Copilot
+  instructions
+- **Repo policies:** README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT,
+  CHANGELOG, LICENSE, CODEOWNERS, and PR and issue templates
+- **Local hooks:** pre-commit with gitleaks, conventional commits,
+  actionlint, and `make lint`
+- **Stack tooling:** strict linters and type checkers, a test runner with
+  an 80% coverage gate, and a dependency audit
+- **GitHub Actions** (pinned to commit SHAs, least-privilege permissions):
+  ci, CodeQL, Semgrep, dependency review, gitleaks, OpenSSF Scorecard, SBOM,
+  release-please, PR-title check, and the container scan (hadolint and
+  Trivy)
+- **Dependabot** for packages, actions, and Docker
+- **`github_setup.sh`**: creates the repo, enables Dependabot, secret
+  scanning with push protection, and private vulnerability reporting, and
+  adds a `main` ruleset (PR, approval, required checks, linear history, no
+  force-push)
+
+The full list is in
+[skills/factory-new-project/references/what-you-get.md](skills/factory-new-project/references/what-you-get.md).
+
+## Contributing to the factory
+
+```bash
+python3 scripts/validate.py   # frontmatter, naming, links, size, evals, templates
+python3 scripts/sync.py       # regenerate dist/ and commit it
+```
+
+Read [docs/authoring-guide.md](docs/authoring-guide.md), or ask your agent
+to use the `meta-skill-authoring` skill. CI
+(`.github/workflows/validate.yml`) validates the repo, scaffolds every stack,
+round-trips install and uninstall, and runs actionlint on all the workflows.
+
+## License
+MIT

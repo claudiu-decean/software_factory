@@ -1,0 +1,12 @@
+# --- common ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+.env
+.env.*
+!.env.example
+coverage/
+*.sarif
+sbom*.json

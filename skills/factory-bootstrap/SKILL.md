@@ -1,0 +1,62 @@
+---
+name: factory-bootstrap
+description: >-
+  Onboards an existing repository to the software factory. Inspects the code to
+  discover stack, structure, and build/test/lint commands, then writes or
+  updates AGENTS.md (plus CLAUDE.md/GEMINI.md pointers) and optionally
+  retrofits missing hygiene files (CI, security scanning, templates) without
+  overwriting anything. Use when a repo has no AGENTS.md, when agents keep
+  guessing commands, or when the user says "set up this repo for agents".
+license: MIT
+metadata:
+  phase: factory
+  version: 1.0.0
+  inputs: [existing repository]
+  outputs: [AGENTS.md, CLAUDE.md, GEMINI.md, optional retrofit files]
+  next: [factory-workflow]
+---
+
+# Bootstrap an existing repo
+
+## When to use / when not
+- Use: existing codebase without `AGENTS.md`, or with a stale one.
+- Not: empty directory or brand-new project. Use **factory-new-project**.
+
+## Procedure
+1. **Inventory (read-only).** List top-level files; read README, manifests
+   (`package.json`, `pyproject.toml`, `go.mod`, `pom.xml`/`build.gradle*`,
+   `*.csproj`, `Cargo.toml`), `Makefile`/`justfile`, CI configs, existing
+   `AGENTS.md`/`CLAUDE.md`/`.github/copilot-instructions.md`/`GEMINI.md`.
+2. **Discover commands.** For each of setup, lint, format, typecheck, test,
+   build, run: find the real command and **run it once** to confirm it works.
+   Record failures; do not paper over them.
+3. **Map structure.** Note the main directories, entry points, and where tests
+   live. Note generated or vendored paths agents must not edit.
+4. **Write `AGENTS.md`** from [templates/AGENTS.md](templates/AGENTS.md).
+   Keep it short (aim for under 150 lines), concrete, and command-first. If one
+   exists, merge: keep human-written rules, fix wrong commands, and show the
+   diff to the user.
+5. **Pointers.** Create `CLAUDE.md` and `GEMINI.md` with the single line
+   `@AGENTS.md` if they do not exist (if they exist, add the line at the top).
+   Optionally create `.github/copilot-instructions.md` with
+   "Follow AGENTS.md at the repo root."
+6. **Monorepos.** Add a nested `AGENTS.md` in each package whose commands or
+   conventions differ. The nearest file wins.
+7. **Retrofit gap check (optional, ask first).** Compare against the common
+   layer of **factory-new-project** (`../factory-new-project/templates/common/`)
+   and list the missing items (CI, CodeQL, dependency review, secret scanning,
+   Dependabot, PR template, SECURITY.md, pre-commit). Offer to add them with:
+   `python3 ../factory-new-project/scripts/scaffold.py --dest . --stack <stack> --retrofit`
+   (retrofit mode never overwrites existing files).
+
+## Rules
+- Never overwrite user files without showing a diff and getting consent.
+- Commands in `AGENTS.md` must be ones you actually ran successfully, or be
+  marked `# unverified`.
+- Write boundaries explicitly: "Never edit X", "Ask before Y".
+
+## Definition of done
+- [ ] `AGENTS.md` lists working setup/lint/test/build commands
+- [ ] Structure map and boundaries filled in
+- [ ] CLAUDE.md / GEMINI.md point to AGENTS.md
+- [ ] Gap list reported to the user (retrofit only if approved)

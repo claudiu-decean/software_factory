@@ -1,0 +1,8 @@
+{
+  "description": "Rust stable with cargo, rustfmt, clippy (-D warnings, pedantic), cargo test, cargo-deny (advisories, licenses, bans)",
+  "codeql_language": "rust",
+  "codeql_build_mode": "none",
+  "dependabot_ecosystem": "cargo",
+  "release_type": "rust",
+  "required_tools": ["cargo"]
+}

@@ -1,0 +1,47 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Validate skills, agents, commands, templates
+        run: python3 scripts/validate.py
+      - name: Adapters up to date
+        run: python3 scripts/sync.py --check
+      - name: Template actions pinned to SHAs
+        run: python3 skills/ship-ci-cd-pipeline/scripts/pin_actions.py --check skills/factory-new-project/templates .github/workflows
+      - name: Scaffold every stack
+        run: |
+          for s in $(python3 skills/factory-new-project/scripts/scaffold.py --list-stacks | awk '{print $1}'); do
+            python3 skills/factory-new-project/scripts/scaffold.py --dest "$RUNNER_TEMP/demo-$s" --stack "$s" --owner ci --docker --no-git > /dev/null
+          done
+      - name: Install / uninstall round trip
+        run: |
+          mkdir -p "$RUNNER_TEMP/proj"
+          scripts/install.sh --project "$RUNNER_TEMP/proj" --tools all
+          test -f "$RUNNER_TEMP/proj/.agents/skills/factory-workflow/SKILL.md"
+          test -f "$RUNNER_TEMP/proj/.claude/agents/reviewer.md"
+          scripts/uninstall.sh --project "$RUNNER_TEMP/proj"
+          test -z "$(ls -A "$RUNNER_TEMP/proj")"
+      - name: Lint workflows (templates included)
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          for s in "$RUNNER_TEMP"/demo-*; do ./actionlint -shellcheck= "$s"/.github/workflows/*.yml; done
+          ./actionlint .github/workflows/*.yml

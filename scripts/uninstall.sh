@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Remove what install.sh installed, using its manifest. Only listed paths are removed,
+# and only while they still match the factory (symlink to it, or identical copy).
+# Locally modified copies are kept unless --force.
+#
+#   uninstall.sh --global [--dry-run] [--force]
+#   uninstall.sh --project <path> [--dry-run] [--force]
+set -euo pipefail
+
+MODE="" TARGET="" DRY_RUN=0 FORCE=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --global) MODE=global; shift ;;
+    --project) MODE=project; TARGET="${2:?--project needs a path}"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    --force) FORCE=1; shift ;;
+    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; exit 1 ;;
+  esac
+done
+case "$MODE" in
+  global)  BASE="$HOME"; MANIFEST="$HOME/.software-factory/manifest-global.txt" ;;
+  project) BASE="$(cd "$TARGET" && pwd)"; MANIFEST="$BASE/.software-factory-manifest.txt" ;;
+  *) echo "choose --global or --project <path>" >&2; exit 1 ;;
+esac
+[[ -f "$MANIFEST" ]] || { echo "no manifest at $MANIFEST: nothing to uninstall"; exit 0; }
+
+removed=0 kept=0
+while IFS=$'\t' read -r path src; do
+  [[ -n "$path" ]] || continue
+  case "$path" in "$BASE"/*) ;; *) echo "  refuse $path (outside $BASE)"; continue ;; esac
+  if [[ -e "$path" || -L "$path" ]]; then
+    if [[ $FORCE -eq 0 && -n "${src:-}" && ! -L "$path" ]] && ! diff -rq "$src" "$path" >/dev/null 2>&1; then
+      echo "  keep   $path (modified locally; use --force to remove)"
+      kept=$((kept + 1)); continue
+    fi
+    echo "  remove $path"
+    [[ $DRY_RUN -eq 1 ]] || rm -rf "$path"
+    removed=$((removed + 1))
+  fi
+done < "$MANIFEST"
+
+if [[ $DRY_RUN -eq 0 && $kept -eq 0 ]]; then
+  rm -f "$MANIFEST"
+  # prune now-empty directories we may have created
+  for d in .claude/skills .claude/agents .claude/commands .agents/skills .agents .codex/agents \
+           .github/agents .github/prompts .gemini/agents .gemini/commands .copilot/agents; do
+    [[ -d "$BASE/$d" ]] && rmdir "$BASE/$d" 2>/dev/null || true
+  done
+  for d in .claude .codex .gemini .copilot .github .software-factory; do
+    [[ -d "$BASE/$d" ]] && rmdir "$BASE/$d" 2>/dev/null || true
+  done
+fi
+echo "done: $removed paths removed, $kept kept"

@@ -1,0 +1,8 @@
+{
+  "description": "Go 1.25 modules with golangci-lint v2 (incl. gosec), go vet, go test -race + coverage, govulncheck",
+  "codeql_language": "go",
+  "codeql_build_mode": "autobuild",
+  "dependabot_ecosystem": "gomod",
+  "release_type": "go",
+  "required_tools": ["go", "golangci-lint"]
+}

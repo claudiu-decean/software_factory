@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Validate the factory's canonical skills, agents, commands, evals and templates.
+
+Exit code 0 when everything passes, 1 otherwise. Stdlib only.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from factory_lib import (  # noqa: E402
+    AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILL_FIELDS, FrontmatterError,
+    md_files, read_md, skill_dirs,
+)
+
+TRIGGER_RE = re.compile(r"\buse (when|for|before|after|during)\b", re.I)
+NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+SCAFFOLD_VARS = {
+    "name", "package", "description", "owner", "codeowners", "stack", "license",
+    "license_spdx", "year", "date", "codeql_language", "codeql_build_mode",
+    "dependabot_ecosystem", "release_type",
+}
+PLACEHOLDER_RE = re.compile(r"(?<!\$)\{\{([a-z_]+)\}\}")
+MAX_LINES = 500
+MAX_DESC = 1024
+
+errors: list[str] = []
+warnings: list[str] = []
+
+
+def err(path: Path, msg: str) -> None:
+    errors.append(f"{path.relative_to(ROOT)}: {msg}")
+
+
+def warn(path: Path, msg: str) -> None:
+    warnings.append(f"{path.relative_to(ROOT)}: {msg}")
+
+
+def check_links(md: Path) -> None:
+    text = md.read_text(encoding="utf-8")
+    # ignore fenced code blocks
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    for target in LINK_RE.findall(text):
+        if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+            continue
+        path = target.split("#", 1)[0]
+        if path and not (md.parent / path).exists():
+            err(md, f"broken relative link: {target}")
+
+
+def validate_skills() -> set[str]:
+    names = {d.name for d in skill_dirs()}
+    for d in skill_dirs():
+        skill_md = d / "SKILL.md"
+        if not skill_md.exists():
+            err(d, "missing SKILL.md")
+            continue
+        try:
+            fm, body = read_md(skill_md)
+        except FrontmatterError as e:
+            err(skill_md, f"frontmatter: {e}")
+            continue
+        extra = set(fm) - SKILL_FIELDS
+        if extra:
+            err(skill_md, f"non-standard frontmatter fields {sorted(extra)} (put custom keys under metadata)")
+        name = fm.get("name", "")
+        if name != d.name:
+            err(skill_md, f"name {name!r} must equal folder name {d.name!r}")
+        if not NAME_RE.match(d.name) or len(d.name) > 64:
+            err(skill_md, "name must be lowercase-hyphenated, <= 64 chars")
+        desc = fm.get("description", "")
+        if not desc:
+            err(skill_md, "description is required")
+        elif len(desc) > MAX_DESC:
+            err(skill_md, f"description is {len(desc)} chars (max {MAX_DESC})")
+        elif not TRIGGER_RE.search(desc):
+            err(skill_md, "description must say when to use it ('Use when/for/before/after/during ...')")
+        meta = fm.get("metadata", {})
+        if not isinstance(meta, dict):
+            err(skill_md, "metadata must be a mapping")
+            meta = {}
+        phase = meta.get("phase")
+        if phase not in PHASES:
+            err(skill_md, f"metadata.phase must be one of {PHASES}")
+        elif not d.name.startswith(phase + "-"):
+            err(skill_md, f"folder must be prefixed with its phase '{phase}-'")
+        if not meta.get("version"):
+            err(skill_md, "metadata.version is required")
+        for nxt in meta.get("next", []) or []:
+            if nxt not in names:
+                err(skill_md, f"metadata.next references unknown skill {nxt!r}")
+        lines = skill_md.read_text(encoding="utf-8").count("\n") + 1
+        if lines > MAX_LINES:
+            err(skill_md, f"{lines} lines (max {MAX_LINES}); move detail into references/")
+        if "definition of done" not in body.lower():
+            err(skill_md, "missing a 'Definition of done' section")
+        for md in d.rglob("*.md"):
+            if md != skill_md and md.name == "SKILL.md":
+                err(md, "nested SKILL.md would be discovered as a separate skill; rename it")
+        check_links(skill_md)
+        for ref in (d / "references").rglob("*.md") if (d / "references").exists() else []:
+            check_links(ref)
+        if not (EVALS / f"{d.name}.md").exists():
+            err(skill_md, f"missing eval evals/{d.name}.md")
+    return names
+
+
+def validate_agents(skills: set[str]) -> None:
+    for md in md_files(AGENTS):
+        try:
+            fm, body = read_md(md)
+        except FrontmatterError as e:
+            err(md, f"frontmatter: {e}")
+            continue
+        if fm.get("name") != md.stem:
+            err(md, "name must equal file name")
+        if not fm.get("description"):
+            err(md, "description is required")
+        if fm.get("access") not in ("read-only", "read-write"):
+            err(md, "access must be read-only or read-write")
+        for s in fm.get("skills", []) or []:
+            if s not in skills:
+                err(md, f"unknown skill {s!r}")
+        if not body.strip():
+            err(md, "empty role prompt")
+
+
+def validate_commands(skills: set[str]) -> None:
+    for md in md_files(COMMANDS):
+        try:
+            fm, body = read_md(md)
+        except FrontmatterError as e:
+            err(md, f"frontmatter: {e}")
+            continue
+        if not fm.get("description"):
+            err(md, "description is required")
+        if "$ARGUMENTS" not in body:
+            warn(md, "body does not use $ARGUMENTS")
+        if not any(s in body for s in skills):
+            err(md, "command should invoke at least one factory skill by name")
+
+
+def validate_templates() -> None:
+    tdir = ROOT / "skills" / "factory-new-project" / "templates"
+    if not tdir.exists():
+        return
+    for f in tdir.rglob("*"):
+        if not f.is_file():
+            continue
+        try:
+            text = f.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for var in PLACEHOLDER_RE.findall(text):
+            if var not in SCAFFOLD_VARS:
+                err(f, f"unknown scaffold placeholder {{{{{var}}}}}")
+    for stack in (tdir / "stacks").iterdir():
+        if not stack.is_dir():
+            continue
+        for required in ("stack.json", "Makefile", "gitignore.stack", ".github/workflows/ci.yml",
+                         "docker/Dockerfile"):
+            if not (stack / required).exists():
+                err(stack, f"stack missing {required}")
+        guide = ROOT / "skills/factory-new-project/references/stacks" / f"{stack.name}.md"
+        if not guide.exists():
+            err(stack, f"missing stack guide {guide.relative_to(ROOT)}")
+        mk = (stack / "Makefile").read_text() if (stack / "Makefile").exists() else ""
+        for target in ("setup", "lint", "format", "typecheck", "test", "build", "audit"):
+            if not re.search(rf"^{target}:", mk, flags=re.M):
+                err(stack / "Makefile", f"missing uniform target '{target}'")
+
+
+def main() -> int:
+    skills = validate_skills()
+    validate_agents(skills)
+    validate_commands(skills)
+    validate_templates()
+    for e in errors:
+        print(f"ERROR {e}")
+    for w in warnings:
+        print(f"WARN  {w}")
+    print(f"\n{len(skills)} skills, {len(md_files(AGENTS))} agents, {len(md_files(COMMANDS))} commands: "
+          f"{len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

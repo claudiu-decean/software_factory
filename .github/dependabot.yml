@@ -1,0 +1,16 @@
+# Keeps SHA-pinned actions current in this repo AND in the scaffold templates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/skills/factory-new-project/templates/common"
+      - "/skills/factory-new-project/templates/addons/docker"
+      - "/skills/factory-new-project/templates/stacks/*"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps)"
