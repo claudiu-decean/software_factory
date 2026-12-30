@@ -1,12 +1,9 @@
 ---
 name: stack-python
 description: >-
-  Python engineering practices for this factory: uv toolchain, src layout,
-  ruff, strict mypy, pytest unit and integration tests (testcontainers,
-  httpx), security pitfalls, dependency locking, packaging, Docker, CI, and
-  OpenTelemetry. Use when writing, testing, reviewing, or setting up Python
-  code, or when a project picks the python stack. For deep learning also load
-  stack-python-pytorch.
+  Python practices: uv, src layout, ruff, strict mypy, pytest, testcontainers,
+  packaging. Use when writing, testing, reviewing, or setting up Python code.
+  For PyTorch also load stack-python-pytorch.
 license: MIT
 metadata:
   phase: stack

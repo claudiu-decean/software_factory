@@ -1,11 +1,8 @@
 ---
 name: build-refactoring
 description: >-
-  Improves code structure without changing behavior, in small, safe,
-  test-protected steps (extract, rename, move, inline, simplify). Use for
-  cleanup, reducing duplication or complexity, preparing code for a feature
-  ("make the change easy, then make the easy change"), or when the user says
-  "refactor", "clean up", "simplify", or "tech debt".
+  Improves code structure without changing behavior, in small test-protected
+  steps. Use for cleanup, duplication, complexity, tech debt, or "refactor".
 license: MIT
 metadata:
   phase: build

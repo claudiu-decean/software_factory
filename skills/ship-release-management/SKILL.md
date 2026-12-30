@@ -1,12 +1,9 @@
 ---
 name: ship-release-management
 description: >-
-  Plans and executes releases: semantic versioning, changelog and release
-  notes from Conventional Commits (release-please), tagging, artifact build
-  and signing, SBOM, staged rollout, and the rollback plan. Use when cutting a
-  release, bumping a version, preparing release notes, hotfixing, or when the
-  user says "release", "version", "tag", "changelog", "deploy to prod", or
-  "hotfix".
+  Cuts releases: semver, changelog from Conventional Commits, tags, signed
+  artifacts, staged rollout, rollback plan. Use for "release", "version bump",
+  "hotfix", or "deploy to prod".
 license: MIT
 metadata:
   phase: ship

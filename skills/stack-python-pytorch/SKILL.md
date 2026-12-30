@@ -1,13 +1,9 @@
 ---
 name: stack-python-pytorch
 description: >-
-  PyTorch practices for training and serving models: installing CPU, CUDA,
-  ROCm, or Apple MPS wheels with uv, reproducibility and determinism, data
-  loading, training loops with mixed precision, checkpointing, testing
-  models in CPU-only CI, torch.compile and profiling, DDP/FSDP basics,
-  safe serialization (weights_only, safetensors), and export via torch.export
-  or ONNX. Use when a Python project uses PyTorch or torchvision, trains or
-  fine-tunes a model, or serves one. Load together with stack-python.
+  PyTorch practices: wheels for CPU, CUDA, or MPS, determinism, training
+  loops, CPU-only CI tests, safe serialization, export. Use when a project
+  trains, fine-tunes, or serves a PyTorch model.
 license: MIT
 metadata:
   phase: stack

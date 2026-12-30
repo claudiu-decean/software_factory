@@ -1,13 +1,9 @@
 ---
 name: stack-typescript-node
 description: >-
-  TypeScript on Node.js practices for this factory: Node LTS and pnpm,
-  strict tsc, ESLint flat config with typescript-eslint, Prettier, Vitest
-  unit and integration tests (testcontainers, inject or supertest, msw),
-  security pitfalls, lockfiles and install scripts, ESM packaging, Docker,
-  CI, and OpenTelemetry. Use when writing, testing, reviewing, or setting up
-  TypeScript or JavaScript on Node, or when a project picks the
-  typescript-node stack.
+  TypeScript on Node: pnpm, strict tsc, typescript-eslint, Vitest,
+  testcontainers, msw, ESM. Use when writing, testing, reviewing, or setting
+  up TypeScript or JavaScript on Node.
 license: MIT
 metadata:
   phase: stack

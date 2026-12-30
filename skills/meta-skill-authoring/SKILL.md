@@ -1,13 +1,9 @@
 ---
 name: meta-skill-authoring
 description: >-
-  Creates or improves software factory skills, agents, and commands so they
-  work across Claude Code, Codex, Copilot, and Gemini: correct SKILL.md
-  frontmatter, trigger-rich descriptions, concise procedures, progressive
-  disclosure with references, deterministic scripts, evals, and passing the
-  validator. Use when adding a new skill to the factory, editing an existing
-  skill, or when the user says "new skill", "improve this skill", or "add an
-  agent or command".
+  Creates or improves factory skills, agents, and commands for every supported
+  tool. Use for "new skill" or "improve this skill". Not for a language or
+  framework skill (use meta-stack-skill).
 license: MIT
 metadata:
   phase: meta
@@ -25,9 +21,14 @@ metadata:
 2. **Name it** `<phase>-<topic>` (phases: factory, define, build, verify,
    ship, ops, meta): lowercase letters and hyphens, at most 64 characters,
    identical to the folder name.
-3. **Write the description** (at most 1024 characters, third person). It is
-   the only thing agents see before deciding to load the skill:
-   *what it does*, then "Use when ..." with concrete triggers and keywords.
+3. **Write the description** (third person, about 200 characters, at most
+   500, no `<` or `>`). It is the only thing agents see before deciding to
+   load the skill: *what it does* in one clause, then "Use when ..." or
+   "Use for ..." with the trigger words users type. Leave content lists
+   to the body. All descriptions share an 8,000-character listing budget.
+   If a trigger is also another skill's, record the pair in
+   `evals/overlaps.json` and end the other description with
+   "Not for ... (use <owner>)".
 4. **Write the body** from [templates/skill-template.md](templates/skill-template.md):
    - When to use / when not, then a numbered imperative procedure, then
      rules, then the definition of done (a checklist)

@@ -20,10 +20,16 @@ mechanical rules.
 
 ## 2. Descriptions decide triggering
 The agent sees only `name` and `description` until it loads the skill.
-- Third person. Say *what* the skill does, then *when* to use it ("Use
-  when ..."), with concrete trigger words users actually type.
-- 1024 characters at most. Be specific: "Reviews diffs for correctness bugs
-  ..." beats "Helps with code".
+- Third person. Say *what* the skill does in one clause, then *when* to use
+  it ("Use when ..." or "Use for ..."), with concrete trigger words users
+  actually type. Leave content lists to the body.
+- Aim for about 200 characters; 500 at most, with no `<` or `>`. Every tool
+  lists all descriptions in every session, so together the names and
+  descriptions must stay within 8,000 characters (Claude Code drops
+  descriptions past its listing budget; Codex falls back to names only).
+- One owner per trigger. When two skills could claim a phrase, record it in
+  `evals/overlaps.json`; only the owner uses it, and the other description
+  ends with "Not for ... (use owner)". The validator enforces all of this.
 - If a skill does not trigger in evals, fix the description before anything
   else.
 

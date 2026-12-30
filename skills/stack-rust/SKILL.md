@@ -1,13 +1,9 @@
 ---
 name: stack-rust
 description: >-
-  Rust practices for this factory: rustup stable with rust-toolchain.toml,
-  edition 2024, lib and bin layout, rustfmt, clippy with denied warnings,
-  unit, doc, and integration tests (cargo-nextest, proptest, insta,
-  testcontainers, axum oneshot), unsafe policy, cargo-deny and RustSec,
-  Cargo.lock and MSRV, release profiles, distroless Docker, CI, and
-  tracing with OpenTelemetry. Use when writing, testing, reviewing, or
-  setting up Rust code, or when a project picks the rust stack.
+  Rust practices: pinned toolchain, clippy, nextest, proptest, unsafe policy,
+  cargo-deny, MSRV, tracing. Use when writing, testing, reviewing, or setting
+  up Rust code.
 license: MIT
 metadata:
   phase: stack

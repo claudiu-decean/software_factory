@@ -1,12 +1,9 @@
 ---
 name: ops-observability
 description: >-
-  Adds or improves observability: structured logging, metrics (RED/USE),
-  distributed tracing with OpenTelemetry, health checks, SLIs and SLOs with
-  error budgets, dashboards, and actionable alerts that link to runbooks. Use
-  when building a new service, before launching a feature, when incidents are
-  hard to diagnose, or when the user says "logging", "metrics", "tracing",
-  "monitoring", "alerts", "SLO", or "OpenTelemetry".
+  Adds structured logs, metrics, OpenTelemetry tracing, health checks, SLOs,
+  dashboards, and alerts. Use for "logging", "metrics", "tracing",
+  "monitoring", "alerts", or "SLO".
 license: MIT
 metadata:
   phase: ops

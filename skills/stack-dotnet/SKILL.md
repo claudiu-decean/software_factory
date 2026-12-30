@@ -1,14 +1,9 @@
 ---
 name: stack-dotnet
 description: >-
-  C# and .NET practices for this factory: .NET LTS SDK pinned with
-  global.json, slnx and Directory.Build.props (nullable, analyzers,
-  warnings as errors), dotnet format, xUnit v3 on Microsoft.Testing.Platform,
-  integration tests (WebApplicationFactory, Testcontainers for .NET),
-  security pitfalls, NuGet audit, central package management and lock files,
-  container publishing, CI, ILogger, and OpenTelemetry. Use when writing,
-  testing, reviewing, or setting up C# or .NET code, or when a project picks
-  the dotnet stack.
+  C# and .NET practices: pinned SDK, analyzers, xUnit, Testcontainers, NuGet
+  audit, CI, OpenTelemetry. Use when writing, testing, reviewing, or setting
+  up C# or .NET code.
 license: MIT
 metadata:
   phase: stack

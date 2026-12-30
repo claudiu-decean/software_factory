@@ -1,11 +1,9 @@
 ---
 name: define-task-breakdown
 description: >-
-  Breaks an approved spec and design into a small, ordered, independently
-  verifiable task list (tasks.md) that an agent or developer can execute one
-  task at a time with TDD. Each task has scope, files, a test to write first,
-  and a verify command. Use after design approval, before coding, or when the
-  user says "plan", "break down", "tasks", or "implementation plan".
+  Breaks an approved spec and design into small, ordered TDD tasks in
+  tasks.md. Use when a design is approved, or for "break down", "tasks", or
+  "implementation plan".
 license: MIT
 metadata:
   phase: define

@@ -1,12 +1,9 @@
 ---
 name: ops-database-migration
 description: >-
-  Plans and writes zero-downtime database schema and data migrations using
-  expand/contract (parallel change): additive changes first, backfills in
-  batches, dual-write or read, cutover, then cleanup, each step reversible and
-  tested. Use when changing a schema, renaming or dropping columns or
-  tables, adding indexes on large tables, or backfilling data, or when the
-  user says "migration", "schema change", "alter table", or "backfill".
+  Plans zero-downtime schema and data migrations with expand/contract, each
+  step reversible. Use for "migration", "schema change", "alter table", or
+  backfills.
 license: MIT
 metadata:
   phase: ops

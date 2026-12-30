@@ -1,12 +1,9 @@
 ---
 name: ship-documentation
 description: >-
-  Writes and updates documentation as code: README, AGENTS.md, API reference,
-  architecture docs, how-to guides, CHANGELOG entries, and docstrings,
-  following the Diátaxis structure (tutorial, how-to, reference, explanation).
-  Use after a feature or behavior change, when docs are missing or stale, or
-  when the user says "document", "README", "docs", "changelog", or "API
-  docs".
+  Writes docs as code with Diátaxis: README, API reference, how-tos,
+  docstrings. Use when behavior changes or docs are stale. Not for release
+  notes (use ship-release-management) or AGENTS.md (use factory-bootstrap).
 license: MIT
 metadata:
   phase: ship

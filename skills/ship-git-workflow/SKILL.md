@@ -1,11 +1,9 @@
 ---
 name: ship-git-workflow
 description: >-
-  Git and pull request workflow: branch naming, Conventional Commits, keeping
-  history clean, rebasing on main, writing PR descriptions from the template,
-  responding to review, and merging safely. Use when committing, opening or
-  updating a PR, writing commit messages, or resolving conflicts, or when the
-  user says "commit", "open a PR", "push", or "merge".
+  Local git practice: branches, Conventional Commits, clean history, rebases,
+  conflicts. Use for "commit", "rebase", "push", or a merge conflict. Not for
+  opening PRs (use factory-github-flow).
 license: MIT
 metadata:
   phase: ship

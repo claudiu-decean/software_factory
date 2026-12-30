@@ -1,12 +1,9 @@
 ---
 name: verify-security-review
 description: >-
-  Security review of code changes or a whole codebase: injection, broken
-  authentication or authorization, secrets exposure, unsafe deserialization,
-  SSRF, insecure crypto, dependency and supply-chain risk, and misconfiguration,
-  mapped to OWASP Top 10 and CWE with severity and fixes. Use before release,
-  for PRs touching auth, data, or external input, or when the user mentions
-  security, vulnerabilities, a pentest, OWASP, secrets, or threat modeling.
+  Security review of a change or codebase, mapped to OWASP and CWE. Use for
+  auth or input-handling changes, a pre-release audit, "security review", or
+  "threat model". Not for a package CVE (use ops-dependency-upgrade).
 license: MIT
 metadata:
   phase: verify

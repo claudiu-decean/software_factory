@@ -1,13 +1,8 @@
 ---
 name: ops-dependency-upgrade
 description: >-
-  Safely upgrades dependencies and fixes vulnerable packages: audits for
-  CVEs, batches upgrades by risk, reads changelogs for breaking changes,
-  updates lockfiles, runs the full test suite, and handles Dependabot or
-  Renovate PRs. Use for security advisories, outdated dependencies, framework
-  or runtime version upgrades, and Dependabot PR backlogs, or when the user
-  says "upgrade", "bump", "update dependencies", "CVE", or "vulnerability
-  alert".
+  Upgrades dependencies in risk-ordered batches and handles Dependabot or
+  Renovate PRs. Use for "upgrade", "bump", outdated packages, or a CVE.
 license: MIT
 metadata:
   phase: ops

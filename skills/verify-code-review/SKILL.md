@@ -1,12 +1,9 @@
 ---
 name: verify-code-review
 description: >-
-  Reviews a diff, branch, or pull request for correctness bugs, design
-  problems, missing tests, security smells, and readability, and reports
-  findings ranked by severity with file:line evidence and concrete fixes. Use
-  when asked to review code or a PR, before merging, after implementing a
-  task, or when the user says "review", "LGTM?", "check my changes", or
-  "code review".
+  Reviews a diff or PR for bugs, design, missing tests, and readability,
+  ranked by severity with file:line evidence. Use for "review", "code review",
+  or "LGTM?". Not for a security review (use verify-security-review).
 license: MIT
 metadata:
   phase: verify

@@ -1,14 +1,9 @@
 ---
 name: meta-stack-skill
 description: >-
-  Extends the software factory with a missing stack skill: a language skill
-  (stack-<lang>), a framework skill (stack-<lang>-<framework>), and for a new
-  language a scaffold pack. Checks coverage, then drafts a source-cited skill
-  in a worktree of the factory repo and opens a factory PR through the
-  GitHub flow. Keeps the project moving with the draft, and pulls and
-  reinstalls the factory after the PR merges. Use when a new or existing
-  project picks a language or framework the factory does not cover, or when
-  stack_coverage.py reports something missing.
+  Adds a missing stack skill for a language or framework to the factory
+  through a source-cited PR. Use when a project picks a stack the factory
+  lacks, or stack_coverage.py reports a gap.
 license: MIT
 metadata:
   phase: meta

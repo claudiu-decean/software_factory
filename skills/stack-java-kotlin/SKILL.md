@@ -1,14 +1,9 @@
 ---
 name: stack-java-kotlin
 description: >-
-  Java and Kotlin on the JVM for this factory: JDK LTS through Gradle
-  toolchains, Gradle Kotlin DSL with version catalogs and the wrapper,
-  Spotless, javac -Werror, SpotBugs, detekt and ktlint for Kotlin, JUnit
-  unit tests, integration tests (Testcontainers, Spring Boot test slices,
-  WireMock), security pitfalls, OWASP dependency-check, dependency locking,
-  packaging, Docker, CI, and Micrometer and OpenTelemetry. Use when writing,
-  testing, reviewing, or setting up Java or Kotlin code, or when a project
-  picks the java-kotlin stack.
+  Java and Kotlin on the JVM: Gradle toolchains, Spotless, SpotBugs, detekt,
+  JUnit, Testcontainers. Use when writing, testing, reviewing, or setting up
+  Java or Kotlin code.
 license: MIT
 metadata:
   phase: stack

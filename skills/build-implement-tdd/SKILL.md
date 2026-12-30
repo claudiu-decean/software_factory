@@ -1,11 +1,9 @@
 ---
 name: build-implement-tdd
 description: >-
-  Implements code changes with test-driven development: write a failing test,
-  make it pass with the simplest code, refactor, run all checks, and commit in
-  small steps. Works through tasks.md one task at a time. Use when writing or
-  changing production code, implementing a planned task, or when the user says
-  "implement", "build", "code this", or "TDD".
+  Implements planned tasks test-first, with green checks and small commits.
+  Use when writing or changing production code, or for "implement", "code
+  this", or "TDD".
 license: MIT
 metadata:
   phase: build

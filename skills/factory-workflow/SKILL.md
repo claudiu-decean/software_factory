@@ -1,12 +1,9 @@
 ---
 name: factory-workflow
 description: >-
-  Master playbook of the software factory. Routes any software task to the
-  right lifecycle phase (define, build, verify, ship, operate), enforces the
-  quality gates between phases, and keeps work state in docs/specs/<id>/.
-  Use when starting a feature, bug fix, or project, when the user says
-  "build", "implement end-to-end", "take this from idea to PR", or when it is
-  unclear which factory skill applies.
+  Master playbook: routes a task to its phase, enforces the gates, keeps state
+  in docs/specs. Use for taking work from idea to PR, or when unsure which
+  skill applies. Not for one coding task (use build-implement-tdd).
 license: MIT
 metadata:
   phase: factory

@@ -5,17 +5,18 @@ Exit code 0 when everything passes, 1 otherwise. Stdlib only.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factory_lib import (  # noqa: E402
-    AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILL_FIELDS, FrontmatterError,
+    AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILLS, SKILL_FIELDS, FrontmatterError,
     md_files, read_md, skill_dirs,
 )
 
-TRIGGER_RE = re.compile(r"\buse (when|for|before|after|during)\b", re.I)
+TRIGGER_RE = re.compile(r"\bUse (when|for)\b")
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 SCAFFOLD_VARS = {
@@ -33,7 +34,12 @@ STACK_SECTIONS = (
 )
 FRAMEWORK_SECTIONS = ("When to use / when not", "Testing", "Security", "Common mistakes", "Definition of done")
 MAX_LINES = 500
-MAX_DESC = 1024
+# Every tool lists all skill names and descriptions in each session, so the listing
+# has a budget: Claude Code truncates past its listing budget, and Codex falls back
+# to names only past about 8,000 characters.
+MAX_DESC = 500
+MAX_LISTING = 8000
+OVERLAPS = EVALS / "overlaps.json"
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -57,6 +63,56 @@ def check_links(md: Path) -> None:
         path = target.split("#", 1)[0]
         if path and not (md.parent / path).exists():
             err(md, f"broken relative link: {target}")
+
+
+def description_errors(desc: str) -> list[str]:
+    out: list[str] = []
+    if len(desc) > MAX_DESC:
+        out.append(f"description is {len(desc)} chars (max {MAX_DESC})")
+    if not TRIGGER_RE.search(desc):
+        out.append("description must say when to use it ('Use when ...' or 'Use for ...')")
+    if "<" in desc or ">" in desc:
+        out.append("description must not contain '<' or '>'")
+    return out
+
+
+def listing_errors(descs: dict[str, str]) -> list[str]:
+    total = sum(len(name) + len(desc) for name, desc in descs.items())
+    if total > MAX_LISTING:
+        return [f"skill listing is {total} chars of names plus descriptions (max {MAX_LISTING})"]
+    return []
+
+
+def load_overlaps() -> list[dict]:
+    return json.loads(OVERLAPS.read_text(encoding="utf-8"))["overlaps"]
+
+
+def _claims(desc: str, phrase: str) -> bool:
+    """True if desc uses phrase outside its closing 'Not for ...' clause.
+
+    Hyphens count as word characters, so 'spec' does not match 'requirements-spec'.
+    """
+    claim = desc.split("Not for", 1)[0]
+    return re.search(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", claim, flags=re.I) is not None
+
+
+def overlap_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
+    """Each overlapping trigger phrase is claimed by exactly one skill."""
+    out: list[str] = []
+    for o in overlaps:
+        phrase, owner, other = o["phrase"], o["owner"], o["other"]
+        for name in (owner, other):
+            if name not in descs:
+                out.append(f"overlap {phrase!r} names unknown skill {name!r}")
+        if owner in descs and not _claims(descs[owner], phrase):
+            out.append(f"{owner}: must claim overlapping trigger {phrase!r}")
+        for name, desc in descs.items():
+            if name != owner and _claims(desc, phrase):
+                out.append(f"{name}: trigger {phrase!r} belongs to {owner}; drop it or move it into 'Not for'")
+        other_desc = descs.get(other, "")
+        if other in descs and not ("Not for" in other_desc and f"(use {owner}" in other_desc.split("Not for", 1)[1]):
+            out.append(f"{other}: must say 'Not for ... (use {owner})' for {phrase!r}")
+    return out
 
 
 def stack_meta_errors(name: str, meta: dict) -> list[str]:
@@ -87,6 +143,7 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
 
 def validate_skills() -> set[str]:
     names = {d.name for d in skill_dirs()}
+    descs: dict[str, str] = {}
     for d in skill_dirs():
         skill_md = d / "SKILL.md"
         if not skill_md.exists():
@@ -108,10 +165,9 @@ def validate_skills() -> set[str]:
         desc = fm.get("description", "")
         if not desc:
             err(skill_md, "description is required")
-        elif len(desc) > MAX_DESC:
-            err(skill_md, f"description is {len(desc)} chars (max {MAX_DESC})")
-        elif not TRIGGER_RE.search(desc):
-            err(skill_md, "description must say when to use it ('Use when/for/before/after/during ...')")
+        for e in description_errors(desc) if desc else []:
+            err(skill_md, e)
+        descs[d.name] = desc
         meta = fm.get("metadata", {})
         if not isinstance(meta, dict):
             err(skill_md, "metadata must be a mapping")
@@ -147,6 +203,10 @@ def validate_skills() -> set[str]:
             check_links(ref)
         if not (EVALS / f"{d.name}.md").exists():
             err(skill_md, f"missing eval evals/{d.name}.md")
+    for e in listing_errors(descs):
+        err(SKILLS, e)
+    for e in overlap_errors(descs, load_overlaps()):
+        err(OVERLAPS, e)
     return names
 
 

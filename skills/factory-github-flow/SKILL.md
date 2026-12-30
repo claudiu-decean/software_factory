@@ -1,15 +1,10 @@
 ---
 name: factory-github-flow
 description: >-
-  GitHub-native feature flow: creates the GitHub issue from an approved spec
-  (with acceptance-criteria and task checklists, or sub-issues for large or
-  parallel plans), creates a branch linked to the issue, opens the PR with
-  "Closes #n" and the test plan, enables auto-merge (squash), posts agent
-  reviews to the PR, and reports review and check status. Use when a spec is
-  approved and needs an issue, when starting work on an issue, opening a PR,
-  posting a review to GitHub, or checking why a PR has not merged, or when the
-  user says "create issue", "link branch", "open PR", "auto-merge", or "PR
-  status".
+  Runs a feature's GitHub side with gh_flow.py: issue, linked branch or
+  worktree, PR with auto-merge, posted reviews, PR status. Use for "create
+  issue", "open a PR", or a stuck PR. Not for writing a review (use
+  verify-code-review).
 license: MIT
 metadata:
   phase: factory
