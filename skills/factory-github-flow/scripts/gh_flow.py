@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""GitHub glue for the software factory feature flow (stdlib only, Python 3.9+).
+
+  gh_flow.py issue  <spec-dir> [--mode auto|checklist|sub] [--label enhancement] [--type feat|fix]
+  gh_flow.py branch <spec-dir|issue-number> [--type feat|fix] [--base main]
+  gh_flow.py pr     <spec-dir> [--draft] [--scope X] [--base main] [--no-auto-merge]
+  gh_flow.py automerge <pr>
+  gh_flow.py review <pr> --file review.md --event comment|request-changes
+  gh_flow.py status <pr>
+
+Every command accepts --dry-run (print the gh commands and bodies, call nothing).
+State is kept in <spec-dir>/.github-flow.json (issue, sub-issues, branch, pr).
+Requires the GitHub CLI (`gh`), authenticated, run from inside the repository.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TEMPLATES = HERE.parent / "templates"
+STATE_FILE = ".github-flow.json"
+SUB_ISSUE_TASK_THRESHOLD = 5
+
+
+class FlowError(RuntimeError):
+    pass
+
+
+# ---------------------------------------------------------------- gh runner
+class GH:
+    def __init__(self, dry_run: bool) -> None:
+        self.dry_run = dry_run
+
+    def __call__(self, *args: str, body: str | None = None, check: bool = True,
+                 fake: str = "") -> str:
+        argv = ["gh", *args]
+        tmp = None
+        if body is not None:
+            tmp = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
+            tmp.write(body)
+            tmp.close()
+            argv += ["--body-file", tmp.name]
+        try:
+            if self.dry_run:
+                shown = [a if a != (tmp.name if tmp else None) else "<body>" for a in argv]
+                print("+ " + " ".join(_quote(a) for a in shown))
+                if body is not None:
+                    print("  --- body ---\n" + "\n".join("  " + line for line in body.splitlines())
+                          + "\n  ------------")
+                return fake
+            if not shutil.which("gh"):
+                raise FlowError("gh CLI not found: install it (brew install gh) and run gh auth login")
+            res = subprocess.run(argv, capture_output=True, text=True)
+            if check and res.returncode != 0:
+                raise FlowError(f"{' '.join(argv[:3])} failed: {res.stderr.strip() or res.stdout.strip()}")
+            return res.stdout.strip() if res.returncode == 0 else ""
+        finally:
+            if tmp:
+                os.unlink(tmp.name)
+
+    def ok(self, *args: str) -> bool:
+        """Run and report success instead of raising."""
+        if self.dry_run:
+            self(*args)
+            return True
+        res = subprocess.run(["gh", *args], capture_output=True, text=True)
+        if res.returncode != 0:
+            print(f"warning: gh {' '.join(args[:2])}: {res.stderr.strip()}", file=sys.stderr)
+        return res.returncode == 0
+
+
+def _quote(a: str) -> str:
+    return a if re.match(r"^[\w@%+=:,./#-]+$", a) else "'" + a.replace("'", "'\\''") + "'"
+
+
+# ---------------------------------------------------------------- parsing
+def sections(text: str, level: int = 2) -> dict[str, str]:
+    """Map heading text -> body for headings of exactly `level` hashes."""
+    out: dict[str, str] = {}
+    current = None
+    buf: list[str] = []
+    prefix = "#" * level + " "
+    for line in text.splitlines():
+        if line.startswith(prefix) and not line.startswith(prefix + "#"):
+            if current is not None:
+                out[current] = "\n".join(buf).strip()
+            current, buf = line[len(prefix):].strip(), []
+        elif current is not None:
+            buf.append(line)
+    if current is not None:
+        out[current] = "\n".join(buf).strip()
+    return out
+
+
+def parse_spec(spec_dir: Path) -> dict:
+    spec_md = spec_dir / "spec.md"
+    if not spec_md.exists():
+        raise FlowError(f"{spec_md} not found (write it with define-requirements-spec)")
+    text = spec_md.read_text(encoding="utf-8")
+    m = re.search(r"^# (?:Spec\s+[^:]*:\s*)?(.+)$", text, flags=re.M)
+    title = m.group(1).strip() if m else spec_dir.name
+    secs = sections(text)
+    problem = secs.get("Problem", "").strip()
+    stories = []
+    for sm in re.finditer(r"^### (S\d+):\s*(.+?)\n(.*?)(?=^### |^## |\Z)", text, flags=re.M | re.S):
+        body = sm.group(3)
+        story_line = next((l.strip() for l in body.splitlines() if l.strip().lower().startswith("as a")), "")
+        acs = re.findall(r"^\s*-\s*(AC[\d.]+):\s*(.+)$", body, flags=re.M)
+        stories.append({"id": sm.group(1), "name": sm.group(2).strip(), "story": story_line, "acs": acs})
+    if not any(s["acs"] for s in stories):
+        acs = re.findall(r"^\s*-\s*(AC[\d.]+):\s*(.+)$", text, flags=re.M)
+        if acs:
+            stories.append({"id": "S1", "name": title, "story": "", "acs": acs})
+    if not any(s["acs"] for s in stories):
+        raise FlowError(f"{spec_md}: no acceptance criteria found ('- AC1.1: Given ...')")
+    return {"title": title, "problem": problem, "stories": stories}
+
+
+TASK_RE = re.compile(r"^## (T\d+)(\s*\[P\])?:\s*(.+?)\s*(?:\(covers ([^)]*)\))?\s*$", re.M)
+
+
+def parse_tasks(spec_dir: Path) -> list[dict]:
+    path = spec_dir / "tasks.md"
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    matches = list(TASK_RE.finditer(text))
+    tasks = []
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        tasks.append({
+            "id": m.group(1),
+            "parallel": bool(m.group(2)),
+            "goal": m.group(3).strip(),
+            "covers": [c.strip() for c in (m.group(4) or "").split(",") if c.strip()],
+            "body": text[m.end():end].strip(),
+        })
+    return tasks
+
+
+def test_plan_table(spec_dir: Path) -> str:
+    path = spec_dir / "test-plan.md"
+    if not path.exists():
+        return "_No test-plan.md found._"
+    rows = [l for l in path.read_text(encoding="utf-8").splitlines() if l.strip().startswith("|")]
+    return "\n".join(rows) if rows else "_test-plan.md has no table._"
+
+
+def slug_of(spec_dir: Path) -> str:
+    return re.sub(r"^\d+-", "", spec_dir.name)
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40].strip("-") or "change"
+
+
+def load_state(spec_dir: Path) -> dict:
+    p = spec_dir / STATE_FILE
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def save_state(spec_dir: Path, state: dict) -> None:
+    (spec_dir / STATE_FILE).write_text(json.dumps(state, indent=2) + "\n")
+
+
+def render(template: str, **values: str) -> str:
+    text = (TEMPLATES / template).read_text(encoding="utf-8")
+    for k, v in values.items():
+        text = text.replace("{{" + k + "}}", v)
+    return text
+
+
+def number_from_url(url: str) -> int:
+    m = re.search(r"/(?:issues|pull)/(\d+)\s*$", url.strip())
+    if not m:
+        raise FlowError(f"could not parse a number from gh output: {url!r}")
+    return int(m.group(1))
+
+
+def set_field(md_path: Path, field: str, value: str) -> None:
+    """Set a '- **Field:** value' line; insert it after the title if missing."""
+    line = f"- **{field}:** {value}"
+    if not md_path.exists():
+        md_path.write_text(f"# Status\n\n{line}\n", encoding="utf-8")
+        return
+    text = md_path.read_text(encoding="utf-8")
+    pattern = re.compile(rf"^- \*\*{re.escape(field)}:\*\*.*$", re.M)
+    if pattern.search(text):
+        text = pattern.sub(line, text, count=1)
+    else:
+        lines = text.splitlines()
+        idx = next((i for i, l in enumerate(lines) if l.startswith("# ")), -1)
+        lines.insert(idx + 1, "\n" + line if idx >= 0 else line)
+        text = "\n".join(lines) + "\n"
+    md_path.write_text(text, encoding="utf-8")
+
+
+# ---------------------------------------------------------------- commands
+def cmd_issue(args, gh: GH) -> dict:
+    spec_dir = Path(args.spec_dir).resolve()
+    state = load_state(spec_dir)
+    if state.get("issue"):
+        raise FlowError(f"issue #{state['issue']} already exists for this spec ({state.get('issue_url')})")
+    spec = parse_spec(spec_dir)
+    tasks = parse_tasks(spec_dir)
+    mode = args.mode
+    if mode == "auto":
+        mode = "sub" if (len(tasks) > SUB_ISSUE_TASK_THRESHOLD or any(t["parallel"] for t in tasks)) else "checklist"
+    repo = gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner", fake="OWNER/REPO")
+
+    stories_md = "\n".join(
+        f"- **{s['id']} {s['name']}**" + (f": {s['story']}" if s["story"] else "") for s in spec["stories"])
+    acs_md = "\n".join(f"- [ ] **{ac}**: {text}" for s in spec["stories"] for ac, text in s["acs"])
+    if mode == "checklist":
+        tasks_md = "\n".join(
+            f"- [ ] {t['id']}: {t['goal']}" + (f" (covers {', '.join(t['covers'])})" if t["covers"] else "")
+            for t in tasks) or "_Tasks will be added by define-task-breakdown._"
+    else:
+        tasks_md = "_Tracked as sub-issues (see below)._"
+    rel_spec = os.path.relpath(spec_dir / "spec.md")
+    body = render("issue-body.md", problem=spec["problem"] or "_See spec._", stories=stories_md,
+                  acceptance_criteria=acs_md, tasks=tasks_md, spec_path=rel_spec)
+    label = ["--label", args.label] if args.label else []
+    prefix = "fix: " if args.type == "fix" else ""
+    url = gh("issue", "create", "--title", prefix + spec["title"], *label, body=body,
+             fake="https://github.com/OWNER/REPO/issues/0")
+    number = number_from_url(url)
+
+    subs = []
+    if mode == "sub":
+        for t in tasks:
+            sub_body = render("sub-issue-body.md", parent=f"#{number}", goal=t["goal"],
+                              covers=", ".join(t["covers"]) or "n/a", details=t["body"] or "_See tasks.md._")
+            sub_url = gh("issue", "create", "--title", f"{spec['title']}: {t['id']} {t['goal']}", *label,
+                         body=sub_body, fake=f"https://github.com/OWNER/REPO/issues/0{t['id'][1:]}")
+            sub_no = number_from_url(sub_url)
+            sub_id = gh("api", f"repos/{repo}/issues/{sub_no}", "--jq", ".id", fake="0")
+            gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/sub_issues", "-F", f"sub_issue_id={sub_id}",
+               fake="{}")
+            subs.append({"task": t["id"], "number": sub_no, "url": sub_url})
+
+    new_dir = spec_dir.parent / f"{number}-{slug_of(spec_dir)}"
+    result = {"issue": number, "issue_url": url, "mode": mode, "sub_issues": subs,
+              "spec_dir": os.path.relpath(new_dir), "repo": repo}
+    if args.dry_run:
+        result["spec_dir"] = os.path.relpath(spec_dir.parent / f"<issue>-{slug_of(spec_dir)}")
+        return result
+    if new_dir != spec_dir:
+        if new_dir.exists():
+            raise FlowError(f"cannot rename spec dir: {new_dir} exists")
+        spec_dir.rename(new_dir)
+    set_field(new_dir / "spec.md", "Issue", url)
+    set_field(new_dir / "status.md", "Issue", url)
+    state = {k: v for k, v in result.items() if k != "spec_dir"}
+    state["type"] = args.type
+    save_state(new_dir, state)
+    return result
+
+
+def resolve_issue(target: str, gh: GH) -> tuple[int, str, Path | None]:
+    if target.isdigit():
+        title = gh("issue", "view", target, "--json", "title", "-q", ".title", fake="change")
+        return int(target), slugify(title), None
+    spec_dir = Path(target).resolve()
+    state = load_state(spec_dir)
+    if not state.get("issue"):
+        raise FlowError(f"{spec_dir}: no issue recorded; run `gh_flow.py issue {target}` first")
+    return int(state["issue"]), slug_of(spec_dir), spec_dir
+
+
+def cmd_branch(args, gh: GH) -> dict:
+    number, slug, spec_dir = resolve_issue(args.target, gh)
+    kind = args.type or (load_state(spec_dir).get("type") if spec_dir else None) or "feat"
+    name = f"{kind}/{number}-{slug}"
+    gh("issue", "develop", str(number), "--name", name, "--base", args.base, "--checkout")
+    if spec_dir and not args.dry_run:
+        state = load_state(spec_dir)
+        state["branch"] = name
+        save_state(spec_dir, state)
+        set_field(spec_dir / "status.md", "Branch", f"`{name}`")
+    return {"issue": number, "branch": name}
+
+
+def pr_body(spec_dir: Path, state: dict, spec: dict) -> str:
+    closes = [f"Closes #{state['issue']}"] + [f"Closes #{s['number']}" for s in state.get("sub_issues", [])]
+    summary = (spec["problem"].split("\n\n")[0] if spec["problem"] else spec["title"]).strip()
+    rel = os.path.relpath(spec_dir / "spec.md")
+    head = [
+        "## Summary", summary, "", " · ".join(closes) + f" · Spec: `{rel}`", "",
+        "## Test plan", test_plan_table(spec_dir), "",
+    ]
+    tmpl_path = Path(".github/pull_request_template.md")
+    tmpl = tmpl_path.read_text(encoding="utf-8") if tmpl_path.exists() else \
+        (TEMPLATES / "pr-tail.md").read_text(encoding="utf-8")
+    kept = [f"## {name}\n{body}" for name, body in sections(tmpl).items()
+            if name.lower() not in ("summary", "test plan")]
+    return "\n".join(head) + "\n" + "\n\n".join(kept).strip() + "\n"
+
+
+def cmd_pr(args, gh: GH) -> dict:
+    spec_dir = Path(args.spec_dir).resolve()
+    state = load_state(spec_dir)
+    if not state.get("issue"):
+        raise FlowError(f"{spec_dir}: no issue recorded; run `gh_flow.py issue` first")
+    if state.get("pr"):
+        raise FlowError(f"PR #{state['pr']} already exists for this spec")
+    spec = parse_spec(spec_dir)
+    kind = state.get("type", "feat")
+    scope = f"({args.scope})" if args.scope else ""
+    title_text = spec["title"][:1].lower() + spec["title"][1:]
+    title = f"{kind}{scope}: {title_text}"
+    extra = ["--draft"] if args.draft else []
+    url = gh("pr", "create", "--title", title, "--base", args.base, *extra,
+             body=pr_body(spec_dir, state, spec), fake="https://github.com/OWNER/REPO/pull/0")
+    number = number_from_url(url)
+    auto = False
+    if not args.no_auto_merge and not args.draft:
+        auto = enable_auto_merge(gh, str(number))
+    if not args.dry_run:
+        state.update({"pr": number, "pr_url": url, "auto_merge": auto})
+        save_state(spec_dir, state)
+        set_field(spec_dir / "status.md", "PR", url)
+    return {"pr": number, "url": url, "title": title, "auto_merge": auto}
+
+
+def enable_auto_merge(gh: GH, pr: str) -> bool:
+    ok = gh.ok("pr", "merge", pr, "--auto", "--squash", "--delete-branch")
+    if not ok:
+        print("warning: could not enable auto-merge. Enable 'Allow auto-merge' in the repo settings "
+              "(factory-new-project/scripts/github_setup.sh does this) and ensure main has a ruleset "
+              f"with required checks, then run: gh_flow.py automerge {pr}", file=sys.stderr)
+    return ok
+
+
+def cmd_automerge(args, gh: GH) -> dict:
+    return {"pr": int(args.pr), "auto_merge": enable_auto_merge(gh, args.pr)}
+
+
+def cmd_review(args, gh: GH) -> dict:
+    if args.event == "approve":
+        raise FlowError("agents never approve PRs: approval is the human gate "
+                        "(and GitHub blocks approving your own PR). Use comment or request-changes.")
+    body = Path(args.file).read_text(encoding="utf-8")
+    flag = "--comment" if args.event == "comment" else "--request-changes"
+    gh("pr", "review", args.pr, flag, body=body)
+    return {"pr": int(args.pr), "event": args.event}
+
+
+def cmd_status(args, gh: GH) -> dict:
+    fields = "number,url,state,isDraft,reviewDecision,mergeStateStatus,autoMergeRequest,statusCheckRollup"
+    raw = gh("pr", "view", args.pr, "--json", fields, fake="{}")
+    data = json.loads(raw or "{}")
+    counts: dict[str, int] = {}
+    failing = []
+    for c in data.get("statusCheckRollup") or []:
+        result = (c.get("conclusion") or c.get("state") or c.get("status") or "PENDING").upper()
+        counts[result] = counts.get(result, 0) + 1
+        if result in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"):
+            failing.append(c.get("name") or c.get("context"))
+    review = data.get("reviewDecision") or "REVIEW_REQUIRED"
+    if data.get("state") == "MERGED":
+        nxt = "merged: issue closes automatically; run ops/observability follow-ups if any"
+    elif failing:
+        nxt = f"fix failing checks: {', '.join(failing)}"
+    elif review == "CHANGES_REQUESTED":
+        nxt = "address review comments, push, and re-request review"
+    elif review != "APPROVED":
+        nxt = "waiting for human approval"
+    elif not data.get("autoMergeRequest"):
+        nxt = f"approved: enable auto-merge with `gh_flow.py automerge {args.pr}`"
+    else:
+        nxt = "approved; auto-merge will merge when checks finish"
+    return {"pr": data.get("number"), "url": data.get("url"), "state": data.get("state"),
+            "draft": data.get("isDraft"), "review": review, "merge_state": data.get("mergeStateStatus"),
+            "auto_merge": bool(data.get("autoMergeRequest")), "checks": counts, "failing": failing,
+            "next": nxt}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dry-run", action="store_true", help="print gh commands, call nothing")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("issue", help="create the GitHub issue (and sub-issues) for a spec")
+    p.add_argument("spec_dir")
+    p.add_argument("--mode", choices=["auto", "checklist", "sub"], default="auto")
+    p.add_argument("--label", default="enhancement")
+    p.add_argument("--type", choices=["feat", "fix"], default="feat")
+    p.set_defaults(func=cmd_issue)
+
+    p = sub.add_parser("branch", help="create a branch linked to the issue and check it out")
+    p.add_argument("target", help="spec dir or issue number")
+    p.add_argument("--type", choices=["feat", "fix", "chore", "docs", "refactor"])
+    p.add_argument("--base", default="main")
+    p.set_defaults(func=cmd_branch)
+
+    p = sub.add_parser("pr", help="open the PR (Closes #issue, test plan) and enable auto-merge")
+    p.add_argument("spec_dir")
+    p.add_argument("--draft", action="store_true")
+    p.add_argument("--scope")
+    p.add_argument("--base", default="main")
+    p.add_argument("--no-auto-merge", action="store_true")
+    p.set_defaults(func=cmd_pr)
+
+    p = sub.add_parser("automerge", help="enable auto-merge (squash, delete branch) on a PR")
+    p.add_argument("pr")
+    p.set_defaults(func=cmd_automerge)
+
+    p = sub.add_parser("review", help="post a review report to a PR (never approves)")
+    p.add_argument("pr")
+    p.add_argument("--file", required=True)
+    p.add_argument("--event", choices=["comment", "request-changes", "approve"], default="comment")
+    p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("status", help="summarize review, checks and auto-merge state")
+    p.add_argument("pr")
+    p.set_defaults(func=cmd_status)
+
+    # allow --dry-run after the subcommand too
+    raw = list(sys.argv[1:] if argv is None else argv)
+    dry = "--dry-run" in raw
+    raw = [a for a in raw if a != "--dry-run"]
+    args = ap.parse_args(raw)
+    args.dry_run = dry
+    try:
+        result = args.func(args, GH(dry))
+    except FlowError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

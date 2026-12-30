@@ -1,0 +1,118 @@
+---
+name: factory-github-flow
+description: >-
+  GitHub-native feature flow: creates the GitHub issue from an approved spec
+  (with acceptance-criteria and task checklists, or sub-issues for large or
+  parallel plans), creates a branch linked to the issue, opens the PR with
+  "Closes #n" and the test plan, enables auto-merge (squash), posts agent
+  reviews to the PR, and reports review and check status. Use when a spec is
+  approved and needs an issue, when starting work on an issue, opening a PR,
+  posting a review to GitHub, or checking why a PR has not merged, or when the
+  user says "create issue", "link branch", "open PR", "auto-merge", or "PR
+  status".
+license: MIT
+metadata:
+  phase: factory
+  version: 1.0.0
+  inputs: [docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number]
+  outputs: [GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json]
+  next: [define-test-plan, build-implement-tdd, verify-code-review]
+---
+
+# GitHub flow
+
+Everything goes through `scripts/gh_flow.py` (the path is relative to this
+skill's folder), so the issue, branch, and PR are created the same way in
+every tool. Run it from the **repository root**. Preview any command with
+`--dry-run`. The flow state is kept in `docs/specs/<id>/.github-flow.json`;
+commit it with the spec.
+
+## Prerequisites (check once per repo)
+1. `gh auth status` succeeds. If not, ask the user to run `! gh auth login`.
+2. `git remote get-url origin` points to GitHub, and `main` is pushed.
+3. Repo settings: auto-merge allowed, plus a `main` ruleset with required
+   checks and one approval. `factory-new-project/scripts/github_setup.sh`
+   sets these up. Without the ruleset, auto-merge would merge without a
+   review, so warn the user if it is missing.
+
+## The flow
+```
+spec approved ─► 1 issue ─► (test plan, tasks) ─► 2 linked branch ─► TDD ─► 3 PR + auto-merge
+             ─► 4 agent review posted ─► human approves ─► GitHub merges ─► issue closes
+```
+
+### 1. Create the issue (after the spec gate)
+```bash
+python3 scripts/gh_flow.py issue docs/specs/<id>-<slug> [--type fix] [--mode auto|checklist|sub]
+```
+- Builds the issue from `spec.md`: problem, user stories, and acceptance
+  criteria as `- [ ]` checkboxes. Tasks from `tasks.md`, if present, become
+  checkboxes too.
+- **Mode `auto`** (the default) uses one issue with a checklist. It switches
+  to **sub-issues** (a parent issue plus one sub-issue per task, linked
+  through the sub-issues API) when there are **more than 5 tasks** or any
+  task is marked `[P]`. Use `issue` again only for a new spec; it refuses to
+  create a duplicate.
+- Renames the spec folder to `docs/specs/<issue#>-<slug>/` and writes the
+  issue URL into `spec.md` and `status.md`. From then on, the issue number is
+  the spec id.
+- If tasks do not exist yet, create the issue anyway (checklist mode). Then
+  add the task list to the issue body after define-task-breakdown, or rerun
+  in `sub` mode on a fresh spec for large work.
+
+### 2. Create the linked branch (before writing code)
+```bash
+python3 scripts/gh_flow.py branch docs/specs/<n>-<slug>      # or: branch <issue#> --type fix
+```
+This runs `gh issue develop`, so the branch `feat/<n>-<slug>` shows under the
+issue's **Development** panel, and checks it out. In sub-issue mode, either
+use one branch for the parent issue (with a PR that closes all sub-issues),
+or one branch and PR per sub-issue: `branch <sub#>`.
+
+### 3. Open the PR (verify commands green, branch pushed)
+```bash
+git push -u origin HEAD
+python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
+```
+- The title is a Conventional Commit (`feat(scope): ...`). The body has a
+  summary, `Closes #<issue>` (plus every sub-issue), the **test-plan table**,
+  and the remaining sections of the repo's PR template.
+- Then the script **enables auto-merge** (squash, delete branch). GitHub
+  merges only after a human approves and the required checks are green. A
+  draft PR skips auto-merge; when it is ready, run `gh pr ready <n>` and then
+  `gh_flow.py automerge <n>`.
+
+### 4. Post the review (reviewer agent)
+```bash
+python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-changes
+```
+- Use `request-changes` for Blocker or Major findings; use `comment`
+  otherwise.
+- **Agents never approve.** The script refuses `approve`. Approval is the
+  human gate (and GitHub blocks approving your own PR).
+
+### 5. Watch until merged
+```bash
+python3 scripts/gh_flow.py status <pr>
+```
+It returns the review decision, check results, failing checks, the
+auto-merge state, and a `next` hint. Act on that hint:
+- Failing checks: fix them on the branch and push.
+- Changes requested: address the comments, push, and re-request review.
+- Waiting: tell the user the PR is ready for their approval.
+
+## Rules
+- Never merge manually, never use admin bypass, and never force-push the PR
+  branch once review has started (`--force-with-lease` only before that).
+- One spec, one issue, one PR (or one per sub-issue). Do not reuse branches.
+- Keep the issue checkboxes truthful. Tick an acceptance criterion only when
+  its tests are green.
+- If GitHub is unavailable or the user opts out, follow factory-workflow's
+  offline track and record that in `status.md`.
+
+## Definition of done
+- [ ] Issue exists and is linked in `spec.md` and `status.md`; folder renamed to `<n>-<slug>`
+- [ ] Branch created through `gh issue develop` (visible on the issue)
+- [ ] PR opened with `Closes #n`, the test plan, and auto-merge enabled (or the reason it is not)
+- [ ] Agent review posted to the PR; the human approval requested
+- [ ] `status` shows MERGED, or the open blocker is reported to the user

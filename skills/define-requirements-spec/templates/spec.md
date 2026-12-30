@@ -2,7 +2,8 @@
 
 - **Status:** Draft | Approved | Superseded
 - **Author:** <name/agent> · **Approver:** <name> · **Date:** YYYY-MM-DD
-- **Issue:** <link>
+- **Issue:** <link> (filled by gh_flow.py issue)
+- **PR:** <link>
 
 ## Problem
 <who has which problem, evidence, cost of not solving>

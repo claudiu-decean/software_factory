@@ -6,9 +6,15 @@ Closes #<issue> · Spec: docs/specs/<id>/spec.md
 ## Changes
 - ...
 
+## Test plan
+| ID | AC | Level | Test | Status |
+|---|---|---|---|---|
+| TC1 | AC1.1 | unit | <test name> | green |
+| TC2 | AC1.1 | integration | <test name> | green |
+
 ## Verification
 - [ ] `make lint typecheck test build`: green
-- [ ] New/changed behavior covered by tests
+- [ ] Unit and integration tests from the test plan are green
 - [ ] Manual check: <steps, screenshots if UI>
 
 ## Risk and rollout

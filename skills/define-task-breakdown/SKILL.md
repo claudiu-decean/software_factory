@@ -10,7 +10,7 @@ license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [spec.md, design.md]
+  inputs: [spec.md, design.md, test-plan.md]
   outputs: [docs/specs/<id>/tasks.md]
   next: [build-implement-tdd]
 ---
@@ -26,10 +26,13 @@ metadata:
 4. **Order** by dependency, then by risk. Do the riskiest and most uncertain
    work first. Put migrations and interfaces before their consumers.
 5. **Specify each task** with [templates/tasks.md](templates/tasks.md):
-   goal, ACs covered, files likely touched, the test to write first, the
-   verify command, and the done check.
+   goal, ACs covered, the **test-case IDs from `test-plan.md`** it must turn
+   green (including integration tests), files likely touched, the verify
+   command, and the done check.
 6. **Mark parallelism.** Tag tasks that are independent with `[P]` so
-   multiple agents can work on them in separate branches or worktrees.
+   multiple agents can work on them in separate branches or worktrees. A
+   `[P]` task, or more than 5 tasks, makes factory-github-flow use
+   **sub-issues** (one issue, branch, and PR per task).
 7. **Coverage check.** Every AC maps to at least one task; every task maps
    to an AC or to an enabling need (setup, refactor). List orphans.
 
@@ -41,5 +44,6 @@ metadata:
 
 ## Definition of done
 - [ ] Every AC is covered by at least one task
-- [ ] Every task has a test-first step and a verify command
+- [ ] Every task lists its test-case IDs and a verify command
+- [ ] Every test case in `test-plan.md` is owned by a task
 - [ ] Order and dependencies are explicit; parallel tasks are tagged `[P]`

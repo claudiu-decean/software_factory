@@ -4,7 +4,8 @@ Spec: ./spec.md · Design: ./design.md
 Verify command (all tasks): `make lint typecheck test`
 
 ## T1: <goal>  (covers AC1.1)
-- [ ] Write failing test: `<test file>::<test name>` asserting <behavior>
+- Tests: TC1 (unit), TC2 (integration), from test-plan.md
+- [ ] Write failing tests: `<test file>::<test name>` asserting <behavior>
 - [ ] Implement in: `<files>`
 - [ ] Verify: `<command>` passes
 - Depends on: none

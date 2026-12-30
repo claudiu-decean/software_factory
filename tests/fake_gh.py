@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Fake `gh` CLI for tests. Logs each call (argv + --body-file content) as JSON lines
+to $FAKE_GH_LOG and returns canned output. Issue numbers count up from 100."""
+import json
+import os
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+entry = {"argv": args}
+if "--body-file" in args:
+    entry["body"] = Path(args[args.index("--body-file") + 1]).read_text()
+with open(os.environ["FAKE_GH_LOG"], "a") as f:
+    f.write(json.dumps(entry) + "\n")
+
+counter = Path(os.environ["FAKE_GH_LOG"] + ".counter")
+
+
+def next_number() -> int:
+    n = int(counter.read_text()) + 1 if counter.exists() else 100
+    counter.write_text(str(n))
+    return n
+
+
+cmd = args[:2]
+if cmd == ["repo", "view"]:
+    print("acme/demo")
+elif cmd == ["issue", "create"]:
+    print(f"https://github.com/acme/demo/issues/{next_number()}")
+elif cmd == ["issue", "view"]:
+    print("Export invoices as CSV")
+elif cmd == ["issue", "develop"]:
+    pass
+elif args[0] == "api" and "--jq" in args:
+    print(5000 + int(args[1].rsplit("/", 1)[1]))      # database id
+elif args[0] == "api":
+    print("{}")
+elif cmd == ["pr", "create"]:
+    print("https://github.com/acme/demo/pull/7")
+elif cmd == ["pr", "merge"]:
+    if os.environ.get("FAKE_GH_AUTOMERGE_FAIL"):
+        print("auto-merge is not allowed for this repository", file=sys.stderr)
+        sys.exit(1)
+elif cmd == ["pr", "review"]:
+    pass
+elif cmd == ["pr", "view"]:
+    print(json.dumps({
+        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False,
+        "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": "BLOCKED",
+        "autoMergeRequest": {"mergeMethod": "SQUASH"},
+        "statusCheckRollup": [{"name": "ci", "conclusion": "SUCCESS"},
+                              {"name": "codeql", "conclusion": os.environ.get("FAKE_GH_CODEQL", "SUCCESS")}],
+    }))
+else:
+    print(f"fake gh: unhandled {args}", file=sys.stderr)
+    sys.exit(3)

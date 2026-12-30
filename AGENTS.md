@@ -10,11 +10,12 @@ here are Markdown plus a few stdlib-only Python and Bash scripts.
 | Validate everything | `python3 scripts/validate.py` |
 | Regenerate tool adapters (dist/) | `python3 scripts/sync.py` |
 | Check adapters are fresh (CI) | `python3 scripts/sync.py --check` |
+| Unit tests for scripts (fake `gh`) | `python3 -m unittest discover -s tests` |
 | Check workflow templates are SHA-pinned | `python3 skills/ship-ci-cd-pipeline/scripts/pin_actions.py --check skills/factory-new-project/templates` |
 | Preview an install | `scripts/install.sh --project /tmp/x --dry-run` |
 | Try the scaffolder | `python3 skills/factory-new-project/scripts/scaffold.py --dest /tmp/demo --stack python --dry-run` |
 
-Before committing: `python3 scripts/validate.py && python3 scripts/sync.py`,
+Before committing: `python3 scripts/validate.py && python3 scripts/sync.py && python3 -m unittest discover -s tests`,
 then commit `dist/` together with the sources.
 
 ## Layout

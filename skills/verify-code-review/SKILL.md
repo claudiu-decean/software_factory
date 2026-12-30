@@ -43,7 +43,13 @@ metadata:
    input or scenario. If you cannot, downgrade it to a question. Run the
    tests and checks if you can.
 5. **Report** with [templates/review.md](templates/review.md), most severe
-   first.
+   first. Check the PR's test-plan table: every AC has green tests, and
+   boundary ACs have integration tests.
+6. **Post to the PR** (when reviewing a GitHub PR) with
+   **factory-github-flow**:
+   `gh_flow.py review <pr> --file review.md --event request-changes` if any
+   finding is a Blocker or Major, otherwise `--event comment`. Never approve:
+   the human approves, and then auto-merge merges.
 
 ## Severity rubric
 | Level | Meaning | Merge? |
@@ -65,3 +71,4 @@ metadata:
 - [ ] Every finding has a location, severity, scenario, and fix
 - [ ] Unverified concerns are phrased as questions
 - [ ] Verdict given: approve / approve with nits / request changes
+- [ ] Review posted on the PR (or delivered locally on the offline track)

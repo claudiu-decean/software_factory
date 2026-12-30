@@ -1,0 +1,201 @@
+"""Tests for skills/factory-github-flow/scripts/gh_flow.py using a fake gh CLI."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "skills/factory-github-flow/scripts/gh_flow.py"
+FAKE = Path(__file__).resolve().parent / "fake_gh.py"
+
+SPEC = """# Spec 0001: Export invoices as CSV
+
+- **Status:** Approved
+- **Issue:** <link>
+
+## Problem
+Accountants re-type invoices into spreadsheets every month.
+
+More context here.
+
+## Users and stories
+### S1: Download CSV
+As an accountant, I want to download invoices as CSV, so that I can import them.
+
+**Acceptance criteria**
+- AC1.1: Given invoices exist, when I click export, then a CSV downloads.
+- AC1.2: Given no invoices, when I click export, then I see an empty-state message.
+
+## Non-goals
+- PDF export
+"""
+
+
+def tasks_md(n, parallel=False):
+    out = ["# Tasks 0001: Export invoices as CSV", ""]
+    for i in range(1, n + 1):
+        p = " [P]" if parallel and i == 2 else ""
+        out += [f"## T{i}{p}: Step {i}  (covers AC1.{min(i, 2)})", f"- [ ] Write failing test {i}", ""]
+    return "\n".join(out)
+
+
+TEST_PLAN = """# Test plan 0001
+
+| ID | AC | Level | Test | File | Status |
+|---|---|---|---|---|---|
+| TC1 | AC1.1 | unit | test_export_rows | tests/test_export.py | planned |
+| TC2 | AC1.1 | integration | test_export_endpoint | tests/integration/test_api.py | planned |
+"""
+
+
+class GhFlowTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "repo"
+        self.spec = self.repo / "docs/specs/0001-export-csv"
+        self.spec.mkdir(parents=True)
+        (self.spec / "spec.md").write_text(SPEC)
+        (self.spec / "test-plan.md").write_text(TEST_PLAN)
+        (self.spec / "status.md").write_text("# Status: 0001\n\n- **Track:** Full\n")
+        bindir = Path(self.tmp.name) / "bin"
+        bindir.mkdir()
+        (bindir / "gh").write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" "$@"\n')
+        (bindir / "gh").chmod(0o755)
+        self.log = Path(self.tmp.name) / "gh.log"
+        self.env = dict(os.environ, PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}", FAKE_GH_LOG=str(self.log))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_flow(self, *args, env=None, ok=True):
+        res = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.repo, capture_output=True,
+                             text=True, env=dict(self.env, **(env or {})))
+        if ok:
+            self.assertEqual(res.returncode, 0, res.stderr)
+        return res
+
+    def calls(self):
+        if not self.log.exists():
+            return []
+        return [json.loads(l) for l in self.log.read_text().splitlines()]
+
+    def test_issue_checklist_mode(self):
+        (self.spec / "tasks.md").write_text(tasks_md(3))
+        out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
+        self.assertEqual(out["mode"], "checklist")
+        self.assertEqual(out["issue"], 100)
+        create = [c for c in self.calls() if c["argv"][:2] == ["issue", "create"]]
+        self.assertEqual(len(create), 1)
+        self.assertIn("Export invoices as CSV", create[0]["argv"])
+        self.assertIn("--label", create[0]["argv"])
+        body = create[0]["body"]
+        self.assertIn("- [ ] **AC1.1**: Given invoices exist", body)
+        self.assertIn("- [ ] T3: Step 3 (covers AC1.2)", body)
+        new_dir = self.repo / "docs/specs/100-export-csv"
+        self.assertTrue(new_dir.is_dir())
+        self.assertFalse(self.spec.exists())
+        self.assertIn("- **Issue:** https://github.com/acme/demo/issues/100", (new_dir / "spec.md").read_text())
+        self.assertIn("issues/100", (new_dir / "status.md").read_text())
+        state = json.loads((new_dir / ".github-flow.json").read_text())
+        self.assertEqual(state["issue"], 100)
+
+    def test_issue_sub_mode_when_many_tasks(self):
+        (self.spec / "tasks.md").write_text(tasks_md(6))
+        out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
+        self.assertEqual(out["mode"], "sub")
+        self.assertEqual(len(out["sub_issues"]), 6)
+        links = [c["argv"] for c in self.calls() if "sub_issues" in " ".join(c["argv"])]
+        self.assertEqual(len(links), 6)
+        self.assertIn("repos/acme/demo/issues/100/sub_issues", links[0])
+        self.assertIn("sub_issue_id=5101", links[0])   # database id of issue #101, not its number
+        parent_body = [c for c in self.calls() if c["argv"][:2] == ["issue", "create"]][0]["body"]
+        self.assertIn("Tracked as sub-issues", parent_body)
+
+    def test_issue_sub_mode_when_parallel_task(self):
+        (self.spec / "tasks.md").write_text(tasks_md(2, parallel=True))
+        out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
+        self.assertEqual(out["mode"], "sub")
+
+    def test_issue_refuses_spec_without_acs(self):
+        (self.spec / "spec.md").write_text("# Spec 1: Nothing\n\n## Problem\nx\n")
+        res = self.run_flow("issue", "docs/specs/0001-export-csv", ok=False)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("no acceptance criteria", res.stderr)
+
+    def test_branch_linked_to_issue(self):
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        out = json.loads(self.run_flow("branch", "docs/specs/100-export-csv").stdout)
+        self.assertEqual(out["branch"], "feat/100-export-csv")
+        dev = [c["argv"] for c in self.calls() if c["argv"][:2] == ["issue", "develop"]][0]
+        self.assertEqual(dev, ["issue", "develop", "100", "--name", "feat/100-export-csv", "--base", "main",
+                               "--checkout"])
+        self.assertIn("feat/100-export-csv", (self.repo / "docs/specs/100-export-csv/status.md").read_text())
+
+    def test_branch_from_issue_number_and_fix_type(self):
+        out = json.loads(self.run_flow("branch", "42", "--type", "fix").stdout)
+        self.assertEqual(out["branch"], "fix/42-export-invoices-as-csv")
+
+    def test_pr_closes_issue_and_enables_auto_merge(self):
+        (self.spec / "tasks.md").write_text(tasks_md(6))
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--scope", "billing").stdout)
+        self.assertEqual(out["title"], "feat(billing): export invoices as CSV")
+        self.assertTrue(out["auto_merge"])
+        create = [c for c in self.calls() if c["argv"][:2] == ["pr", "create"]][0]
+        self.assertIn("Closes #100", create["body"])
+        self.assertIn("Closes #101", create["body"])          # sub-issues closed too
+        self.assertIn("| TC2 | AC1.1 | integration |", create["body"])
+        self.assertIn("## Risk and rollback", create["body"])  # template tail kept
+        merge = [c["argv"] for c in self.calls() if c["argv"][:2] == ["pr", "merge"]][0]
+        self.assertEqual(merge, ["pr", "merge", "7", "--auto", "--squash", "--delete-branch"])
+
+    def test_pr_uses_repo_template_and_warns_without_auto_merge(self):
+        (self.repo / ".github").mkdir()
+        (self.repo / ".github/pull_request_template.md").write_text(
+            "## Summary\n<x>\n\n## Custom section\nkeep me\n")
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        res = self.run_flow("pr", "docs/specs/100-export-csv", env={"FAKE_GH_AUTOMERGE_FAIL": "1"})
+        self.assertFalse(json.loads(res.stdout)["auto_merge"])
+        self.assertIn("could not enable auto-merge", res.stderr)
+        body = [c for c in self.calls() if c["argv"][:2] == ["pr", "create"]][0]["body"]
+        self.assertIn("keep me", body)
+        self.assertNotIn("<x>", body)
+
+    def test_draft_pr_skips_auto_merge(self):
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        self.run_flow("pr", "docs/specs/100-export-csv", "--draft")
+        self.assertFalse([c for c in self.calls() if c["argv"][:2] == ["pr", "merge"]])
+
+    def test_review_never_approves(self):
+        report = self.repo / "review.md"
+        report.write_text("Verdict: request changes")
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "approve", ok=False)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("never approve", res.stderr)
+        self.run_flow("review", "7", "--file", str(report), "--event", "request-changes")
+        rv = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][0]
+        self.assertIn("--request-changes", rv["argv"])
+        self.assertEqual(rv["body"], "Verdict: request changes")
+
+    def test_status_next_step(self):
+        out = json.loads(self.run_flow("status", "7").stdout)
+        self.assertEqual(out["next"], "waiting for human approval")
+        out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_CODEQL": "FAILURE"}).stdout)
+        self.assertEqual(out["failing"], ["codeql"])
+        out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED"}).stdout)
+        self.assertIn("auto-merge will merge", out["next"])
+
+    def test_dry_run_calls_nothing(self):
+        (self.spec / "tasks.md").write_text(tasks_md(6))
+        res = self.run_flow("--dry-run", "issue", "docs/specs/0001-export-csv")
+        self.assertIn("+ gh issue create", res.stdout)
+        self.assertIn("sub_issues", res.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertTrue(self.spec.exists())                    # nothing renamed
+
+
+if __name__ == "__main__":
+    unittest.main()
