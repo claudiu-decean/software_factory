@@ -55,8 +55,10 @@ elif args[0] == "api" and "/rules/branches/" in args[1]:
         "required_approving_review_count": int(os.environ.get("FAKE_GH_APPROVALS", "1"))}}]))
 elif args[0] == "api" and args[1].endswith("/reviews"):
     if os.environ.get("FAKE_GH_OWN_PR") and "event=COMMENT" not in args:
-        print("gh: Unprocessable Entity (HTTP 422)\nReview Can not request changes on your own pull request",
-              file=sys.stderr)
+        # As GitHub does it: the reason is on stdout only.
+        print('{"message":"Unprocessable Entity","errors":["Review Can not request changes on your own pull '
+              'request"],"status":"422"}')
+        print("gh: Unprocessable Entity (HTTP 422)", file=sys.stderr)
         sys.exit(1)
     print("{}")
 elif args[0] == "api" and "--jq" in args:

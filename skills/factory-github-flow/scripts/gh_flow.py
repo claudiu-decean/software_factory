@@ -67,7 +67,9 @@ class GH:
                 raise FlowError("gh CLI not found: install it (brew install gh) and run gh auth login")
             res = subprocess.run(argv, capture_output=True, text=True)
             if check and res.returncode != 0:
-                raise FlowError(f"{' '.join(argv[:3])} failed: {res.stderr.strip() or res.stdout.strip()}")
+                # `gh api` prints only the status on stderr; GitHub's reason is on stdout.
+                detail = " ".join(s for s in (res.stderr.strip(), res.stdout.strip()) if s)
+                raise FlowError(f"{' '.join(argv[:3])} failed: {detail}")
             return res.stdout.strip() if res.returncode == 0 else ""
         finally:
             if tmp:
