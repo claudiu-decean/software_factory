@@ -54,7 +54,7 @@ elif args[0] == "api" and "/rules/branches/" in args[1]:
     print(json.dumps([{"type": "deletion"}, {"type": "pull_request", "parameters": {
         "required_approving_review_count": int(os.environ.get("FAKE_GH_APPROVALS", "1"))}}]))
 elif args[0] == "api" and args[1].endswith("/reviews"):
-    if os.environ.get("FAKE_GH_OWN_PR") and "event=COMMENT" not in args:
+    if "event=COMMENT" not in args:
         # As GitHub does it: the reason is on stdout only.
         print('{"message":"Unprocessable Entity","errors":["Review Can not request changes on your own pull '
               'request"],"status":"422"}')
@@ -83,7 +83,7 @@ elif cmd == ["pr", "view"] and args[-1] == ".headRefOid":
     print("abc123")
 elif cmd == ["pr", "view"]:
     print(json.dumps({
-        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"), "isDraft": False, "baseRefName": "main",
+        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"), "isDraft": bool(os.environ.get("FAKE_GH_DRAFT")), "baseRefName": "main",
         "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": os.environ.get("FAKE_GH_MERGE_STATE", "BLOCKED"),
         "autoMergeRequest": None if os.environ.get("FAKE_GH_NO_AUTO") else {"mergeMethod": "SQUASH"},
         "headRefOid": "abc123", "reviews": json.loads(os.environ.get("FAKE_GH_REVIEWS", "[]")),

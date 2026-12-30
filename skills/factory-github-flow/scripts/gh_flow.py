@@ -534,14 +534,20 @@ def agent_review(data: dict) -> str:
     return "changes_requested" if "request-changes" in verdicts else "done"
 
 
-def changes_requested_by_person(data: dict) -> bool:
-    """Whether someone's latest review requests changes. GitHub ignores this when 0 approvals are required."""
+def person_requests_changes(data: dict) -> str | None:
+    """Where people's open change requests are: "head" (the current commit), "older" or None.
+
+    GitHub does not enforce them when 0 approvals are required, so `automerge` does.
+    """
     latest = {}
     for r in data.get("reviews") or []:   # oldest first
         if (r.get("authorAssociation") in TRUSTED and r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
                 and not REVIEW_MARK_RE.search(r.get("body") or "")):
-            latest[(r.get("author") or {}).get("login")] = r["state"]
-    return "CHANGES_REQUESTED" in latest.values()
+            latest[(r.get("author") or {}).get("login")] = r
+    commits = [(r.get("commit") or {}).get("oid") for r in latest.values() if r["state"] == "CHANGES_REQUESTED"]
+    if not commits:
+        return None
+    return "head" if data.get("headRefOid") in commits else "older"
 
 
 def enable_auto_merge(gh: GH, pr: str, head: str) -> bool:
@@ -571,7 +577,7 @@ def cmd_automerge(args, gh: GH) -> dict:
         if problem:
             raise FlowError(f"PR #{args.pr}: {problem}. A separate reviewer agent must review the current commit "
                             f"and post it with `{review_command(args.pr)}` before auto-merge can be enabled")
-        if changes_requested_by_person(data):
+        if person_requests_changes(data):
             raise FlowError(f"PR #{args.pr}: a person requested changes. Address them and ask for a new review first")
     return {"pr": int(args.pr), "auto_merge": enable_auto_merge(gh, args.pr, data["headRefOid"])}
 
@@ -590,27 +596,14 @@ def cmd_review(args, gh: GH) -> dict:
             raise FlowError(f"--commit needs the full SHA: {head}")
         raise FlowError(f"PR #{args.pr} is now at {head}, not at the reviewed {args.commit}: review the new commits")
     body = Path(args.file).read_text(encoding="utf-8").rstrip() + "\n\n" + REVIEW_MARK.format(args.event) + "\n"
-
-    def post(event: str, text: str) -> None:
-        # `gh pr review` posts on whatever the head is by then; the API pins the reviewed commit.
-        gh("api", f"repos/{{owner}}/{{repo}}/pulls/{args.pr}/reviews", "-f", f"commit_id={head}",
-           "-f", f"event={event}", body=text, body_args=("-F", "body=@"))
-
-    if args.event == "comment":
-        post("COMMENT", body)
-        return {"pr": int(args.pr), "event": "comment", "fallback": False}
-    try:
-        post("REQUEST_CHANGES", body)
-        return {"pr": int(args.pr), "event": "request-changes", "fallback": False}
-    except FlowError as e:
-        if "own pull request" not in str(e):
-            raise
-    # GitHub forbids request-changes by the PR author (common when the agent uses the owner's token).
-    banner = ("> **Verdict: request changes**. Posted as a comment because GitHub does not allow "
-              "request-changes on your own pull request. Treat the findings below as blocking.\n\n")
-    post("COMMENT", banner + body)
-    print("note: posted as a comment (author cannot request changes on own PR)", file=sys.stderr)
-    return {"pr": int(args.pr), "event": "comment", "fallback": True}
+    if args.event == "request-changes":
+        body = "> **Verdict: request changes.** Treat the findings below as blocking.\n\n" + body
+    # Always a comment: `automerge` reads the verdict from the mark. A formal request for changes is refused on
+    # your own PR, and elsewhere only an approval could lift it, which agents never give. `gh pr review` would
+    # post on whatever the head is by then; the API pins the reviewed commit.
+    gh("api", f"repos/{{owner}}/{{repo}}/pulls/{args.pr}/reviews", "-f", f"commit_id={head}",
+       "-f", "event=COMMENT", body=body, body_args=("-F", "body=@"))
+    return {"pr": int(args.pr), "event": args.event}
 
 
 def cmd_status(args, gh: GH) -> dict:
@@ -629,6 +622,8 @@ def cmd_status(args, gh: GH) -> dict:
     review = data.get("reviewDecision") or (
         "NOT_REQUIRED" if required is False else "UNKNOWN" if unknown else "REVIEW_REQUIRED")
     agent, auto = agent_review(data), bool(data.get("autoMergeRequest"))
+    person, merge_state = person_requests_changes(data), data.get("mergeStateStatus")
+    ask = {True: "", False: "ask the owner, then "}.get(required, "check the approval rules, then ")
     off = f"turn auto-merge off (`gh pr merge {args.pr} --disable-auto`), then " if auto else ""
     again = "push, and have the reviewer agent review the new commits"
     update = (f"run `gh pr update-branch {args.pr} --rebase`. If the PR touches .github/workflows/, gh needs the "
@@ -638,18 +633,26 @@ def cmd_status(args, gh: GH) -> dict:
     elif data.get("state") == "CLOSED":
         nxt = "closed without merging: nothing to do"
     elif failing:
-        nxt = f"{off}fix failing checks: {', '.join(failing)}, {again}"
+        nxt = (f"{off}fix failing checks: {', '.join(failing)}, {again}. For a flaky check, only re-run it: "
+               "`gh run rerun <run id> --failed`")
     elif agent == "changes_requested":
-        nxt = f"{off}fix the agent review's findings, {again}"
-    elif review == "CHANGES_REQUESTED" or changes_requested_by_person(data):
-        nxt = f"{off}address the requested changes, {again}; then re-request review"
-    elif data.get("mergeStateStatus") == "BEHIND" and auto and agent in ("done", "outdated"):
+        nxt = f"{off}fix the agent review's findings, {again}. If you dispute a finding, ask the user"
+    elif person == "head" or (review == "CHANGES_REQUESTED" and agent != "done"):
+        nxt = f"{off}address the requested changes, {again}; then ask whoever requested them to review again"
+    elif person or review == "CHANGES_REQUESTED":
+        nxt = (f"{off}ask whoever requested changes to review the current commit, or to dismiss their review: "
+               "it has no open agent findings, so there is nothing to push")
+    elif merge_state == "DIRTY":
+        nxt = f"{off}merge main into the branch and resolve the conflicts, {again}"
+    elif merge_state == "BEHIND" and agent == "done" and auto:
         nxt = f"branch is behind main (auto-merge waits): {update}"
-    elif data.get("mergeStateStatus") == "BEHIND" and agent == "done":
-        ask = "ask the owner, then " if required is False else ""
+    elif merge_state == "BEHIND" and agent == "done":
         nxt = (f"branch is behind main: {ask}run `gh_flow.py automerge {args.pr}` first, because a rebase "
                f"outdates the review; then {update}")
-    elif data.get("mergeStateStatus") == "BEHIND":
+    elif merge_state == "BEHIND" and agent == "outdated" and auto:
+        nxt = (f"if anything but `gh pr update-branch` changed since the agent review, {off}have the reviewer agent "
+               f"review it. Otherwise {update}")
+    elif merge_state == "BEHIND":
         nxt = f"branch is behind main: {off}{update}. Then have the reviewer agent review the PR"
     elif agent in ("missing", "untrusted"):
         nxt = (f"{REVIEW_PROBLEMS[agent]}: {off}have a separate reviewer agent review the PR and post it "
@@ -658,6 +661,8 @@ def cmd_status(args, gh: GH) -> dict:
         nxt = f"commits were added after the agent review: {off}have the reviewer agent review them"
         if auto:
             nxt += ". Nothing to do if the only change since was `gh pr update-branch`"
+    elif data.get("isDraft"):
+        nxt = f"draft: run `gh pr ready {args.pr}` when it is finished, then check the status again"
     elif required is False and data.get("autoMergeRequest"):
         nxt = "no approval required: auto-merge will merge without human approval once checks pass"
     elif required is False and review != "APPROVED":
@@ -733,7 +738,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("review", help="post a review report to a PR (never approves)")
     p.add_argument("pr", type=pr_number)
     p.add_argument("--file", required=True)
-    p.add_argument("--event", choices=["comment", "request-changes", "approve"], default="comment")
+    p.add_argument("--event", choices=["comment", "request-changes", "approve"], required=True,
+                   help="request-changes for Blocker or Major findings")
     p.add_argument("--commit", required=True, help="full SHA that was reviewed; refuses if the PR has moved on")
     p.set_defaults(func=cmd_review)
 

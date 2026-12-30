@@ -98,9 +98,11 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
    python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-changes --commit <sha>
    ```
    Use `request-changes` for Blocker or Major findings, `comment` otherwise.
-   Requested changes block until there is a new commit.
+   Requested changes block until there is a new commit. If you dispute a
+   finding, ask the user.
 3. Fix the findings and push. Every push needs a new review, because the
-   review counts only for the commit it was posted on.
+   review counts only for the commit it was posted on. The one exception is
+   `gh pr update-branch` while auto-merge is on (step 5).
 4. Turn on auto-merge (squash, delete branch):
    ```bash
    python3 scripts/gh_flow.py automerge <pr>
@@ -114,8 +116,8 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
 - **Agents never approve.** The script refuses `approve`. Approval is the
   human gate (and GitHub blocks approving your own PR).
 - To push after auto-merge is on, first run `gh pr merge <pr> --disable-auto`.
-- **Solo repos** (the agent is the PR author): the output says
-  `"fallback": true`; see [references/solo-repos.md](references/solo-repos.md).
+- Every review is posted as a comment; [references/solo-repos.md](references/solo-repos.md)
+  says why, and what that means in a solo repo.
 
 ### 5. Watch until merged
 ```bash
@@ -129,6 +131,8 @@ auto-merge state, and a `next` hint. Act on that hint:
 - Failing checks or changes requested: if auto-merge is on, **turn it off
   before you push** (`gh pr merge <pr> --disable-auto`), or GitHub may merge
   the fix unreviewed. Fix, push, then repeat step 4.
+- Merge conflict: turn auto-merge off, merge `main` into the branch, push,
+  then repeat step 4.
 - Waiting: tell the user the PR is ready for their approval.
 - No approval required (`warning`): never say it is waiting for approval; say
   that it merges, or can be merged, without human approval.
@@ -157,8 +161,8 @@ prunes stale remote branches, and fast-forwards `main` if it is checked out.
 - [ ] Issue exists and is linked in `spec.md` and `status.md`; folder renamed to `<n>-<slug>`
 - [ ] Branch created through `gh issue develop` (visible on the issue)
 - [ ] PR opened with `Closes #n` and the test plan
-- [ ] A separate reviewer agent's review of the final commit is posted, its
-      Blocker and Major findings are fixed, and auto-merge is enabled
+- [ ] A separate reviewer agent's review of the final commit (`update-branch`
+      aside) is posted, its Blocker and Major findings are fixed, and auto-merge is enabled
 - [ ] The human approval requested, or the
       user told that none is required
 - [ ] `status` shows MERGED, or the open blocker is reported to the user
