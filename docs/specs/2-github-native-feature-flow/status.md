@@ -7,7 +7,7 @@
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/2
 
 - **Track:** Full (GitHub-native)
-- **Current phase:** PR review
+- **Current phase:** Merged (PR #3, f2efbbd)
 - **Owner:** claudiu-decean / agent: Claude Code
 - **Spec:** ./spec.md · **Test plan:** ./test-plan.md · **Tasks:** ./tasks.md
 

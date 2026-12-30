@@ -4,6 +4,8 @@
   gh_flow.py issue  <spec-dir> [--mode auto|checklist|sub] [--label enhancement] [--type feat|fix]
   gh_flow.py branch <spec-dir|issue-number> [--type feat|fix] [--base main]
   gh_flow.py pr     <spec-dir> [--draft] [--scope X] [--base main] [--no-auto-merge]
+  gh_flow.py branch <spec-dir|issue> --worktree [--path DIR]   # parallel work, main checkout untouched
+  gh_flow.py cleanup <pr|spec-dir> [--force]                   # after merge
   gh_flow.py automerge <pr>
   gh_flow.py review <pr> --file review.md --event comment|request-changes
   gh_flow.py status <pr>
@@ -298,17 +300,126 @@ def resolve_issue(target: str, gh: GH) -> tuple[int, str, Path | None]:
     return int(state["issue"]), slug_of(spec_dir), spec_dir
 
 
+def git(*args: str, dry_run: bool = False, cwd: Path | None = None, check: bool = True) -> str:
+    if dry_run:
+        print("+ git " + " ".join(_quote(a) for a in args) + (f"   (in {cwd})" if cwd else ""))
+        return ""
+    res = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and res.returncode != 0:
+        raise FlowError(f"git {' '.join(args[:2])} failed: {res.stderr.strip() or res.stdout.strip()}")
+    return res.stdout.strip()
+
+
+def repo_root() -> Path:
+    """Top level of the checkout we are in (a linked worktree returns itself)."""
+    return Path(git("rev-parse", "--show-toplevel"))
+
+
+def main_worktree() -> Path:
+    """The primary checkout, even when called from inside a linked worktree."""
+    first = git("worktree", "list", "--porcelain").splitlines()[0]
+    return Path(first[len("worktree "):])
+
+
 def cmd_branch(args, gh: GH) -> dict:
     number, slug, spec_dir = resolve_issue(args.target, gh)
     kind = args.type or (load_state(spec_dir).get("type") if spec_dir else None) or "feat"
     name = f"{kind}/{number}-{slug}"
-    gh("issue", "develop", str(number), "--name", name, "--base", args.base, "--checkout")
+    if not args.worktree:
+        gh("issue", "develop", str(number), "--name", name, "--base", args.base, "--checkout")
+        if spec_dir and not args.dry_run:
+            state = load_state(spec_dir)
+            state["branch"] = name
+            save_state(spec_dir, state)
+            set_field(spec_dir / "status.md", "Branch", f"`{name}`")
+        return {"issue": number, "branch": name}
+
+    # --worktree: link the branch on GitHub, but check it out in a separate folder
+    root = repo_root()
+    main = main_worktree()
+    path = Path(args.path).resolve() if args.path else main.parent / f"{main.name}.worktrees" / f"{number}-{slug}"
+    if path.exists():
+        raise FlowError(f"worktree path {path} already exists; pass --path or run cleanup first")
+    gh("issue", "develop", str(number), "--name", name, "--base", args.base)
+    git("fetch", "-q", "origin", name, dry_run=args.dry_run)
+    if not args.dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    if not args.dry_run and git("branch", "--list", name):      # reuse an existing local branch
+        git("worktree", "add", "-q", str(path), name)
+        git("branch", "-q", f"--set-upstream-to=origin/{name}", name)
+    else:
+        git("worktree", "add", "-q", "--track", "-b", name, str(path), f"origin/{name}", dry_run=args.dry_run)
+    result = {"issue": number, "branch": name, "worktree": str(path)}
     if spec_dir and not args.dry_run:
-        state = load_state(spec_dir)
-        state["branch"] = name
-        save_state(spec_dir, state)
-        set_field(spec_dir / "status.md", "Branch", f"`{name}`")
-    return {"issue": number, "branch": name}
+        rel = spec_dir.relative_to(root)
+        tracked = git("ls-files", "--", str(rel), cwd=root)
+        target_dir = spec_dir
+        if not tracked:                       # untracked spec belongs with the work: move it
+            target_dir = path / rel
+            target_dir.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(spec_dir), str(target_dir))
+            result["spec_dir"] = str(target_dir)
+        state = load_state(target_dir)
+        state.update({"branch": name, "worktree": str(path)})
+        save_state(target_dir, state)
+        set_field(target_dir / "status.md", "Branch", f"`{name}`")
+        set_field(target_dir / "status.md", "Worktree", f"`{path}`")
+    return result
+
+
+def worktree_for(branch: str) -> Path | None:
+    current = None
+    for line in git("worktree", "list", "--porcelain", cwd=main_worktree()).splitlines():
+        if line.startswith("worktree "):
+            current = Path(line[len("worktree "):])
+        elif line == f"branch refs/heads/{branch}":
+            return current
+    return None
+
+
+def cmd_cleanup(args, gh: GH) -> dict:
+    target = args.target
+    if not target.isdigit():               # spec dir: find the PR from state, else from the branch
+        state = load_state(Path(target).resolve())
+        if state.get("pr"):
+            target = str(state["pr"])
+        elif state.get("branch"):
+            target = gh("pr", "list", "--head", state["branch"], "--state", "all", "--json", "number",
+                        "-q", ".[0].number", fake="0")
+        if not target or not target.isdigit():
+            raise FlowError("no PR found for this spec; pass the PR number")
+    info = json.loads(gh("pr", "view", target, "--json", "state,headRefName",
+                         fake='{"state": "MERGED", "headRefName": "BRANCH"}') or "{}")
+    if info.get("state") != "MERGED":
+        raise FlowError(f"PR #{target} is {info.get('state', 'unknown')}, not merged; nothing removed")
+    branch = info["headRefName"]
+    result = {"pr": int(target), "branch": branch, "worktree_removed": False, "branch_deleted": False}
+    root = main_worktree()                 # run from the primary checkout, even if called inside the worktree
+    here = Path.cwd().resolve()
+    wt = None if args.dry_run else worktree_for(branch)
+    if wt and wt.resolve() != root.resolve():
+        dirty = git("status", "--porcelain", cwd=wt)
+        if dirty and not args.force:
+            raise FlowError(f"worktree {wt} has uncommitted changes:\n{dirty}\nCommit or discard them, "
+                            "or re-run with --force")
+        git("worktree", "remove", *(["--force"] if args.force else []), str(wt), cwd=root, dry_run=args.dry_run)
+        result["worktree_removed"] = True
+        result["worktree"] = str(wt)
+        if here == wt.resolve() or wt.resolve() in here.parents:
+            print(f"note: your current directory was inside the removed worktree; cd {root}", file=sys.stderr)
+    current = git("branch", "--show-current", cwd=root) if not args.dry_run else ""
+    if current == branch:
+        git("switch", "-q", "main", cwd=root, dry_run=args.dry_run)
+        current = "main"
+    if args.dry_run or git("branch", "--list", branch, cwd=root):
+        git("branch", "-D", branch, cwd=root, dry_run=args.dry_run)   # squash merges need -D
+        result["branch_deleted"] = True
+    git("fetch", "-q", "--prune", "origin", cwd=root, dry_run=args.dry_run)
+    if current == "main":
+        git("merge", "-q", "--ff-only", "origin/main", cwd=root, dry_run=args.dry_run)
+        result["main_updated"] = True
+    git("worktree", "prune", cwd=root, dry_run=args.dry_run)
+    return result
 
 
 def pr_body(spec_dir: Path, state: dict, spec: dict) -> str:
@@ -407,6 +518,10 @@ def cmd_status(args, gh: GH) -> dict:
         nxt = "merged: issue closes automatically; run ops/observability follow-ups if any"
     elif failing:
         nxt = f"fix failing checks: {', '.join(failing)}"
+    elif data.get("mergeStateStatus") == "BEHIND":
+        nxt = (f"branch is behind main (auto-merge waits): run `gh pr update-branch {args.pr} --rebase`. "
+               "If the PR touches .github/workflows/, gh needs the workflow scope: "
+               "`gh auth refresh -h github.com -s workflow`")
     elif review == "CHANGES_REQUESTED":
         nxt = "address review comments, push, and re-request review"
     elif review != "APPROVED":
@@ -437,7 +552,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("target", help="spec dir or issue number")
     p.add_argument("--type", choices=["feat", "fix", "chore", "docs", "refactor"])
     p.add_argument("--base", default="main")
+    p.add_argument("--worktree", action="store_true",
+                   help="check the branch out in a separate worktree (default ../<repo>.worktrees/<n>-<slug>)")
+    p.add_argument("--path", help="worktree location (with --worktree)")
     p.set_defaults(func=cmd_branch)
+
+    p = sub.add_parser("cleanup", help="after merge: remove worktree and branch, prune, fast-forward main")
+    p.add_argument("target", help="PR number or spec dir")
+    p.add_argument("--force", action="store_true", help="remove the worktree even with uncommitted changes")
+    p.set_defaults(func=cmd_cleanup)
 
     p = sub.add_parser("pr", help="open the PR (Closes #issue, test plan) and enable auto-merge")
     p.add_argument("spec_dir")

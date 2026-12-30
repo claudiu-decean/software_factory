@@ -71,6 +71,9 @@ Rules:
   `Closes #n`. Check progress with `gh_flow.py status <pr>`.
 - Never merge by hand, never use admin bypass, and never disable required
   checks to get a merge through.
+- If the PR is behind main, run `gh pr update-branch <pr> --rebase`.
+- After the merge, run `gh_flow.py cleanup <pr>`: it removes the worktree
+  and local branch and syncs main.
 
 ## Safety
 - Ask before: force-pushing, rewriting published history, deleting

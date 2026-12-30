@@ -36,7 +36,15 @@ elif cmd == ["issue", "create"]:
 elif cmd == ["issue", "view"]:
     print("Export invoices as CSV")
 elif cmd == ["issue", "develop"]:
-    pass
+    if os.environ.get("FAKE_GH_GIT"):           # behave like GitHub: create the branch on origin
+        import subprocess
+        name = args[args.index("--name") + 1]
+        base = args[args.index("--base") + 1] if "--base" in args else "main"
+        subprocess.run(["git", "fetch", "-q", "origin"], check=True)
+        subprocess.run(["git", "push", "-q", "origin", f"origin/{base}:refs/heads/{name}"], check=True)
+        if "--checkout" in args:
+            subprocess.run(["git", "fetch", "-q", "origin"], check=True)
+            subprocess.run(["git", "checkout", "-q", "-b", name, f"origin/{name}"], check=True)
 elif args[0] == "api" and "--jq" in args:
     print(5000 + int(args[1].rsplit("/", 1)[1]))      # database id
 elif args[0] == "api":
@@ -52,10 +60,15 @@ elif cmd == ["pr", "review"]:
         print("GraphQL: Review Can not request changes on your own pull request (addPullRequestReview)",
               file=sys.stderr)
         sys.exit(1)
+elif cmd == ["pr", "list"]:
+    print(os.environ.get("FAKE_GH_PR_FOR_BRANCH", "7"))
+elif cmd == ["pr", "view"] and "headRefName" in " ".join(args):
+    print(json.dumps({"number": 7, "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"),
+                      "headRefName": os.environ.get("FAKE_GH_HEAD", "feat/4-worktrees")}))
 elif cmd == ["pr", "view"]:
     print(json.dumps({
         "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False,
-        "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": "BLOCKED",
+        "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": os.environ.get("FAKE_GH_MERGE_STATE", "BLOCKED"),
         "autoMergeRequest": {"mergeMethod": "SQUASH"},
         "statusCheckRollup": [{"name": "ci", "conclusion": "SUCCESS"},
                               {"name": "codeql", "conclusion": os.environ.get("FAKE_GH_CODEQL", "SUCCESS")}],
