@@ -633,17 +633,20 @@ def cmd_status(args, gh: GH) -> dict:
     elif data.get("state") == "CLOSED":
         nxt = "closed without merging: nothing to do"
     elif failing:
-        nxt = (f"{off}fix failing checks: {', '.join(failing)}, {again}. For a flaky check, only re-run it: "
-               "`gh run rerun <run id> --failed`")
+        nxt = f"{off}fix failing checks: {', '.join(failing)}, {again}"
+        if agent == "done":   # otherwise the re-run could merge unreviewed commits
+            nxt += ". If a check is only flaky, a re-run is enough: `gh run rerun <run id> --failed`"
     elif agent == "changes_requested":
         nxt = f"{off}fix the agent review's findings, {again}. If you dispute a finding, ask the user"
-    elif person == "head" or (review == "CHANGES_REQUESTED" and agent != "done"):
+    elif person == "head" or ((person or review == "CHANGES_REQUESTED") and agent != "done"):
         nxt = f"{off}address the requested changes, {again}; then ask whoever requested them to review again"
     elif person or review == "CHANGES_REQUESTED":
         nxt = (f"{off}ask whoever requested changes to review the current commit, or to dismiss their review: "
                "it has no open agent findings, so there is nothing to push")
     elif merge_state == "DIRTY":
         nxt = f"{off}merge main into the branch and resolve the conflicts, {again}"
+    elif data.get("isDraft") and agent == "done":
+        nxt = f"draft: run `gh pr ready {args.pr}` when it is finished, then check the status again"
     elif merge_state == "BEHIND" and agent == "done" and auto:
         nxt = f"branch is behind main (auto-merge waits): {update}"
     elif merge_state == "BEHIND" and agent == "done":
@@ -661,8 +664,6 @@ def cmd_status(args, gh: GH) -> dict:
         nxt = f"commits were added after the agent review: {off}have the reviewer agent review them"
         if auto:
             nxt += ". Nothing to do if the only change since was `gh pr update-branch`"
-    elif data.get("isDraft"):
-        nxt = f"draft: run `gh pr ready {args.pr}` when it is finished, then check the status again"
     elif required is False and data.get("autoMergeRequest"):
         nxt = "no approval required: auto-merge will merge without human approval once checks pass"
     elif required is False and review != "APPROVED":

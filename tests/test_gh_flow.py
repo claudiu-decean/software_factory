@@ -297,6 +297,13 @@ class GhFlowTest(unittest.TestCase):
         self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "abc123")
         self.assertIn("commit_id=abc123", self.posts()[0]["argv"])     # pinned: a push meanwhile outdates it
 
+    def test_review_reports_why_github_refused(self):
+        report = self.repo / "review.md"
+        report.write_text("fine")
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "abc123",
+                            env={"FAKE_GH_REVIEW_FAIL": "1"}, ok=False)
+        self.assertIn("not part of the pull request", res.stderr)     # GitHub gives the reason on stdout
+
     def test_review_needs_the_verdict_and_the_reviewed_commit(self):
         report = self.repo / "review.md"
         report.write_text("fine")
@@ -398,6 +405,11 @@ class GhFlowTest(unittest.TestCase):
                 self.assertEqual("auto-merge is on but" in warning, auto and agent != "done")
                 if needs_push or agent != "done":
                     self.assertIn("reviewer agent", nxt)
+                # A re-run alone can complete the merge, so only a reviewed commit may get that advice.
+                self.assertEqual("gh run rerun" in nxt, merge == "FAILING" and agent == "done")
+                old_request = agent_review(commit="old999", marker=False, state="CHANGES_REQUESTED", login="ana")
+                with_request = self.status(old_request, *reviews[agent], **env)["next"]
+                self.assertEqual("reviewer agent" in with_request, merge == "FAILING" or agent != "done")
                 if merge == "BEHIND" and agent == "outdated" and auto:
                     self.assertLess(nxt.index("--disable-auto"), nxt.index("run `gh pr update-branch"))
                 if not auto and approvals == "0" and agent == "done" and not needs_push:
@@ -409,7 +421,10 @@ class GhFlowTest(unittest.TestCase):
         self.assertLess(nxt.index("check the approval rules"), nxt.index("automerge 7"))
 
     def test_status_of_a_draft_says_to_mark_it_ready(self):
-        self.assertIn("gh pr ready 7", self.status(agent_review(), FAKE_GH_NO_AUTO="1", FAKE_GH_DRAFT="1")["next"])
+        for merge in ("BLOCKED", "BEHIND"):
+            nxt = self.status(agent_review(), FAKE_GH_NO_AUTO="1", FAKE_GH_DRAFT="1", FAKE_GH_MERGE_STATE=merge)["next"]
+            self.assertIn("gh pr ready 7", nxt)
+            self.assertNotIn("automerge", nxt)
 
     def test_status_handles_changes_requested_by_people(self):
         def person(commit="abc123", association="MEMBER", marker=False):

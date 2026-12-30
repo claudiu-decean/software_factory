@@ -54,6 +54,10 @@ elif args[0] == "api" and "/rules/branches/" in args[1]:
     print(json.dumps([{"type": "deletion"}, {"type": "pull_request", "parameters": {
         "required_approving_review_count": int(os.environ.get("FAKE_GH_APPROVALS", "1"))}}]))
 elif args[0] == "api" and args[1].endswith("/reviews"):
+    if os.environ.get("FAKE_GH_REVIEW_FAIL"):
+        print('{"message":"Unprocessable Entity","errors":["commit_id is not part of the pull request"]}')
+        print("gh: Unprocessable Entity (HTTP 422)", file=sys.stderr)
+        sys.exit(1)
     if "event=COMMENT" not in args:
         # As GitHub does it: the reason is on stdout only.
         print('{"message":"Unprocessable Entity","errors":["Review Can not request changes on your own pull '
