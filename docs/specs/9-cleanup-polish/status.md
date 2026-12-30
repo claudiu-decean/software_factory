@@ -1,5 +1,7 @@
 # Status: 0007-cleanup-polish
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/11
+
 - **Worktree:** `/Users/claudiudecean/work/repos/software_factory.worktrees/9-cleanup-polish`
 
 - **Branch:** `fix/9-cleanup-polish`

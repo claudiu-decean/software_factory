@@ -329,7 +329,7 @@ def cmd_branch(args, gh: GH) -> dict:
         gh("issue", "develop", str(number), "--name", name, "--base", args.base, "--checkout")
         if spec_dir and not args.dry_run:
             state = load_state(spec_dir)
-            state["branch"] = name
+            state.update({"branch": name, "type": kind})      # pr uses the same type for its title
             save_state(spec_dir, state)
             set_field(spec_dir / "status.md", "Branch", f"`{name}`")
         return {"issue": number, "branch": name}
@@ -360,7 +360,7 @@ def cmd_branch(args, gh: GH) -> dict:
             shutil.move(str(spec_dir), str(target_dir))
             result["spec_dir"] = str(target_dir)
         state = load_state(target_dir)
-        state.update({"branch": name, "worktree": str(path)})
+        state.update({"branch": name, "type": kind, "worktree": str(path)})
         save_state(target_dir, state)
         set_field(target_dir / "status.md", "Branch", f"`{name}`")
         set_field(target_dir / "status.md", "Worktree", f"`{path}`")
