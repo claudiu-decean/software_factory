@@ -1,5 +1,5 @@
 {
-  "description": "TypeScript on Node 22 LTS with pnpm, tsc (strict), ESLint (typescript-eslint, flat config), Prettier, Vitest + coverage",
+  "description": "TypeScript on Node 24+ LTS with pnpm, tsc (strict), ESLint (typescript-eslint, flat config), Prettier, Vitest + coverage",
   "codeql_language": "javascript-typescript",
   "codeql_build_mode": "none",
   "dependabot_ecosystem": "npm",

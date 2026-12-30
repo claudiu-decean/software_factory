@@ -17,8 +17,7 @@ metadata:
 
 # <Language> stack
 
-> Template baseline vs current: state what the scaffold pins and what is
-> current as of `verified`. Recommend the newest *supported* option.
+> Scaffold baseline (verified YYYY-MM-DD): one line naming the pinned versions.
 
 ## Toolchain
 ## Project layout

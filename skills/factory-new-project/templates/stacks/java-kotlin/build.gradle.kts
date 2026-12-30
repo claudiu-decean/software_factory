@@ -2,22 +2,22 @@
 plugins {
     application
     jacoco
-    id("com.diffplug.spotless") version "7.2.1"
-    id("com.github.spotbugs") version "6.2.5"
-    id("org.owasp.dependencycheck") version "12.1.3"
+    id("com.diffplug.spotless") version "8.12.0"
+    id("com.github.spotbugs") version "6.5.15"
+    id("org.owasp.dependencycheck") version "13.1.0"
 }
 
 group = "app"
 version = "0.1.0"
 
 java {
-    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
 }
 
 repositories { mavenCentral() }
 
 dependencies {
-    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

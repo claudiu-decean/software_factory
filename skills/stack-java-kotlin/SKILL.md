@@ -21,18 +21,12 @@ metadata:
 
 # Java / Kotlin stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold uses JDK 21
-> LTS, JUnit 5, and Gradle wrapper 9.0.0. **JDK 25** (September 2025) is
-> the newest LTS. **JUnit 6** (Java 17 baseline, unified versioning) is
-> current, and Gradle 9.x has had several minor releases since 9.0 (9.4
-> added Java 26 support). JDK 21 is still fully supported. For new
-> projects, prefer **JDK 25** and JUnit 6, and regenerate the wrapper with
-> the current Gradle.
+> Scaffold baseline (verified 2026-12-30): JDK 25 LTS, JUnit 6, Gradle 9.9.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |
 |---|---|---|
-| JDK | Temurin, selected by **Gradle toolchains** (`java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }`) | n/a |
+| JDK | Temurin, selected by **Gradle toolchains** (`java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }`) | n/a |
 | Build | **Gradle** Kotlin DSL + wrapper (commit `gradlew*`, `gradle/wrapper/*`) | `make build` |
 | Format | **Spotless** (google-java-format; ktlint for Kotlin) | `make format` / `make lint` |
 | Compile checks | `javac -Xlint:all -Werror` (Kotlin: `allWarningsAsErrors = true`) | `make typecheck` |
@@ -63,7 +57,7 @@ src/integrationTest/java/...        # separate source set (or Gradle JVM test su
 - Prefer records for value types, `sealed` interfaces plus pattern-matching
   `switch` for closed hierarchies, and `final` by default.
 - **Kotlin:**
-  - Apply `kotlin("jvm")` and set `kotlin { jvmToolchain(21) }` with
+  - Apply `kotlin("jvm")` and set `kotlin { jvmToolchain(25) }` with
     `allWarningsAsErrors`.
   - Run detekt and ktlint (via Spotless) in `lint`.
   - Avoid `!!`. Use `require`/`check` for invariants.

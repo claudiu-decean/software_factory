@@ -96,9 +96,9 @@ Run **define-requirements-spec** for the first feature. Write
 ## Rules
 - Prefer the stack's mainstream, maintained tools (listed in the stack
   skill). Do not invent new tooling.
-- If the stack skill's "Template baseline vs current" note says the
-  scaffold pins an outdated or unsupported version, bump it in the new
-  project (and open a factory issue to bump the template).
+- If a pinned toolchain in the scaffold is no longer supported, bump it in
+  the new project and open a factory issue to bump the template (CI's
+  `stacks` job proves template bumps).
 - Strict by default: type checking strict, warnings as errors in CI, coverage
   reported.
 - Least-privilege CI: `permissions: contents: read` at the top level, and

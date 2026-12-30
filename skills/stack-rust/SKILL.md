@@ -20,10 +20,7 @@ metadata:
 
 # Rust stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold tracks
-> `stable` (a new release every 6 weeks) with **edition 2024**. That stays
-> current automatically. Pin the toolchain in `rust-toolchain.toml` when you
-> need reproducible CI, and declare an MSRV (`rust-version`) for libraries.
+> Scaffold baseline (verified 2026-12-30): `stable` with edition 2024; pin `rust-toolchain.toml` for reproducible CI and set `rust-version` (MSRV) for libraries.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |

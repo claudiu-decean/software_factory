@@ -6,7 +6,7 @@ help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n",$$1,$$2}'
 
 setup: ## Create Gradle wrapper if missing, resolve deps
-	test -x ./gradlew || gradle wrapper --gradle-version 9.0.0
+	test -x ./gradlew || gradle wrapper --gradle-version 9.9.4
 	$(GRADLE) dependencies > /dev/null
 
 lint: ## Formatting check + SpotBugs

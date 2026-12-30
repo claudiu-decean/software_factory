@@ -20,11 +20,7 @@ metadata:
 
 # Go stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold's `go.mod`
-> and builder image use Go 1.25. **Go 1.27** was released on 2026-08-19,
-> and Go supports only the two newest releases (1.26 and 1.27). **Bump new
-> projects to 1.27**: set `go 1.27` in `go.mod` and use the `golang:1.27`
-> builder image. Go 1.27 adds generic methods and `encoding/json/v2`.
+> Scaffold baseline (verified 2026-12-30): Go 1.27. Go supports only the two newest releases; bump `go.mod` when a new one ships.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |

@@ -79,10 +79,12 @@ def resolve(repo: str, ref: str, upgrade: bool) -> tuple[str, str]:
     return all_tags[best], best
 
 
-def process(path: Path, check: bool, upgrade: bool) -> int:
+def process(path: Path, check: bool, upgrade: bool) -> tuple[int, list[str]]:
+    """Returns (references needing a pin, errors). Lines that resolve are rewritten even if others fail."""
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     unpinned = 0
     changed = False
+    errors: list[str] = []
     for i, line in enumerate(lines):
         m = USES_RE.match(line.rstrip("\n"))
         if not m or m["action"].startswith(("./", "docker:")):
@@ -95,10 +97,17 @@ def process(path: Path, check: bool, upgrade: bool) -> int:
         if check:
             print(f"{path}:{i + 1}: unpinned {m['action']}@{ref}")
             continue
-        if SHA_RE.match(ref):  # --upgrade on a pinned line: use the version comment
-            cm = re.search(r"#\s*(v?\d[\w.-]*)", m["post"])
-            ref = cm.group(1) if cm else "v0"
-        sha, tag = resolve(repo, ref, upgrade)
+        if SHA_RE.match(ref):  # --upgrade on a pinned line: use the comment (a version, or a branch like stable)
+            cm = re.search(r"#\s*([\w][\w./-]*)", m["post"])
+            if not cm:
+                errors.append(f"{m['action']}@{ref[:12]}: pinned without a '# <version|branch>' comment")
+                continue
+            ref = cm.group(1)
+        try:
+            sha, tag = resolve(repo, ref, upgrade)
+        except RuntimeError as e:
+            errors.append(str(e))
+            continue
         new = f"{m['pre']}{m['action']}@{sha} # {tag}\n"
         if new != line:
             lines[i] = new
@@ -106,7 +115,7 @@ def process(path: Path, check: bool, upgrade: bool) -> int:
             print(f"{path}:{i + 1}: {m['action']}@{m['ref']} -> {tag} ({sha[:12]})")
     if changed:
         path.write_text("".join(lines), encoding="utf-8")
-    return unpinned
+    return unpinned, errors
 
 
 def main() -> int:
@@ -119,12 +128,18 @@ def main() -> int:
     for p in map(Path, args.paths):
         files += sorted(p.rglob("*.y*ml")) if p.is_dir() else [p]
     total = 0
+    failed = False
     for f in files:
         try:
-            total += process(f, args.check, args.upgrade)
-        except RuntimeError as e:
+            count, errors = process(f, args.check, args.upgrade)
+        except RuntimeError as e:          # e.g. git ls-remote unreachable
+            count, errors = 0, [str(e)]
+        total += count
+        for e in errors:
             print(f"error: {f}: {e}", file=sys.stderr)
-            return 2
+            failed = True
+    if failed:
+        return 2
     if args.check and total:
         print(f"{total} unpinned action reference(s)")
         return 1

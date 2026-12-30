@@ -19,12 +19,7 @@ metadata:
 
 # Python stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold requires
-> Python ≥ 3.12 and tests on 3.12 and 3.13. Python **3.15** was released
-> on 2026-10-09, and 3.10 has reached end of life. For new projects, target
-> ≥ 3.12 and add 3.14 and 3.15 to the CI matrix once your dependencies
-> publish wheels for them. Check the status page in `sources` before
-> choosing a version.
+> Scaffold baseline (verified 2026-12-30): Python ≥ 3.12, CI 3.12–3.15, images 3.15.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |
