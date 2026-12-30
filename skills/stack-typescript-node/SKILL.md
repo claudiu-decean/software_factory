@@ -20,14 +20,7 @@ metadata:
 
 # TypeScript / Node stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold uses Node 22
-> (CI also runs 24). Node **26** became Active LTS on 2026-10-28, Node 24
-> is in maintenance, and Node 22 ends support on 2027-04-30. For new
-> projects, use **24 or 26**, and run CI on both. **TypeScript 7** (the
-> native compiler, shipped 2026-07-08) is the current `tsc`; its full
-> programmatic API arrives in 7.1, so tools such as typescript-eslint may
-> still need a 6.x `typescript` package alongside it. **ESLint 10** (flat
-> config only) and **Vitest 4** are current.
+> Scaffold baseline (verified 2026-12-30): Node ≥ 24 (CI 24 and 26), pnpm 12, TypeScript 6.0 (typescript-eslint supports < 6.1; TS 7 lacks the API until 7.1), ESLint 10, Vitest 5.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |
@@ -117,8 +110,8 @@ define-test-plan.
   - Set security headers (`@fastify/helmet` or `helmet`) and rate limits.
   - Cap body size.
   - Set timeouts on outbound `fetch` (`AbortSignal.timeout(ms)`).
-- **Install scripts:** pnpm 10 does not run dependency lifecycle scripts by
-  default. Allow only the packages you need in `onlyBuiltDependencies`.
+- **Install scripts:** pnpm 10 and later do not run dependency lifecycle scripts
+  by default. Allow only the packages you need in `onlyBuiltDependencies`.
 - Secrets come from the environment or a secret manager; never import them
   from committed `.env` files.
 

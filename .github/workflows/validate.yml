@@ -47,3 +47,73 @@ jobs:
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           for s in "$RUNNER_TEMP"/demo-*; do ./actionlint -shellcheck= "$s"/.github/workflows/*.yml; done
           ./actionlint .github/workflows/*.yml
+
+  # Builds every scaffolded stack for real, so template bumps are verified, not assumed.
+  # Action pins match the stack templates (keep them in step with pin_actions.py --upgrade).
+  stacks:
+    name: stacks (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { stack: python,          targets: "setup lint typecheck test build" }
+          - { stack: typescript-node, targets: "setup lint typecheck test build" }
+          - { stack: go,              targets: "lint typecheck test build" }
+          - { stack: java-kotlin,     targets: "setup lint typecheck test build" }
+          - { stack: dotnet,          targets: "setup lint typecheck test build" }
+          - { stack: rust,            targets: "lint typecheck test build" }
+    defaults:
+      run:
+        working-directory: _stack/demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scaffold
+        working-directory: .
+        run: >-
+          python3 skills/factory-new-project/scripts/scaffold.py --dest _stack/demo --name demo
+          --description "factory stack check" --stack "${{ matrix.stack }}" --owner ci --no-git
+      - if: matrix.stack == 'python'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.15"
+      - if: matrix.stack == 'typescript-node'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: _stack/demo/package.json
+      - if: matrix.stack == 'typescript-node'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: matrix.stack == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: _stack/demo/go.mod
+      - if: matrix.stack == 'go'
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: latest
+          install-only: true
+      - if: matrix.stack == 'java-kotlin'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: matrix.stack == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.9.4"
+      - if: matrix.stack == 'dotnet'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - if: matrix.stack == 'rust'
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - name: make ${{ matrix.targets }}
+        run: make ${{ matrix.targets }}

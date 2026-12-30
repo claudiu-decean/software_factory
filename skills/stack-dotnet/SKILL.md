@@ -21,12 +21,7 @@ metadata:
 
 # .NET stack
 
-> **Template baseline vs current (2026-12-30):** the scaffold targets
-> **.NET 10 LTS** (supported to November 2028), the right default for new
-> projects. The November 2026 release is a standard-term (STS) release.
-> Adopt it only when you need a specific feature and can upgrade again
-> within 24 months. On the .NET 10 SDK, xUnit v3 test projects should run
-> on **Microsoft.Testing.Platform (MTP)**, selected in `global.json`.
+> Scaffold baseline (verified 2026-12-30): .NET 10 LTS (to 2028-11). Skip STS releases unless a feature needs them; xUnit v3 runs on MTP via `global.json`.
 
 ## Toolchain
 | Concern | Tool | Command (via `make`) |

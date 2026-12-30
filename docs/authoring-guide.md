@@ -71,8 +71,8 @@ The agent sees only `name` and `description` until it loads the skill.
     Docker, and CI · Observability · Common mistakes · Definition of done.
   - **Framework:** When to use / when not · topic sections · Testing ·
     Security · Common mistakes · Definition of done.
-- Open with a "Template baseline vs current" note: what the scaffold pins,
-  and what is current on the verified date.
+- Open with one line, "Scaffold baseline (verified DATE): …". Keep
+  time-sensitive detail out of the body; CI's `stacks` job verifies the pins.
 - Every scaffold pack must have a language skill (validator-enforced). New
   gaps are filled with **meta-stack-skill**; start from
   `skills/meta-stack-skill/templates/stack-skill.md`.
