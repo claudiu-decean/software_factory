@@ -4,16 +4,21 @@
 
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/15
 - **Track:** Full (GitHub-native)
-- **Current phase:** Plan written; next: owner reviews it, then branch and T1
+- **Current phase:** Build done (T1-T8); T9 waits for push and PR
 - **Owner:** claudiu-decean / agent: Claude Code
 
 ## Gate log
 | Date | Phase | Result | Evidence |
 |---|---|---|---|
 | 2026-12-30 | Specify | written by the owner | issue #15 |
-| 2026-12-30 | Plan | written, awaiting review | design.md, test-plan.md, tasks.md |
+| 2026-12-30 | Plan | approved by claudiu-decean | "Proceed" in chat (two runs per prompt) |
+| 2026-12-30 | Build T1-T8 | green | 112/112 tests; validate 0 errors, 0 warnings; dist up to date; `gh_flow.py status 14` warns |
 
 ## Decisions
+- Not tested: the `trigger-evals` workflow in CI (no `ANTHROPIC_API_KEY`
+  secret). The runner was run locally against the real CLI (2.1.352).
+- One test was red on the untouched branch when the checkout sits under the
+  real home folder (`test_coverage_complete_for_python`); fixed in its own commit.
 - Risk: low. Advisory CI, local scripts, and docs; no data, auth, or public
   API. No ADR: every choice is reversible in one commit.
 - One PR for all four stories, as the issue is one spec.
