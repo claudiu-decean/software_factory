@@ -311,7 +311,14 @@ def git(*args: str, dry_run: bool = False, cwd: Path | None = None, check: bool 
 
 
 def repo_root() -> Path:
+    """Top level of the checkout we are in (a linked worktree returns itself)."""
     return Path(git("rev-parse", "--show-toplevel"))
+
+
+def main_worktree() -> Path:
+    """The primary checkout, even when called from inside a linked worktree."""
+    first = git("worktree", "list", "--porcelain").splitlines()[0]
+    return Path(first[len("worktree "):])
 
 
 def cmd_branch(args, gh: GH) -> dict:
@@ -329,14 +336,19 @@ def cmd_branch(args, gh: GH) -> dict:
 
     # --worktree: link the branch on GitHub, but check it out in a separate folder
     root = repo_root()
-    path = Path(args.path).resolve() if args.path else root.parent / f"{root.name}.worktrees" / f"{number}-{slug}"
+    main = main_worktree()
+    path = Path(args.path).resolve() if args.path else main.parent / f"{main.name}.worktrees" / f"{number}-{slug}"
     if path.exists():
         raise FlowError(f"worktree path {path} already exists; pass --path or run cleanup first")
     gh("issue", "develop", str(number), "--name", name, "--base", args.base)
     git("fetch", "-q", "origin", name, dry_run=args.dry_run)
     if not args.dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
-    git("worktree", "add", "-q", "--track", "-b", name, str(path), f"origin/{name}", dry_run=args.dry_run)
+    if not args.dry_run and git("branch", "--list", name):      # reuse an existing local branch
+        git("worktree", "add", "-q", str(path), name)
+        git("branch", "-q", f"--set-upstream-to=origin/{name}", name)
+    else:
+        git("worktree", "add", "-q", "--track", "-b", name, str(path), f"origin/{name}", dry_run=args.dry_run)
     result = {"issue": number, "branch": name, "worktree": str(path)}
     if spec_dir and not args.dry_run:
         rel = spec_dir.relative_to(root)
@@ -357,7 +369,7 @@ def cmd_branch(args, gh: GH) -> dict:
 
 def worktree_for(branch: str) -> Path | None:
     current = None
-    for line in git("worktree", "list", "--porcelain").splitlines():
+    for line in git("worktree", "list", "--porcelain", cwd=main_worktree()).splitlines():
         if line.startswith("worktree "):
             current = Path(line[len("worktree "):])
         elif line == f"branch refs/heads/{branch}":
@@ -382,16 +394,19 @@ def cmd_cleanup(args, gh: GH) -> dict:
         raise FlowError(f"PR #{target} is {info.get('state', 'unknown')}, not merged; nothing removed")
     branch = info["headRefName"]
     result = {"pr": int(target), "branch": branch, "worktree_removed": False, "branch_deleted": False}
-    root = repo_root()
+    root = main_worktree()                 # run from the primary checkout, even if called inside the worktree
+    here = Path.cwd().resolve()
     wt = None if args.dry_run else worktree_for(branch)
     if wt and wt.resolve() != root.resolve():
         dirty = git("status", "--porcelain", cwd=wt)
         if dirty and not args.force:
             raise FlowError(f"worktree {wt} has uncommitted changes:\n{dirty}\nCommit or discard them, "
                             "or re-run with --force")
-        git("worktree", "remove", *(["--force"] if args.force else []), str(wt), dry_run=args.dry_run)
+        git("worktree", "remove", *(["--force"] if args.force else []), str(wt), cwd=root, dry_run=args.dry_run)
         result["worktree_removed"] = True
         result["worktree"] = str(wt)
+        if here == wt.resolve() or wt.resolve() in here.parents:
+            print(f"note: your current directory was inside the removed worktree; cd {root}", file=sys.stderr)
     current = git("branch", "--show-current", cwd=root) if not args.dry_run else ""
     if current == branch:
         git("switch", "-q", "main", cwd=root, dry_run=args.dry_run)

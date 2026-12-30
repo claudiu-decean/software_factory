@@ -125,6 +125,27 @@ class WorktreeTest(unittest.TestCase):
         self.assertNotIn(BRANCH, git(self.repo, "branch", "-r"))  # pruned
         self.assertTrue((self.repo / "feature.txt").exists())     # main fast-forwarded
 
+    # TC11 (PR #6 review, Major)
+    def test_cleanup_from_inside_the_worktree(self):
+        self.make_worktree()
+        git(self.default_wt, "add", ".")                     # the moved spec is committed with the work
+        git(self.default_wt, "commit", "-q", "-m", "feat: worktrees")
+        git(self.default_wt, "push", "-q", "origin", "HEAD:main")
+        git(self.repo, "push", "-q", "origin", f":refs/heads/{BRANCH}")
+        res = self.run_flow("cleanup", "7", env={"FAKE_GH_PR_STATE": "MERGED"}, cwd=self.default_wt)
+        out = json.loads(res.stdout)
+        self.assertIn("cd ", res.stderr)                     # told the shell's cwd is gone
+        self.assertTrue(out["worktree_removed"])
+        self.assertFalse(self.default_wt.exists())
+        self.assertNotIn(BRANCH, git(self.repo, "branch", "--list"))
+        self.assertEqual(git(self.repo, "branch", "--show-current"), "main")
+
+    # TC12 (PR #6 review, Minor)
+    def test_branch_worktree_reuses_existing_local_branch(self):
+        git(self.repo, "branch", BRANCH)                    # e.g. left from an earlier plain `branch`
+        out = self.make_worktree()
+        self.assertEqual(git(Path(out["worktree"]), "branch", "--show-current"), BRANCH)
+
     # TC8
     def test_cleanup_refuses_dirty_worktree_without_force(self):
         self.make_worktree()

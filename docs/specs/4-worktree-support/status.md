@@ -1,5 +1,7 @@
 # Status: 0002-worktree-support
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/6
+
 - **Branch:** `feat/4-worktree-support`
 
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/4
