@@ -177,23 +177,29 @@ def _rate(hits: int, total: int) -> float | None:
 
 
 def score(results: list[dict]) -> dict:
+    """Rates are means over all probes; `misses` and `false` hold one entry per prompt."""
     per: dict[str, dict] = {}
+    by_prompt: dict[tuple, list[dict]] = {}
     for r in results:
-        s = per.setdefault(r["skill"], {"should": 0, "triggered": 0, "should_not": 0, "false_triggers": 0,
-                                        "misses": [], "false": []})
-        if r.get("error"):
-            continue  # a failed probe says nothing about the description
-        if r["kind"] == "should":
-            s["should"] += 1
-            if r["invoked"] == r["skill"]:
-                s["triggered"] += 1
-            else:
-                s["misses"].append({"prompt": r.get("prompt"), "invoked": r["invoked"]})
+        per.setdefault(r["skill"], {"should": 0, "triggered": 0, "should_not": 0, "false_triggers": 0,
+                                    "misses": [], "false": []})
+        if not r.get("error"):  # a failed probe says nothing about the description
+            by_prompt.setdefault((r["skill"], r["kind"], r.get("prompt")), []).append(r)
+    for (skill, kind, prompt), probes in by_prompt.items():
+        s = per[skill]
+        hits = sum(r["invoked"] == skill for r in probes)
+        if kind == "should":
+            s["should"] += len(probes)
+            s["triggered"] += hits
+            if hits < len(probes):
+                other = next(r["invoked"] for r in probes if r["invoked"] != skill)
+                s["misses"].append({"prompt": prompt, "invoked": other, "hits": hits, "runs": len(probes)})
         else:
-            s["should_not"] += 1
-            if r["invoked"] == r["skill"]:
-                s["false_triggers"] += 1
-                s["false"].append({"prompt": r.get("prompt"), "expect": r.get("expect")})
+            s["should_not"] += len(probes)
+            s["false_triggers"] += hits
+            if hits:
+                s["false"].append({"prompt": prompt, "expect": probes[0].get("expect"), "hits": hits,
+                                   "runs": len(probes)})
     for s in per.values():
         s["trigger_rate"] = _rate(s["triggered"], s["should"])
         s["false_trigger_rate"] = _rate(s["false_triggers"], s["should_not"])
@@ -211,8 +217,10 @@ def table(report: dict) -> str:
     rows = [f"{'skill':32} {'trigger':>8} {'false':>8}"]
     for name, s in sorted(report["skills"].items()):
         rows.append(f"{name:32} {_pct(s['trigger_rate']):>8} {_pct(s['false_trigger_rate']):>8}")
-        rows += [f"    miss: {m['prompt']!r} -> {m['invoked'] or 'no skill'}" for m in s["misses"]]
-        rows += [f"    false: {f['prompt']!r} (expected {f['expect'] or 'no skill'})" for f in s["false"]]
+        rows += [f"    miss: {m['prompt']!r} -> {m['invoked'] or 'no skill'}"
+                 + (f" (loaded {m['hits']}/{m['runs']})" if m["runs"] > 1 else "") for m in s["misses"]]
+        rows += [f"    false: {f['prompt']!r} (expected {f['expect'] or 'no skill'})"
+                 + (f" (loaded {f['hits']}/{f['runs']})" if f["runs"] > 1 else "") for f in s["false"]]
     o = report["overall"]
     rows.append(f"{'OVERALL':32} {_pct(o['trigger_rate']):>8} {_pct(o['false_trigger_rate']):>8}"
                 f"   ({o['triggered']}/{o['should']} triggered, {o['false_triggers']}/{o['should_not']} false)")
@@ -230,6 +238,7 @@ def main(argv=None) -> int:
     ap.add_argument("--skills-dir", default=str(SKILLS))
     ap.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"), help="claude CLI to run")
     ap.add_argument("--model", default=os.environ.get("TRIGGER_EVAL_MODEL"))
+    ap.add_argument("--runs", type=int, default=1, help="probe each prompt this many times")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=180, help="seconds per prompt")
     ap.add_argument("--max-tool-calls", type=int, default=4, help="stop a run after this many non-skill tool calls")
@@ -246,10 +255,13 @@ def main(argv=None) -> int:
             print(f"error: no eval for {sorted(unknown)}", file=sys.stderr)
             return 2
         evals = {k: v for k, v in evals.items() if k in wanted}
-    todo = cases(evals)
+    if args.runs < 1:
+        print("error: --runs must be at least 1", file=sys.stderr)
+        return 2
+    todo = [case for case in cases(evals) for _ in range(args.runs)]
     cmd = command(args.claude, args.model)
     if args.dry_run:
-        print(json.dumps({"cases": len(todo), "skills": len(evals), "command": cmd}, separators=(",", ":")))
+        print(json.dumps({"cases": len(todo) // args.runs, "runs": args.runs, "skills": len(evals), "command": cmd}, separators=(",", ":")))
         return 0
     if not shutil.which(args.claude):
         print(f"error: claude CLI not found ({args.claude}); install Claude Code or pass --claude", file=sys.stderr)
@@ -285,6 +297,7 @@ def main(argv=None) -> int:
 
     errors = [r for r in results if r["error"]]
     report = score(results)
+    report["runs"] = args.runs
     report["errors"] = [{"skill": r["skill"], "prompt": r["prompt"], "error": r["error"]} for r in errors]
     print(json.dumps(report, separators=(",", ":")) if args.json else table(report))
     if len(errors) * 2 > len(results):

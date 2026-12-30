@@ -21,8 +21,8 @@ and T8 are independent of them and of each other.
 
 ## T3: `--runs N` reports the mean  (covers AC1.2)
 - Tests: TC48
-- [ ] Implement in: `scripts/trigger_evals.py`; one miss entry per prompt, with `hits` and `runs`
-- [ ] Verify: `python3 -m unittest tests.test_trigger_evals`
+- [x] Implement in: `scripts/trigger_evals.py`; one miss entry per prompt, with `hits` and `runs`
+- [x] Verify: `python3 -m unittest tests.test_trigger_evals`
 - Depends on: T2
 
 ## T4: Compare base and PR skills in one interleaved run  (covers AC1.1)

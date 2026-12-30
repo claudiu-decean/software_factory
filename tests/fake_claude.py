@@ -6,6 +6,7 @@ without a skill.
 
 A "skill" can instead name a failure: __hang__ (never answers), __flood__ (1 MB of stderr, then
 loads build-debugging), __api_error__ (an error result), __exit__ (dies with a message on stderr).
+A list of values is used one per call for that prompt, cycling (needs FAKE_CLAUDE_ARGS and --jobs 1).
 FAKE_CLAUDE_ARGS, if set, is a file the argv is appended to (one JSON line).
 """
 import json
@@ -19,9 +20,13 @@ if os.environ.get("FAKE_CLAUDE_ARGS"):
         skills_dir = os.path.join(".claude", "skills")
         visible = sorted(d for d in os.listdir(skills_dir)
                          if os.path.isfile(os.path.join(skills_dir, d, "SKILL.md"))) if os.path.isdir(skills_dir) else []
-        f.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "skills": visible}) + "\n")
+        f.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "skills": visible, "prompt": prompt}) + "\n")
 mapping = json.load(open(os.environ["FAKE_CLAUDE_MAP"])) if os.environ.get("FAKE_CLAUDE_MAP") else {}
 skill = next((s for sub, s in mapping.items() if sub in prompt), None)
+if isinstance(skill, list):
+    with open(os.environ["FAKE_CLAUDE_ARGS"]) as f:
+        seen = sum(json.loads(line)["prompt"] == prompt for line in f)
+    skill = skill[(seen - 1) % len(skill)]
 
 
 def emit(obj):
@@ -35,7 +40,7 @@ if skill == "__flood__":
     sys.stderr.write("noise\n" * 200000)  # far past a pipe buffer, before any stdout
     sys.stderr.flush()
     skill = "build-debugging"
-emit({"type": "system", "subtype": "init", "skills": sorted(set(mapping.values()))})
+emit({"type": "system", "subtype": "init", "skills": sorted({v for v in mapping.values() if isinstance(v, str)})})
 if skill == "__hang__":
     sys.stderr.write("still waiting on the API\n")
     sys.stderr.flush()

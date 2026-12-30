@@ -188,6 +188,21 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("build-debugging: 'why does it fail'", res.stdout)
         self.assertIn("cannot reach the API", res.stdout)
 
+    # TC48
+    def test_runs_repeats_prompts_and_reports_the_mean(self):
+        mapping = {"crash": ["build-debugging", "verify-code-review"], "fail": "build-debugging",
+                   "bug": "build-debugging"}
+        res = self.run_evals(mapping, "--runs", "2", "--jobs", "1", "--min-trigger-rate", "0")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        report = json.loads(res.stdout)
+        self.assertEqual(report["runs"], 2)
+        self.assertEqual((report["overall"]["triggered"], report["overall"]["should"]), (5, 6))
+        self.assertEqual(report["skills"]["build-debugging"]["misses"],
+                         [{"prompt": "debug the crash", "invoked": "verify-code-review", "hits": 1, "runs": 2}])
+        self.assertEqual(len(self.args.read_text().splitlines()), 8)
+        res = self.run_evals(mapping, "--runs", "0")
+        self.assertEqual(res.returncode, 2)
+
     # TC41
     def test_missing_claude_is_a_clear_error(self):
         res = subprocess.run([sys.executable, str(SCRIPT), "--claude", "/nonexistent/claude",
