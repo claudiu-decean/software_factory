@@ -1,21 +1,17 @@
 ---
 name: stack-rust
 description: >-
-  Rust practices for this factory: rustup stable with rust-toolchain.toml,
-  edition 2024, lib and bin layout, rustfmt, clippy with denied warnings,
-  unit, doc, and integration tests (cargo-nextest, proptest, insta,
-  testcontainers, axum oneshot), unsafe policy, cargo-deny and RustSec,
-  Cargo.lock and MSRV, release profiles, distroless Docker, CI, and
-  tracing with OpenTelemetry. Use when writing, testing, reviewing, or
-  setting up Rust code, or when a project picks the rust stack.
+  Rust practices: pinned toolchain, clippy, nextest, proptest, unsafe policy,
+  cargo-deny, MSRV, tracing. Use when writing, testing, reviewing, or setting
+  up Rust code.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: rust
-  sources: [https://blog.rust-lang.org/releases/, https://doc.rust-lang.org/edition-guide/rust-2024/, https://rust-lang.github.io/rustup/overrides.html, https://doc.rust-lang.org/cargo/reference/manifest.html, https://doc.rust-lang.org/clippy/, https://doc.rust-lang.org/book/ch11-03-test-organization.html, https://nexte.st/, https://embarkstudios.github.io/cargo-deny/, https://rustsec.org/, https://docs.rs/testcontainers/latest/testcontainers/, https://docs.rs/tracing/latest/tracing/, https://doc.rust-lang.org/cargo/faq.html]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://blog.rust-lang.org/releases/, https://doc.rust-lang.org/edition-guide/rust-2024/, https://rust-lang.github.io/rustup/overrides.html, https://doc.rust-lang.org/cargo/reference/manifest.html, https://doc.rust-lang.org/clippy/, https://doc.rust-lang.org/book/ch11-03-test-organization.html, https://nexte.st/, https://embarkstudios.github.io/cargo-deny/, https://rustsec.org/, https://docs.rs/testcontainers/latest/testcontainers/, https://docs.rs/tracing/latest/tracing/, https://doc.rust-lang.org/cargo/faq.html
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Rust stack

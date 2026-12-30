@@ -33,4 +33,7 @@ CI runs the same targets (`.github/workflows/ci.yml`).
 - Do not disable lint rules, type checks, or tests to make CI pass.
 
 ## Software factory
-Use the `factory-workflow` skill for non-trivial work. Specs: `docs/specs/<id>/`.
+Some tools list skills by name only, so load these by name:
+- `factory-workflow` for any non-trivial change: it routes to the right
+  phase skill. Specs live in `docs/specs/<id>/`.
+- `stack-{{stack}}` before writing, testing, or reviewing code in this repo.

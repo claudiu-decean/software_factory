@@ -1,17 +1,17 @@
 ---
 name: build-debugging
 description: >-
-  Systematic debugging: reproduce, isolate, form and test hypotheses, find the
-  root cause, fix it with a regression test, and verify. Use for bugs,
-  failing or flaky tests, crashes, wrong output, performance regressions, or
-  when the user says "debug", "why does", "broken", "error", or "doesn't work".
+  Finds a bug's root cause by reproducing, isolating, and testing hypotheses,
+  then fixes it with a regression test. Use for bugs, crashes, wrong output,
+  or a failing or flaky test. Not for slowness (use
+  verify-performance-review).
 license: MIT
 metadata:
   phase: build
   version: 1.0.0
-  inputs: [bug report, error message, failing test, logs]
-  outputs: [root cause note, regression test, fix]
-  next: [verify-code-review]
+  inputs: bug report, error message, failing test, logs
+  outputs: root cause note, regression test, fix
+  next: verify-code-review
 ---
 
 # Debugging

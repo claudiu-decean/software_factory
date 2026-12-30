@@ -1,0 +1,24 @@
+{
+  "skill": "stack-rust",
+  "should_trigger": [
+    "Add an axum route with tests to this Rust service.",
+    "Set up clippy, rustfmt and cargo-deny for this crate.",
+    "Write integration tests for our sqlx repository."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Add golangci-lint and govulncheck to our Go service.",
+      "expect": "stack-go"
+    },
+    {
+      "prompt": "Add a Django model.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "No `unwrap` in library code; typed errors with thiserror/anyhow context",
+    "Integration tests in `tests/` (oneshot, testcontainers, wiremock)",
+    "Cargo.lock committed; cargo-deny clean; `unsafe_code = \"forbid\"` or SAFETY notes",
+    "tracing spans and JSON logs for services"
+  ]
+}

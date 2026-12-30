@@ -9,21 +9,34 @@ mechanical rules.
 ## 1. Portability first
 - Use only the open-spec frontmatter fields: `name`, `description`,
   `license`, `metadata` (plus `compatibility` and `allowed-tools` if they are
-  ever needed). Put custom data under `metadata`. Quote any value that
-  contains `: `.
+  ever needed). Put custom data under `metadata`. Every `metadata` value is
+  a string: write lists as `a, b`, and quote dates, numbers, and booleans
+  (`verified: "2026-12-30"`), or YAML parsers read them as other types. Quote
+  any value that contains `: `.
 - Never put tool-specific syntax in canonical files. `scripts/sync.py`
   translates agents and commands.
 - Never hardcode stack commands. Refer to `AGENTS.md` or `make <target>`.
   The new-project templates guarantee that the uniform targets
   `setup lint format typecheck test build audit` exist.
-- Paths to bundled scripts and templates are relative to the skill folder.
+- Paths to bundled scripts and templates are relative to the skill folder
+  (`scripts/x.py`, `../other-skill/scripts/x.py`). Paths into the factory
+  checkout start with `<factory_root>/` or `<worktree>/`. The validator
+  checks that every script path resolves.
+- Every step must run unattended: no `$EDITOR`, pagers, or prompts. Have the
+  agent write files with its own tools.
 
 ## 2. Descriptions decide triggering
 The agent sees only `name` and `description` until it loads the skill.
-- Third person. Say *what* the skill does, then *when* to use it ("Use
-  when ..."), with concrete trigger words users actually type.
-- 1024 characters at most. Be specific: "Reviews diffs for correctness bugs
-  ..." beats "Helps with code".
+- Third person. Say *what* the skill does in one clause, then *when* to use
+  it ("Use when ..." or "Use for ..."), with concrete trigger words users
+  actually type. Leave content lists to the body.
+- Aim for about 200 characters; 500 at most, with no `<` or `>`. Every tool
+  lists all descriptions in every session, so together the names and
+  descriptions must stay within 8,000 characters (Claude Code drops
+  descriptions past its listing budget; Codex falls back to names only).
+- One owner per trigger. When two skills could claim a phrase, record it in
+  `evals/overlaps.json`; only the owner uses it, and the other description
+  ends with "Not for ... (use owner)". The validator enforces all of this.
 - If a skill does not trigger in evals, fix the description before anything
   else.
 
@@ -33,6 +46,11 @@ The agent sees only `name` and `description` until it loads the skill.
   sharp edges).
 - Put long checklists and reference material in `references/` and link them
   from the step that needs them. Links go only one level deep.
+- A procedure lives in one skill. Other skills point to it in one line
+  ("Open the PR with **factory-github-flow** (step 3)") rather than
+  restating it, so copies cannot drift.
+- Agent roles preload at most 2 core skills (`skills`). List the rest in
+  `skills_on_demand`, which the role prompt names but does not load.
 - Put output skeletons in `templates/`, and deterministic or fragile
   operations in `scripts/` (stdlib Python or POSIX shell, with clear errors
   and a `--dry-run` where they write).
@@ -78,6 +96,9 @@ The agent sees only `name` and `description` until it loads the skill.
   `skills/meta-stack-skill/templates/stack-skill.md`.
 
 ## 8. Evals
-Every skill has `evals/<name>.md`: three trigger prompts, one non-trigger
-prompt, and an expected-behavior checklist. Run them in at least two tools
-when you change a skill.
+Every skill has `evals/<name>.json` ([format](../evals/README.md)): at least
+three should-trigger prompts, should-not-trigger prompts that include a
+**near miss** (a prompt another skill owns, named in `expect`), and an
+expected-behavior checklist. When you change a skill, run
+`python3 scripts/trigger_evals.py --skills <name>` (Claude Code, ≥ 80% trigger
+rate) and check at least one other tool by hand.

@@ -1,20 +1,16 @@
 ---
 name: meta-skill-authoring
 description: >-
-  Creates or improves software factory skills, agents, and commands so they
-  work across Claude Code, Codex, Copilot, and Gemini: correct SKILL.md
-  frontmatter, trigger-rich descriptions, concise procedures, progressive
-  disclosure with references, deterministic scripts, evals, and passing the
-  validator. Use when adding a new skill to the factory, editing an existing
-  skill, or when the user says "new skill", "improve this skill", or "add an
-  agent or command".
+  Creates or improves factory skills, agents, and commands for every supported
+  tool. Use for "new skill" or "improve this skill". Not for a language or
+  framework skill (use meta-stack-skill).
 license: MIT
 metadata:
   phase: meta
   version: 1.0.0
-  inputs: [the workflow or expertise to capture]
-  outputs: [skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.md]
-  next: []
+  inputs: the workflow or expertise to capture
+  outputs: skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.json
+  next: ""
 ---
 
 # Skill authoring
@@ -25,9 +21,14 @@ metadata:
 2. **Name it** `<phase>-<topic>` (phases: factory, define, build, verify,
    ship, ops, meta): lowercase letters and hyphens, at most 64 characters,
    identical to the folder name.
-3. **Write the description** (at most 1024 characters, third person). It is
-   the only thing agents see before deciding to load the skill:
-   *what it does*, then "Use when ..." with concrete triggers and keywords.
+3. **Write the description** (third person, about 200 characters, at most
+   500, no `<` or `>`). It is the only thing agents see before deciding to
+   load the skill: *what it does* in one clause, then "Use when ..." or
+   "Use for ..." with the trigger words users type. Leave content lists
+   to the body. All descriptions share an 8,000-character listing budget.
+   If a trigger is also another skill's, record the pair in
+   `evals/overlaps.json` and end the other description with
+   "Not for ... (use <owner>)".
 4. **Write the body** from [templates/skill-template.md](templates/skill-template.md):
    - When to use / when not, then a numbered imperative procedure, then
      rules, then the definition of done (a checklist)
@@ -42,23 +43,26 @@ metadata:
    - Never hardcode stack commands. Refer to `AGENTS.md` or `make <target>`.
 5. **Frontmatter**: only `name`, `description`, `license`, `metadata`
    (`phase`, `version`, `inputs`, `outputs`, `next`). Tool-specific fields are
-   added by `scripts/sync.py`, never by hand.
-6. **Write the eval** `evals/<name>.md`: the trigger prompts, a non-trigger
-   prompt, and the expected-behavior checklist.
-7. **Validate and sync**: `python3 scripts/validate.py && python3 scripts/sync.py`.
-8. **Test it in at least two tools.** Start a fresh session, use a trigger
-   prompt, confirm the skill loads and the checklist passes. Iterate on the
-   description if it does not trigger.
+   added by `<factory_root>/scripts/sync.py`, never by hand.
+6. **Write the eval** `evals/<name>.json` (format in `<factory_root>/evals/README.md`):
+   3+ should-trigger prompts, a near-miss should-not-trigger prompt whose
+   `expect` names the skill that owns it, and the expected-behavior checklist.
+7. **Validate and sync** (`<factory_root>` is the factory repo checkout):
+   `python3 <factory_root>/scripts/validate.py && python3 <factory_root>/scripts/sync.py`.
+8. **Measure triggering:** `python3 <factory_root>/scripts/trigger_evals.py --skills <name>`
+   must reach an 80% trigger rate with no false triggers. Check one more
+   tool by hand. If it misses, fix the description first.
 
 ## Agents and commands
 - Agents: `agents/<name>.md` with frontmatter `name`, `description`,
-  `access` (`read-only` | `read-write`), and `skills` (list); the body is the
-  role prompt.
+  `access` (`read-only` | `read-write`), `skills` (at most 2 core skills,
+  preloaded on every spawn), and `skills_on_demand` (named in the prompt,
+  loaded only when needed); the body is the role prompt.
 - Commands: `commands/<name>.md` with frontmatter `description` and
   `argument-hint`, and a body that uses `$ARGUMENTS`. Keep commands thin:
   they invoke a skill.
 
 ## Definition of done
 - [ ] Validator passes; sync regenerated the adapters
-- [ ] Eval written; triggers verified in at least 2 tools
+- [ ] Eval JSON written with a near miss; `trigger_evals.py` ≥ 80% for the skill; one more tool checked by hand
 - [ ] README skill table updated

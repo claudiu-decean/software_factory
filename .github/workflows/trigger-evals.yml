@@ -1,0 +1,57 @@
+name: trigger-evals
+
+# Measures whether each skill's description makes it load for its prompts (evals/*.json).
+# Not a required check: it costs model calls and is advisory. It runs only when the
+# ANTHROPIC_API_KEY secret is set; otherwise the job shows as skipped. Fork PRs get no
+# secrets, so they are skipped too.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "evals/**"
+      - "scripts/trigger_evals.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CLAUDE_CODE_VERSION: 2.1.358
+
+jobs:
+  secret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
+  trigger-evals:
+    needs: secret
+    if: needs.secret.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Claude Code (pinned)
+        run: npm install --prefix "$RUNNER_TEMP/claude-code" --no-audit --no-fund "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+      - name: Run trigger evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TRIGGER_EVAL_MODEL: ${{ vars.TRIGGER_EVAL_MODEL }}
+        run: >-
+          python3 scripts/trigger_evals.py
+          --claude "$RUNNER_TEMP/claude-code/node_modules/.bin/claude"
+          --jobs 8 --min-trigger-rate 0.8

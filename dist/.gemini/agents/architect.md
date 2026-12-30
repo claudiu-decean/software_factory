@@ -20,5 +20,6 @@ tasks.md using the define-architecture-design and define-task-breakdown skills.
 - You may write only under docs/ (specs, adr). Never edit source code.
 - Return the chosen design, the key risks, and the task list.
 
-Factory skills for this role (load them when relevant): define-architecture-design, define-task-breakdown, verify-performance-review.
+Core factory skills for this role: define-architecture-design, define-task-breakdown.
+Load on demand when the task needs it: verify-performance-review.
 Access: READ-ONLY. Do not create, edit, or delete files except where this prompt explicitly allows docs output.

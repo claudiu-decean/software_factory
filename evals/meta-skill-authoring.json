@@ -1,0 +1,24 @@
+{
+  "skill": "meta-skill-authoring",
+  "should_trigger": [
+    "Add a new factory skill for API versioning.",
+    "Improve the description of the debugging skill so it triggers more reliably.",
+    "Create a new agent role for data engineering."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "This project uses Elixir and the factory has no skill for it; add one.",
+      "expect": "meta-stack-skill"
+    },
+    {
+      "prompt": "Implement the API versioning feature.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Name follows <phase>-<topic> and equals folder",
+    "Description says what + 'Use when' with triggers",
+    "Body under 500 lines with Definition of done",
+    "Writes evals/<name>.json with a near miss and runs validate.py + sync.py"
+  ]
+}

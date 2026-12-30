@@ -1,18 +1,16 @@
 ---
 name: define-requirements-spec
 description: >-
-  Turns an idea, issue, or vague request into a written, testable feature
-  specification: problem, users, user stories, acceptance criteria in
-  Given/When/Then form, non-goals, constraints, and open questions. Use before
-  building any new feature, when requirements are unclear, or when the user
-  says "spec", "requirements", "PRD", "user story", or "what should we build".
+  Turns an idea or issue into a testable spec: user stories, Given/When/Then
+  criteria, non-goals. Use when starting a feature or requirements are
+  unclear, or for "spec", "PRD", or "user story".
 license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [request text, issue, stakeholder notes]
-  outputs: [docs/specs/<id>-<slug>/spec.md]
-  next: [factory-github-flow, define-test-plan, define-architecture-design]
+  inputs: request text, issue, stakeholder notes
+  outputs: docs/specs/<id>-<slug>/spec.md
+  next: factory-github-flow, define-test-plan, define-architecture-design
 ---
 
 # Requirements spec

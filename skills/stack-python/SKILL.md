@@ -1,20 +1,17 @@
 ---
 name: stack-python
 description: >-
-  Python engineering practices for this factory: uv toolchain, src layout,
-  ruff, strict mypy, pytest unit and integration tests (testcontainers,
-  httpx), security pitfalls, dependency locking, packaging, Docker, CI, and
-  OpenTelemetry. Use when writing, testing, reviewing, or setting up Python
-  code, or when a project picks the python stack. For deep learning also load
-  stack-python-pytorch.
+  Python practices: uv, src layout, ruff, strict mypy, pytest, testcontainers,
+  packaging. Use when writing, testing, reviewing, or setting up Python code.
+  For PyTorch also load stack-python-pytorch.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: python
-  sources: [https://docs.python.org/3/whatsnew/3.15.html, https://devguide.python.org/versions/, https://docs.astral.sh/uv/, https://docs.astral.sh/ruff/rules/, https://mypy.readthedocs.io/en/stable/, https://docs.pytest.org/en/stable/, https://testcontainers-python.readthedocs.io/, https://packaging.python.org/en/latest/specifications/dependency-groups/, https://opentelemetry.io/docs/languages/python/]
-  verified: 2026-12-30
-  next: [build-implement-tdd, stack-python-pytorch]
+  sources: https://docs.python.org/3/whatsnew/3.15.html, https://devguide.python.org/versions/, https://docs.astral.sh/uv/, https://docs.astral.sh/ruff/rules/, https://mypy.readthedocs.io/en/stable/, https://docs.pytest.org/en/stable/, https://testcontainers-python.readthedocs.io/, https://packaging.python.org/en/latest/specifications/dependency-groups/, https://opentelemetry.io/docs/languages/python/
+  verified: "2026-12-30"
+  next: build-implement-tdd, stack-python-pytorch
 ---
 
 # Python stack

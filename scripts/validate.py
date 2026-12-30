@@ -5,17 +5,18 @@ Exit code 0 when everything passes, 1 otherwise. Stdlib only.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factory_lib import (  # noqa: E402
-    AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILL_FIELDS, FrontmatterError,
-    md_files, read_md, skill_dirs,
+    AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILLS, SKILL_FIELDS, FrontmatterError,
+    md_files, meta_list, read_md, skill_dirs,
 )
 
-TRIGGER_RE = re.compile(r"\buse (when|for|before|after|during)\b", re.I)
+TRIGGER_RE = re.compile(r"\bUse (when|for)\b")
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 SCAFFOLD_VARS = {
@@ -33,7 +34,17 @@ STACK_SECTIONS = (
 )
 FRAMEWORK_SECTIONS = ("When to use / when not", "Testing", "Security", "Common mistakes", "Definition of done")
 MAX_LINES = 500
-MAX_DESC = 1024
+# Every tool lists all skill names and descriptions in each session, so the listing
+# has a budget: Claude Code truncates past its listing budget, and Codex falls back
+# to names only past about 8,000 characters.
+MAX_DESC = 500
+MAX_LISTING = 8000
+OVERLAPS = EVALS / "overlaps.json"
+# A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
+# or rooted at a placeholder for the factory checkout (<factory_root>/..., <worktree>/..., <skills-dir>/...).
+SCRIPT_PATH_RE = re.compile(r"(?<![\w:/.<>-])((?:<[a-z_-]+>/)?(?:[\w.-]+/)*scripts/[\w-]+\.(?:py|sh))\b")
+PLACEHOLDER_ROOTS = {"<factory_root>": ROOT, "<worktree>": ROOT, "<skills-dir>": ROOT / "skills"}
+MAX_PRELOAD = 2  # skill bodies an agent role loads on every spawn
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -59,6 +70,130 @@ def check_links(md: Path) -> None:
             err(md, f"broken relative link: {target}")
 
 
+def script_path_errors(skill_dir: Path, text: str) -> list[str]:
+    out: list[str] = []
+    for path in sorted(set(SCRIPT_PATH_RE.findall(text))):
+        if path.startswith("<"):
+            root_ph, rest = path.split("/", 1)
+            base = PLACEHOLDER_ROOTS.get(root_ph)
+            if base is None:
+                out.append(f"script path {path!r}: unknown root {root_ph} "
+                           f"(use {', '.join(sorted(PLACEHOLDER_ROOTS))})")
+            elif not (base / rest).is_file():
+                out.append(f"script path {path!r} does not exist in the factory")
+        elif not (skill_dir / path).is_file():
+            out.append(f"script path {path!r} does not resolve from the skill folder "
+                       "(use scripts/..., ../<skill>/scripts/..., or <factory_root>/...)")
+    return out
+
+
+def metadata_errors(meta: dict) -> list[str]:
+    """The Agent Skills spec makes every metadata value a string; write lists as 'a, b'."""
+    return [f"metadata.{k} must be a string (write lists as 'a, b')"
+            for k, v in meta.items() if not isinstance(v, str)]
+
+
+# Plain YAML scalars that a real parser reads as a date, number, boolean, or null, not a string.
+NON_STRING_RE = re.compile(r"^  ([\w-]+): (\d{4}-\d{2}-\d{2}|[-+]?\d+(\.\d+)?|true|false|yes|no|null|~)\s*$",
+                           re.I | re.M)
+
+
+def yaml_type_errors(text: str) -> list[str]:
+    """Our subset parser reads every scalar as a string; real YAML parsers do not."""
+    end = text.find("\n---\n", 4)
+    return [f"metadata.{m.group(1)} is not a string in YAML; quote it: \"{m.group(2)}\""
+            for m in NON_STRING_RE.finditer(text[:end if end != -1 else len(text)])]
+
+
+def description_errors(desc: str) -> list[str]:
+    out: list[str] = []
+    if len(desc) > MAX_DESC:
+        out.append(f"description is {len(desc)} chars (max {MAX_DESC})")
+    if not TRIGGER_RE.search(desc):
+        out.append("description must say when to use it ('Use when ...' or 'Use for ...')")
+    if "<" in desc or ">" in desc:
+        out.append("description must not contain '<' or '>'")
+    return out
+
+
+def listing_errors(descs: dict[str, str]) -> list[str]:
+    total = sum(len(name) + len(desc) for name, desc in descs.items())
+    if total > MAX_LISTING:
+        return [f"skill listing is {total} chars of names plus descriptions (max {MAX_LISTING})"]
+    return []
+
+
+def load_overlaps() -> list[dict]:
+    return json.loads(OVERLAPS.read_text(encoding="utf-8"))["overlaps"]
+
+
+def _claims(desc: str, phrase: str) -> bool:
+    """True if desc uses phrase outside its closing 'Not for ...' clause.
+
+    Hyphens count as word characters, so 'spec' does not match 'requirements-spec'.
+    """
+    claim = desc.split("Not for", 1)[0]
+    return re.search(rf"(?<![\w-]){re.escape(phrase)}(?![\w-])", claim, flags=re.I) is not None
+
+
+def overlap_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
+    """Each overlapping trigger phrase is claimed by exactly one skill."""
+    out: list[str] = []
+    for o in overlaps:
+        phrase, owner, other = o["phrase"], o["owner"], o["other"]
+        for name in (owner, other):
+            if name not in descs:
+                out.append(f"overlap {phrase!r} names unknown skill {name!r}")
+        if owner in descs and not _claims(descs[owner], phrase):
+            out.append(f"{owner}: must claim overlapping trigger {phrase!r}")
+        for name, desc in descs.items():
+            if name != owner and _claims(desc, phrase):
+                out.append(f"{name}: trigger {phrase!r} belongs to {owner}; drop it or move it into 'Not for'")
+        other_desc = descs.get(other, "")
+        if other in descs and not ("Not for" in other_desc and f"(use {owner}" in other_desc.split("Not for", 1)[1]):
+            out.append(f"{other}: must say 'Not for ... (use {owner})' for {phrase!r}")
+    return out
+
+
+def eval_errors(name: str, data: dict, skills: set[str]) -> list[str]:
+    """Shape of evals/<skill>.json, which scripts/trigger_evals.py runs."""
+    out: list[str] = []
+    if data.get("skill") != name:
+        out.append(f"'skill' must name {name!r}")
+    should = data.get("should_trigger") or []
+    if len(should) < 3 or not all(isinstance(p, str) and p.strip() for p in should):
+        out.append("should_trigger needs at least 3 prompts")
+    negatives = data.get("should_not_trigger") or []
+    near = 0
+    for item in negatives:
+        if not isinstance(item, dict) or not str(item.get("prompt", "")).strip():
+            out.append("each should_not_trigger item needs a 'prompt'")
+            continue
+        expect = item.get("expect")
+        if expect is not None and (expect not in skills or expect == name):
+            out.append(f"should_not_trigger expects unknown skill {expect!r}")
+        elif expect:
+            near += 1
+    if not near:
+        out.append("should_not_trigger needs a near-miss: a prompt whose 'expect' names the skill that "
+                   "should load instead")
+    if not data.get("expected_behavior"):
+        out.append("expected_behavior needs at least one check")
+    return out
+
+
+def overlap_eval_errors(evals: dict[str, dict], overlaps: list[dict]) -> list[str]:
+    """Each overlap pair is tested from both sides as a near-miss."""
+    out: list[str] = []
+    for o in overlaps:
+        for skill, other in ((o["owner"], o["other"]), (o["other"], o["owner"])):
+            expects = {i.get("expect") for i in evals.get(skill, {}).get("should_not_trigger", [])
+                       if isinstance(i, dict)}
+            if other not in expects:
+                out.append(f"evals/{skill}.json: add a near-miss for {o['phrase']!r} that expects {other}")
+    return out
+
+
 def stack_meta_errors(name: str, meta: dict) -> list[str]:
     """Rules for stack-<lang> and stack-<lang>-<framework> skills."""
     out: list[str] = []
@@ -73,9 +208,9 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
                 out.append(f"framework skill {name!r} needs metadata.framework")
             else:
                 out.append(f"name must be {want!r} for stack={stack!r} framework={framework!r}")
-    sources = meta.get("sources")
-    if not isinstance(sources, list) or not sources:
-        out.append("metadata.sources must be a non-empty list of official doc URLs")
+    sources = meta_list(meta.get("sources"))
+    if not sources:
+        out.append("metadata.sources must list official doc URLs ('https://a, https://b')")
     else:
         bad = [s for s in sources if not str(s).startswith("https://")]
         if bad:
@@ -87,6 +222,8 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
 
 def validate_skills() -> set[str]:
     names = {d.name for d in skill_dirs()}
+    descs: dict[str, str] = {}
+    evals: dict[str, dict] = {}
     for d in skill_dirs():
         skill_md = d / "SKILL.md"
         if not skill_md.exists():
@@ -108,10 +245,9 @@ def validate_skills() -> set[str]:
         desc = fm.get("description", "")
         if not desc:
             err(skill_md, "description is required")
-        elif len(desc) > MAX_DESC:
-            err(skill_md, f"description is {len(desc)} chars (max {MAX_DESC})")
-        elif not TRIGGER_RE.search(desc):
-            err(skill_md, "description must say when to use it ('Use when/for/before/after/during ...')")
+        for e in description_errors(desc) if desc else []:
+            err(skill_md, e)
+        descs[d.name] = desc
         meta = fm.get("metadata", {})
         if not isinstance(meta, dict):
             err(skill_md, "metadata must be a mapping")
@@ -131,7 +267,9 @@ def validate_skills() -> set[str]:
             for s in sections:
                 if s not in heads:
                     err(skill_md, f"stack skill missing section '## {s}'")
-        for nxt in meta.get("next", []) or []:
+        for e in metadata_errors(meta) + yaml_type_errors(skill_md.read_text(encoding="utf-8")):
+            err(skill_md, e)
+        for nxt in meta_list(meta.get("next")):
             if nxt not in names:
                 err(skill_md, f"metadata.next references unknown skill {nxt!r}")
         lines = skill_md.read_text(encoding="utf-8").count("\n") + 1
@@ -143,11 +281,52 @@ def validate_skills() -> set[str]:
             if md != skill_md and md.name == "SKILL.md":
                 err(md, "nested SKILL.md would be discovered as a separate skill; rename it")
         check_links(skill_md)
+        for e in script_path_errors(d, skill_md.read_text(encoding="utf-8")):
+            err(skill_md, e)
         for ref in (d / "references").rglob("*.md") if (d / "references").exists() else []:
             check_links(ref)
-        if not (EVALS / f"{d.name}.md").exists():
-            err(skill_md, f"missing eval evals/{d.name}.md")
+        eval_json = EVALS / f"{d.name}.json"
+        if not eval_json.exists():
+            err(skill_md, f"missing eval evals/{d.name}.json")
+        else:
+            try:
+                evals[d.name] = json.loads(eval_json.read_text(encoding="utf-8"))
+            except ValueError as e:
+                err(eval_json, f"invalid JSON: {e}")
+            else:
+                for e in eval_errors(d.name, evals[d.name], names):
+                    err(eval_json, e)
+    for e in listing_errors(descs):
+        err(SKILLS, e)
+    for e in overlap_errors(descs, load_overlaps()):
+        err(OVERLAPS, e)
+    for e in overlap_eval_errors(evals, load_overlaps()):
+        err(EVALS, e)
+    for stray in sorted(EVALS.glob("*.json")):
+        if stray != OVERLAPS and stray.stem not in names:
+            err(stray, "eval for an unknown skill")
     return names
+
+
+def agent_errors(fm: dict, skills: set[str]) -> list[str]:
+    """Frontmatter rules for agents/*.md. `skills` are preloaded on every spawn, so keep them few."""
+    out: list[str] = []
+    if not fm.get("description"):
+        out.append("description is required")
+    if fm.get("access") not in ("read-only", "read-write"):
+        out.append("access must be read-only or read-write")
+    preload = fm.get("skills", []) or []
+    on_demand = fm.get("skills_on_demand", []) or []
+    if len(preload) > MAX_PRELOAD:
+        out.append(f"preloads {len(preload)} skills (at most {MAX_PRELOAD}); "
+                   "move the rest to skills_on_demand")
+    for s in list(preload) + list(on_demand):
+        if s not in skills:
+            out.append(f"unknown skill {s!r}")
+    both = sorted(set(preload) & set(on_demand))
+    if both:
+        out.append(f"skills listed in both skills and skills_on_demand: {both}")
+    return out
 
 
 def validate_agents(skills: set[str]) -> None:
@@ -159,13 +338,8 @@ def validate_agents(skills: set[str]) -> None:
             continue
         if fm.get("name") != md.stem:
             err(md, "name must equal file name")
-        if not fm.get("description"):
-            err(md, "description is required")
-        if fm.get("access") not in ("read-only", "read-write"):
-            err(md, "access must be read-only or read-write")
-        for s in fm.get("skills", []) or []:
-            if s not in skills:
-                err(md, f"unknown skill {s!r}")
+        for e in agent_errors(fm, skills):
+            err(md, e)
         if not body.strip():
             err(md, "empty role prompt")
 

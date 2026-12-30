@@ -1,20 +1,16 @@
 ---
 name: define-test-plan
 description: >-
-  Turns a spec's acceptance criteria into an explicit test plan
-  (test-plan.md): concrete test cases per criterion with ID, level (unit,
-  integration, e2e), name, file, and status. Every criterion that crosses a
-  boundary (database, HTTP, queue, filesystem, external API) gets at least
-  one integration test. Use after a spec is approved and before task
-  breakdown or coding, when asked for test cases, or when the user says "test
-  plan", "test cases", "what should we test", or "integration tests".
+  Maps a spec's acceptance criteria to test cases in test-plan.md, with an
+  integration test per boundary. Use when a spec is approved, or for "test
+  plan" or "test cases".
 license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [docs/specs/<id>/spec.md, design.md (optional)]
-  outputs: [docs/specs/<id>/test-plan.md]
-  next: [define-task-breakdown]
+  inputs: docs/specs/<id>/spec.md, design.md (optional)
+  outputs: docs/specs/<id>/test-plan.md
+  next: define-task-breakdown
 ---
 
 # Test plan

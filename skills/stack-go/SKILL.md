@@ -1,21 +1,17 @@
 ---
 name: stack-go
 description: >-
-  Go practices for this factory: Go modules and toolchain pinning,
-  cmd/internal layout, gofmt, go vet, golangci-lint v2 with gosec,
-  table-driven and race-enabled tests, integration tests (build tags,
-  httptest, testcontainers-go), security pitfalls, govulncheck, static
-  binaries, distroless Docker, CI, slog, and OpenTelemetry. Use when writing,
-  testing, reviewing, or setting up Go code, or when a project picks the go
-  stack.
+  Go practices: toolchain pinning, layout, golangci-lint, race tests,
+  testcontainers-go, govulncheck, slog. Use when writing, testing, reviewing,
+  or setting up Go code.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: go
-  sources: [https://go.dev/doc/devel/release, https://go.dev/doc/go1.27, https://go.dev/doc/modules/managing-dependencies, https://golangci-lint.run/docs/, https://go.dev/doc/security/vuln/, https://pkg.go.dev/testing, https://golang.testcontainers.org/, https://pkg.go.dev/log/slog, https://opentelemetry.io/docs/languages/go/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://go.dev/doc/devel/release, https://go.dev/doc/go1.27, https://go.dev/doc/modules/managing-dependencies, https://golangci-lint.run/docs/, https://go.dev/doc/security/vuln/, https://pkg.go.dev/testing, https://golang.testcontainers.org/, https://pkg.go.dev/log/slog, https://opentelemetry.io/docs/languages/go/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Go stack

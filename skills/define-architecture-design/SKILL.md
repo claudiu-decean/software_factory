@@ -1,19 +1,16 @@
 ---
 name: define-architecture-design
 description: >-
-  Produces a technical design for an approved spec: context, options with
-  trade-offs, the chosen approach, interfaces and data model, risks, and a
-  rollout plan. Records significant decisions as ADRs. Use after a spec is
-  approved, when choosing between technical approaches, introducing a new
-  component or dependency, or when the user says "design", "architecture",
-  "RFC", "ADR", or "how should we build this".
+  Designs a solution for an approved spec: options, trade-offs, interfaces,
+  data model, risks, ADRs. Use when choosing an approach or adding a
+  component, or for "design", "architecture", or "RFC".
 license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [docs/specs/<id>/spec.md]
-  outputs: [docs/specs/<id>/design.md, docs/adr/NNNN-<slug>.md]
-  next: [define-task-breakdown]
+  inputs: docs/specs/<id>/spec.md
+  outputs: docs/specs/<id>/design.md, docs/adr/NNNN-<slug>.md
+  next: define-task-breakdown
 ---
 
 # Architecture and design

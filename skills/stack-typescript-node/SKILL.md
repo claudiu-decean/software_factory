@@ -1,21 +1,17 @@
 ---
 name: stack-typescript-node
 description: >-
-  TypeScript on Node.js practices for this factory: Node LTS and pnpm,
-  strict tsc, ESLint flat config with typescript-eslint, Prettier, Vitest
-  unit and integration tests (testcontainers, inject or supertest, msw),
-  security pitfalls, lockfiles and install scripts, ESM packaging, Docker,
-  CI, and OpenTelemetry. Use when writing, testing, reviewing, or setting up
-  TypeScript or JavaScript on Node, or when a project picks the
-  typescript-node stack.
+  TypeScript on Node: pnpm, strict tsc, typescript-eslint, Vitest,
+  testcontainers, msw, ESM. Use when writing, testing, reviewing, or setting
+  up TypeScript or JavaScript on Node.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: typescript-node
-  sources: [https://nodejs.org/en/about/previous-releases, https://www.typescriptlang.org/tsconfig/, https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/, https://typescript-eslint.io/getting-started/, https://eslint.org/blog/2026/02/eslint-v10.0.0-released/, https://vitest.dev/guide/, https://pnpm.io/settings, https://node.testcontainers.org/, https://mswjs.io/docs/, https://opentelemetry.io/docs/languages/js/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://nodejs.org/en/about/previous-releases, https://www.typescriptlang.org/tsconfig/, https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/, https://typescript-eslint.io/getting-started/, https://eslint.org/blog/2026/02/eslint-v10.0.0-released/, https://vitest.dev/guide/, https://pnpm.io/settings, https://node.testcontainers.org/, https://mswjs.io/docs/, https://opentelemetry.io/docs/languages/js/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # TypeScript / Node stack

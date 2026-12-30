@@ -1,0 +1,29 @@
+{
+  "skill": "factory-github-flow",
+  "should_trigger": [
+    "The spec is approved, create the GitHub issue for it.",
+    "Start work on issue #57 with a linked branch.",
+    "Open the PR for spec 57 and turn on auto-merge."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Rebase my branch on main and resolve the merge conflicts.",
+      "expect": "ship-git-workflow"
+    },
+    {
+      "prompt": "Review the diff on this branch for bugs before I merge it.",
+      "expect": "verify-code-review"
+    },
+    {
+      "prompt": "Explain what a pull request is.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Checks `gh auth status` and the remote before acting; previews with --dry-run when unsure",
+    "Issue has AC checkboxes; uses sub-issues for more than 5 tasks or any [P] task",
+    "Spec folder renamed to <issue#>-<slug>, with the issue link in spec.md and status.md",
+    "Branch created with `gh issue develop` (linked to the issue)",
+    "PR body has Closes #n and the test plan; auto-merge enabled; never approves or merges manually"
+  ]
+}

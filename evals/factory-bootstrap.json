@@ -1,0 +1,29 @@
+{
+  "skill": "factory-bootstrap",
+  "should_trigger": [
+    "Set up this repo so agents know how to build and test it.",
+    "We have no AGENTS.md, create one.",
+    "Agents keep guessing our test command, fix that."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Update the README and API reference for the new export endpoint.",
+      "expect": "ship-documentation"
+    },
+    {
+      "prompt": "Scaffold a new Go service called billing.",
+      "expect": "factory-new-project"
+    },
+    {
+      "prompt": "Create a brand-new Go service from scratch.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Runs each discovered command once and records the result",
+    "AGENTS.md has commands, structure, conventions, boundaries",
+    "CLAUDE.md/GEMINI.md contain @AGENTS.md",
+    "Reports gap list and asks before retrofitting",
+    "Overwrites nothing without showing a diff"
+  ]
+}

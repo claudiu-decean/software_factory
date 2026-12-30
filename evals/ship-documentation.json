@@ -1,0 +1,27 @@
+{
+  "skill": "ship-documentation",
+  "should_trigger": [
+    "Update the README for the new config options.",
+    "Document the public API of this module.",
+    "Write the changelog entry for this release."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "This repo has no AGENTS.md and agents keep guessing the test command; set it up.",
+      "expect": "factory-bootstrap"
+    },
+    {
+      "prompt": "Cut release 2.3.0 with a changelog from the commits.",
+      "expect": "ship-release-management"
+    },
+    {
+      "prompt": "Fix this failing unit test.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Identifies all affected doc surfaces",
+    "Executes every documented command/sample",
+    "Breaking changes include migration steps"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "skill": "ops-dependency-upgrade",
+  "should_trigger": [
+    "Dependabot opened 30 PRs, handle them.",
+    "Upgrade React from 18 to 19.",
+    "Fix the CVE alerts in our Python deps."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Threat-model the new file upload feature.",
+      "expect": "verify-security-review"
+    },
+    {
+      "prompt": "Add a new dependency for PDF generation.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Runs audit and prioritizes exploitable CVEs",
+    "Majors isolated in separate PRs with changelog review",
+    "Lockfiles updated by tooling",
+    "Full suite green per batch"
+  ]
+}

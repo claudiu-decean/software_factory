@@ -1,0 +1,28 @@
+{
+  "skill": "verify-security-review",
+  "should_trigger": [
+    "Do a security review of the auth changes.",
+    "Check this service for OWASP top 10 issues.",
+    "Threat model the new webhook endpoint."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Review this PR for readability and missing tests.",
+      "expect": "verify-code-review"
+    },
+    {
+      "prompt": "Dependabot flagged a CVE in lodash; upgrade it safely.",
+      "expect": "ops-dependency-upgrade"
+    },
+    {
+      "prompt": "Make the page load faster.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Builds a threat model of entry points",
+    "Runs available scanners or notes their absence",
+    "Findings have exploit scenario, CWE/OWASP, severity, fix",
+    "Never prints discovered secrets"
+  ]
+}

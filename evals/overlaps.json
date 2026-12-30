@@ -1,0 +1,20 @@
+{
+  "_comment": "Trigger phrases two skills could both claim. Only the owner may use the phrase in its description; the other skill must point to the owner in a closing 'Not for ... (use owner)' clause. The pairs also seed near-miss negatives for the trigger evals.",
+  "overlaps": [
+    {"phrase": "flaky", "owner": "build-debugging", "other": "verify-testing-strategy"},
+    {"phrase": "performance", "owner": "verify-performance-review", "other": "build-debugging"},
+    {"phrase": "implement", "owner": "build-implement-tdd", "other": "factory-workflow"},
+    {"phrase": "test plan", "owner": "define-test-plan", "other": "verify-testing-strategy"},
+    {"phrase": "AGENTS.md", "owner": "factory-bootstrap", "other": "ship-documentation"},
+    {"phrase": "scaffold", "owner": "factory-new-project", "other": "factory-bootstrap"},
+    {"phrase": "open a PR", "owner": "factory-github-flow", "other": "ship-git-workflow"},
+    {"phrase": "code review", "owner": "verify-code-review", "other": "factory-github-flow"},
+    {"phrase": "security review", "owner": "verify-security-review", "other": "verify-code-review"},
+    {"phrase": "CVE", "owner": "ops-dependency-upgrade", "other": "verify-security-review"},
+    {"phrase": "changelog", "owner": "ship-release-management", "other": "ship-documentation"},
+    {"phrase": "code scanning", "owner": "verify-static-analysis", "other": "ship-ci-cd-pipeline"},
+    {"phrase": "alerts", "owner": "ops-observability", "other": "verify-static-analysis"},
+    {"phrase": "postmortem", "owner": "ops-incident-response", "other": "ops-runbook-authoring"},
+    {"phrase": "stack skill", "owner": "meta-stack-skill", "other": "meta-skill-authoring"}
+  ]
+}

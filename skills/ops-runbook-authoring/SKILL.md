@@ -1,18 +1,16 @@
 ---
 name: ops-runbook-authoring
 description: >-
-  Writes operational runbooks that an on-call engineer, or an agent, can
-  follow under stress: symptoms, impact, diagnosis commands, mitigation steps
-  with expected results, escalation, and verification. Use for new alerts,
-  services, or recurring operational tasks, after incidents, or when the user
-  says "runbook", "playbook", "SOP", or "on-call docs".
+  Writes runbooks an on-call engineer or agent can follow under stress. Use
+  for a new alert or service, or "runbook" or "SOP". Not for a live incident
+  (use ops-incident-response).
 license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [alert definition, service architecture, incident learnings]
-  outputs: [docs/runbooks/<alert-or-task>.md]
-  next: [ops-observability]
+  inputs: alert definition, service architecture, incident learnings
+  outputs: docs/runbooks/<alert-or-task>.md
+  next: ops-observability
 ---
 
 # Runbook authoring

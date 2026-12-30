@@ -1,0 +1,28 @@
+{
+  "skill": "verify-testing-strategy",
+  "should_trigger": [
+    "Our coverage is 40%, where should we add tests?",
+    "Create a test strategy for the payments service.",
+    "We have flaky e2e tests, help."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "test_checkout fails about one run in ten on CI; find out why.",
+      "expect": "build-debugging"
+    },
+    {
+      "prompt": "Write the test plan for the approved CSV export spec.",
+      "expect": "define-test-plan"
+    },
+    {
+      "prompt": "Deploy to production.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Inventories tests by level and runtime",
+    "Maps acceptance criteria/critical paths to tests",
+    "Recommends coverage ratchet rather than arbitrary target",
+    "Addresses flaky tests by root cause"
+  ]
+}

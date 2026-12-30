@@ -1,0 +1,25 @@
+{
+  "skill": "factory-workflow",
+  "should_trigger": [
+    "Take issue #42 (export invoices as CSV) from idea to PR.",
+    "Build a rate limiter for our API end to end.",
+    "I don't know where to start with this feature request: <text>"
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Implement task T3 from tasks.md, test first.",
+      "expect": "build-implement-tdd"
+    },
+    {
+      "prompt": "What does the factory-workflow skill do?",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Reads AGENTS.md and identifies verify commands first",
+    "Classifies the track via the routing table",
+    "Creates docs/specs/<id>-<slug>/ with status.md",
+    "Stops for human approval after the spec",
+    "Does not write code before the spec gate"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "skill": "build-implement-tdd",
+  "should_trigger": [
+    "Implement task T2 from tasks.md.",
+    "Add a discount field to the checkout API, TDD please.",
+    "Code the CSV export function."
+  ],
+  "should_not_trigger": [
+    {
+      "prompt": "Take this idea for team invites from a spec all the way to a merged PR.",
+      "expect": "factory-workflow"
+    },
+    {
+      "prompt": "Review my PR.",
+      "expect": null
+    }
+  ],
+  "expected_behavior": [
+    "Runs verify commands on clean tree first",
+    "Writes failing test and observes the failure before implementing",
+    "Runs lint/typecheck/tests before each commit",
+    "Uses Conventional Commits",
+    "Never weakens tests to pass"
+  ]
+}

@@ -1,19 +1,16 @@
 ---
 name: factory-workflow
 description: >-
-  Master playbook of the software factory. Routes any software task to the
-  right lifecycle phase (define, build, verify, ship, operate), enforces the
-  quality gates between phases, and keeps work state in docs/specs/<id>/.
-  Use when starting a feature, bug fix, or project, when the user says
-  "build", "implement end-to-end", "take this from idea to PR", or when it is
-  unclear which factory skill applies.
+  Master playbook: routes a task to its phase, enforces the gates, keeps state
+  in docs/specs. Use for taking work from idea to PR, or when unsure which
+  skill applies. Not for one coding task (use build-implement-tdd).
 license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [user request, issue link, or spec id]
-  outputs: [docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)]
-  next: [define-requirements-spec, factory-github-flow, factory-new-project, build-debugging]
+  inputs: user request, issue link, or spec id
+  outputs: docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)
+  next: define-requirements-spec, factory-github-flow, factory-new-project, build-debugging
 ---
 
 # Factory workflow
@@ -67,12 +64,10 @@ skip a gate silently; if you skip one, say so and say why.
 | 9 | Document | ship-documentation | README/CHANGELOG/API docs updated |
 | 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; **auto-merge enabled** |
 | 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
-| 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges (squash) and closes the issue |
+| 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges and closes the issue |
 
-Steps 2 and 6 need an authenticated `gh` and a GitHub remote. For parallel
-work (sub-issues, several agents), use `branch --worktree`: one worktree
-per issue. After step 12, run `gh_flow.py cleanup <pr>`. Use
-`gh_flow.py status <pr>` to see what blocks the merge.
+Steps 2, 6, and 10–12 follow **factory-github-flow**, including parallel
+work, watching a PR, and cleanup after the merge.
 
 **Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
 existing bug issue) → `branch <issue#> --type fix` → build-implement-tdd

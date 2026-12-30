@@ -1,19 +1,16 @@
 ---
 name: verify-performance-review
 description: >-
-  Finds and fixes performance problems using measurements: profiling,
-  benchmarks, query analysis (N+1, missing indexes), algorithmic complexity,
-  memory and allocation, caching, and frontend Web Vitals. Use when something
-  is slow, before launching a high-traffic feature, when latency SLOs are at
-  risk, or when the user says "performance", "slow", "optimize", "latency",
-  "memory", or "benchmark".
+  Finds and fixes performance problems by measuring: profiling, benchmarks,
+  N+1 queries, memory, caching. Use when something is slow, or for
+  "performance", "optimize", or "latency".
 license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [slow path, SLO/budget, profiles or metrics]
-  outputs: [measured before/after, fixes, benchmark tests]
-  next: [verify-code-review]
+  inputs: slow path, SLO/budget, profiles or metrics
+  outputs: measured before/after, fixes, benchmark tests
+  next: verify-code-review
 ---
 
 # Performance review

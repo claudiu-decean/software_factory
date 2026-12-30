@@ -10,7 +10,8 @@ here are Markdown plus a few stdlib-only Python and Bash scripts.
 | Validate everything | `python3 scripts/validate.py` |
 | Regenerate tool adapters (dist/) | `python3 scripts/sync.py` |
 | Check adapters are fresh (CI) | `python3 scripts/sync.py --check` |
-| Unit tests for scripts (fake `gh`) | `python3 -m unittest discover -s tests` |
+| Unit tests for scripts (fake `gh`, fake `claude`) | `python3 -m unittest discover -s tests` |
+| Measure skill triggering (model calls; Claude Code) | `python3 scripts/trigger_evals.py [--skills a,b]` |
 | Check workflow templates are SHA-pinned | `python3 skills/ship-ci-cd-pipeline/scripts/pin_actions.py --check skills/factory-new-project/templates` |
 | Preview an install | `scripts/install.sh --project /tmp/x --dry-run` |
 | Try the scaffolder | `python3 skills/factory-new-project/scripts/scaffold.py --dest /tmp/demo --stack python --dry-run` |
@@ -25,8 +26,9 @@ then commit `dist/` together with the sources.
   `dist/` by hand
 - `skills/factory-new-project/templates/`: greenfield scaffold (common layer,
   stacks, add-ons)
-- `evals/`: one eval per skill · `docs/`: compatibility, workflow, authoring
-  guide
+- `evals/<skill>.json`: trigger prompts and near misses per skill;
+  `evals/overlaps.json`: triggers two skills could claim · `docs/`:
+  compatibility, workflow, authoring guide
 
 ## Rules
 - Follow `docs/authoring-guide.md`. Use the `meta-skill-authoring` skill to

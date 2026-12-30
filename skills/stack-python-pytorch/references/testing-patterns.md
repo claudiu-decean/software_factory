@@ -1,5 +1,36 @@
 # PyTorch testing patterns (copy-ready)
 
+## What to test, and why
+CPU-only CI must run the suite. Mark GPU tests and skip them without a GPU:
+`@pytest.mark.gpu` plus `pytest.mark.skipif(not torch.cuda.is_available(), ...)`.
+- **Shape and dtype contracts:** run a tiny batch through `forward` and
+  assert the output shape and dtype, and that it is finite
+  (`torch.isfinite(out).all()`).
+- **Overfit one batch:** with a tiny model and 1–8 samples, 50–200 steps
+  must drive the loss near zero. This catches broken losses, labels, or
+  detached graphs fast, and it is the single most valuable model test.
+- **Gradients flow:** after `backward()`, every trainable parameter has a
+  non-None, non-zero `grad`. Use `torch.autograd.gradcheck` (float64) for
+  custom autograd functions.
+- **Determinism:** with the seed and deterministic flags set, two runs of
+  N steps give identical losses (`torch.testing.assert_close`).
+- **Numerics:** compare against reference values with
+  `torch.testing.assert_close(actual, expected, rtol=..., atol=...)`, not
+  `==`.
+- **Checkpoint round-trip:** save, load into a fresh model, and get
+  identical outputs. Resuming mid-run continues the loss curve.
+- **Export round-trip:** the exported program or ONNX output matches eager
+  output within tolerance.
+- **Data pipeline:** the Dataset returns the expected keys, shapes, and
+  ranges, and the collate function handles ragged inputs.
+- Integration (boundary ACs): an end-to-end tiny training run on a fixture
+  dataset that writes a checkpoint and a metrics file, and an inference API
+  test (see stack-python) on that checkpoint.
+- Keep tests fast: tiny models (a handful of parameters), 2–8 samples,
+  `torch.set_num_threads(1)` for stable CPU timing.
+
+## Fixtures
+
 ```python
 # tests/conftest.py
 import random
