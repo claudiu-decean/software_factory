@@ -98,13 +98,16 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
    python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-changes --commit <sha>
    ```
    Use `request-changes` for Blocker or Major findings, `comment` otherwise.
+   Requested changes block until there is a new commit.
 3. Fix the findings and push. Every push needs a new review, because the
    review counts only for the commit it was posted on.
 4. Turn on auto-merge (squash, delete branch):
    ```bash
    python3 scripts/gh_flow.py automerge <pr>
    ```
-   It refuses when the review is missing, outdated, or requests changes.
+   It refuses when the review is missing, outdated, or requests changes, and
+   when a person's requested changes are open. It cannot tell *who* wrote the
+   review, so never post your own check as the agent review.
    GitHub then merges once the checks are green and any approval the base
    branch asks for is in. For a draft PR, run `gh pr ready <pr>` first.
 
@@ -120,10 +123,12 @@ python3 scripts/gh_flow.py status <pr>
 ```
 It returns the agent review's state, the review decision, check results, failing checks, the
 auto-merge state, and a `next` hint. Act on that hint:
-- Behind main: `gh pr update-branch <pr> --rebase`. Auto-merge waits for it
-  when the ruleset requires up-to-date branches.
-- Failing checks: fix them on the branch and push.
-- Changes requested: address the comments, push, and re-request review.
+- Behind main: enable auto-merge first if the review is done, then
+  `gh pr update-branch <pr> --rebase`. Auto-merge waits for it when the ruleset
+  requires up-to-date branches. This update alone needs no new review.
+- Failing checks or changes requested: if auto-merge is on, **turn it off
+  before you push** (`gh pr merge <pr> --disable-auto`), or GitHub may merge
+  the fix unreviewed. Fix, push, then repeat step 4.
 - Waiting: tell the user the PR is ready for their approval.
 - No approval required (`warning`): never say it is waiting for approval; say
   that it merges, or can be merged, without human approval.
@@ -139,7 +144,7 @@ prunes stale remote branches, and fast-forwards `main` if it is checked out.
 ## Rules
 - No merge without a separate agent's review, on any track. Never enable
   auto-merge with `gh pr merge` directly, because that skips the check. Only the
-  user can waive the review, explicitly and for a named PR.
+  user can waive the review, by merging that PR themselves.
 - Never merge manually, never use admin bypass, and never force-push the PR
   branch once review has started (`--force-with-lease` only before that).
 - One spec, one issue, one PR (or one per sub-issue). Do not reuse branches.

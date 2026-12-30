@@ -35,7 +35,8 @@ metadata:
    CVEs fixed and any breaking-change notes.
 
 ## Dependabot/Renovate backlog
-Group by ecosystem. Merge the green patch PRs first. For red PRs, check out
+Group by ecosystem. Take the green patch PRs first; each still needs the
+agent review and merge steps of factory-github-flow. For red PRs, check out
 the branch, fix the breakage, and push. Close the PRs that newer ones
 supersede.
 

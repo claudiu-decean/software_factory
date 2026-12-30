@@ -10,6 +10,8 @@ args = sys.argv[1:]
 entry = {"argv": args}
 if "--body-file" in args:
     entry["body"] = Path(args[args.index("--body-file") + 1]).read_text()
+elif args[-1].startswith("body=@"):
+    entry["body"] = Path(args[-1][len("body=@"):]).read_text()
 with open(os.environ["FAKE_GH_LOG"], "a") as f:
     f.write(json.dumps(entry) + "\n")
 
@@ -51,6 +53,12 @@ elif args[0] == "api" and "/rules/branches/" in args[1]:
         sys.exit(1)
     print(json.dumps([{"type": "deletion"}, {"type": "pull_request", "parameters": {
         "required_approving_review_count": int(os.environ.get("FAKE_GH_APPROVALS", "1"))}}]))
+elif args[0] == "api" and args[1].endswith("/reviews"):
+    if os.environ.get("FAKE_GH_OWN_PR") and "event=COMMENT" not in args:
+        print("gh: Unprocessable Entity (HTTP 422)\nReview Can not request changes on your own pull request",
+              file=sys.stderr)
+        sys.exit(1)
+    print("{}")
 elif args[0] == "api" and "--jq" in args:
     print(5000 + int(args[1].rsplit("/", 1)[1]))      # database id
 elif args[0] == "api":
@@ -60,11 +68,6 @@ elif cmd == ["pr", "create"]:
 elif cmd == ["pr", "merge"]:
     if os.environ.get("FAKE_GH_AUTOMERGE_FAIL"):
         print("auto-merge is not allowed for this repository", file=sys.stderr)
-        sys.exit(1)
-elif cmd == ["pr", "review"]:
-    if os.environ.get("FAKE_GH_OWN_PR") and "--comment" not in args:
-        print("GraphQL: Review Can not request changes on your own pull request (addPullRequestReview)",
-              file=sys.stderr)
         sys.exit(1)
 elif cmd == ["pr", "list"]:
     print(os.environ.get("FAKE_GH_PR_FOR_BRANCH", "7"))
@@ -78,7 +81,7 @@ elif cmd == ["pr", "view"] and args[-1] == ".headRefOid":
     print("abc123")
 elif cmd == ["pr", "view"]:
     print(json.dumps({
-        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False, "baseRefName": "main",
+        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"), "isDraft": False, "baseRefName": "main",
         "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": os.environ.get("FAKE_GH_MERGE_STATE", "BLOCKED"),
         "autoMergeRequest": None if os.environ.get("FAKE_GH_NO_AUTO") else {"mergeMethod": "SQUASH"},
         "headRefOid": "abc123", "reviews": json.loads(os.environ.get("FAKE_GH_REVIEWS", "[]")),

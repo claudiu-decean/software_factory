@@ -34,10 +34,12 @@ As an accountant, I want to download invoices as CSV, so that I can import them.
 """
 
 
-def agent_review(verdict="comment", commit="abc123", association="OWNER", marker=True):
+def agent_review(verdict="comment", commit="abc123", association="OWNER", marker=True, state="COMMENTED",
+                 login="bot"):
     """One entry of `gh pr view --json reviews`; the fake PR's head commit is abc123."""
     mark = f"\n\n<!-- factory-agent-review verdict={verdict} -->" if marker else ""
-    return {"body": f"Report{mark}", "authorAssociation": association, "commit": {"oid": commit}}
+    return {"body": f"Report{mark}", "authorAssociation": association, "commit": {"oid": commit},
+            "state": state, "author": {"login": login}}
 
 
 REVIEWED = {"FAKE_GH_REVIEWS": json.dumps([agent_review()])}
@@ -227,10 +229,16 @@ class GhFlowTest(unittest.TestCase):
         cases = {
             "no agent review": [],
             "no agent review ": [agent_review(marker=False)],               # an ordinary comment
-            "no agent review  ": [agent_review(association="NONE")],        # a stranger on a public repo
+            "not trusted": [agent_review(association="NONE")],              # a stranger on a public repo
+            "no agent review  ": [agent_review(state="PENDING")],           # not submitted yet
+            "no agent review   ": [dict(agent_review(), body=agent_review()["body"] + "\n\nBlocker: do not merge")],
             "older commit": [agent_review(commit="old999")],
             "requests changes": [agent_review(), agent_review("request-changes")],
-            "older commit ": [agent_review("request-changes"), agent_review(commit="old999")],
+            "requests changes ": [agent_review("request-changes"), agent_review()],   # needs a new commit
+            "requests changes  ": [dict(agent_review("request-changes"),              # quotes another mark
+                                        body=agent_review()["body"] + agent_review("request-changes")["body"])],
+            "a person requested changes": [agent_review(), agent_review(marker=False, state="CHANGES_REQUESTED",
+                                                                       login="ana")],
         }
         for reason, reviews in cases.items():
             with self.subTest(reason=reason):
@@ -243,6 +251,28 @@ class GhFlowTest(unittest.TestCase):
         reviews = [agent_review("request-changes", commit="old999"), agent_review()]
         self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps(reviews)})
         self.assertEqual(len(self.merges()), 1)
+
+    def test_automerge_trusts_members_and_collaborators(self):
+        for association in ("MEMBER", "COLLABORATOR"):
+            self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps([agent_review(association=association)])})
+        self.assertEqual(len(self.merges()), 2)
+
+    def test_automerge_runs_once_a_person_withdraws_the_requested_changes(self):
+        for later in ("APPROVED", "DISMISSED"):
+            person = [agent_review(marker=False, state=s, login="ana") for s in ("CHANGES_REQUESTED", later, "COMMENTED")]
+            self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps([agent_review(), *person])})
+        self.assertEqual(len(self.merges()), 2)
+
+    def test_automerge_refuses_a_closed_pr_and_a_url(self):
+        res = self.run_flow("automerge", "7", env=dict(REVIEWED, FAKE_GH_PR_STATE="MERGED"), ok=False)
+        self.assertIn("merged", res.stderr)
+        res = self.run_flow("automerge", "https://github.com/acme/demo/pull/7", env=REVIEWED, ok=False)
+        self.assertIn("PR number", res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
+        self.assertEqual(self.merges(), [])
+
+    def test_automerge_dry_run_shows_the_merge_command(self):
+        self.assertIn("pr merge 7 --auto", self.run_flow("automerge", "7", "--dry-run").stdout)
 
     def test_automerge_refuses_when_the_reviews_cannot_be_read(self):
         res = self.run_flow("automerge", "7", env=dict(REVIEWED, FAKE_GH_VIEW_FAIL="1"), ok=False)
@@ -260,8 +290,52 @@ class GhFlowTest(unittest.TestCase):
         res = self.run_flow("review", "7", "--file", str(report), "--commit", "old999", ok=False)
         self.assertEqual(res.returncode, 2)
         self.assertIn("abc123", res.stderr)
+        self.assertEqual(self.posts(), [])
         self.run_flow("review", "7", "--file", str(report), "--commit", "abc123")
-        self.assertEqual(len([c for c in self.calls() if c["argv"][:2] == ["pr", "review"]]), 1)
+        self.assertIn("commit_id=abc123", self.posts()[0]["argv"])     # pinned: a push meanwhile outdates it
+
+    def test_review_needs_the_reviewed_commit(self):
+        report = self.repo / "review.md"
+        report.write_text("fine")
+        res = self.run_flow("review", "7", "--file", str(report), ok=False)
+        self.assertIn("--commit", res.stderr)
+        self.assertEqual(self.posts(), [])
+
+    def posts(self):
+        return [c for c in self.calls() if c["argv"][0] == "api" and c["argv"][1].endswith("/pulls/7/reviews")]
+
+    def status(self, *reviews, **env):
+        return json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEWS": json.dumps(reviews), **env}).stdout)
+
+    def test_status_never_suggests_a_push_while_auto_merge_is_on(self):
+        for env in ({"FAKE_GH_CODEQL": "FAILURE"}, {"FAKE_GH_REVIEW": "CHANGES_REQUESTED"}):
+            for commit in ("abc123", "old999"):
+                with self.subTest(env=env, commit=commit):
+                    out = self.status(agent_review(commit=commit), **env)
+                    self.assertIn("--disable-auto", out["next"])
+                    self.assertIn("reviewer agent", out["next"])
+            out = self.status(agent_review(), FAKE_GH_NO_AUTO="1", **env)
+            self.assertNotIn("--disable-auto", out["next"])
+
+    def test_status_warns_when_auto_merge_would_merge_unreviewed_commits(self):
+        for env in ({}, {"FAKE_GH_CODEQL": "FAILURE"}, {"FAKE_GH_MERGE_STATE": "BEHIND"}):
+            with self.subTest(env=env):
+                out = self.status(agent_review(commit="old999"), **env)
+                self.assertIn("auto-merge is on", out["warning"])
+                self.assertIn("update-branch", out["warning"])          # the one allowed exception
+                self.assertNotIn("warning", self.status(agent_review(), **env))
+                self.assertNotIn("warning", self.status(agent_review(commit="old999"), FAKE_GH_NO_AUTO="1", **env))
+
+    def test_status_enables_auto_merge_before_rebasing_a_reviewed_pr(self):
+        behind = {"FAKE_GH_MERGE_STATE": "BEHIND"}
+        nxt = self.status(agent_review(), FAKE_GH_NO_AUTO="1", **behind)["next"]
+        self.assertLess(nxt.index("automerge 7"), nxt.index("update-branch"))
+        self.assertNotIn("automerge 7", self.status(agent_review(), **behind)["next"])
+        nxt = self.status(agent_review("request-changes"), FAKE_GH_NO_AUTO="1", **behind)["next"]
+        self.assertIn("fix the agent review's findings", nxt)
+
+    def test_status_of_a_closed_pr_asks_for_nothing(self):
+        self.assertIn("closed", self.status(FAKE_GH_PR_STATE="CLOSED")["next"])
 
     def test_status_asks_for_the_agent_review_first(self):
         for reviews, state, hint in (([], "missing", "reviewer agent"),
@@ -279,12 +353,13 @@ class GhFlowTest(unittest.TestCase):
     def test_review_never_approves(self):
         report = self.repo / "review.md"
         report.write_text("Verdict: request changes")
-        res = self.run_flow("review", "7", "--file", str(report), "--event", "approve", ok=False)
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "approve", "--commit", "abc123",
+                            ok=False)
         self.assertEqual(res.returncode, 2)
         self.assertIn("never approve", res.stderr)
-        self.run_flow("review", "7", "--file", str(report), "--event", "request-changes")
-        rv = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][0]
-        self.assertIn("--request-changes", rv["argv"])
+        self.run_flow("review", "7", "--file", str(report), "--event", "request-changes", "--commit", "abc123")
+        rv = self.posts()[0]
+        self.assertIn("event=REQUEST_CHANGES", rv["argv"])
         self.assertTrue(rv["body"].startswith("Verdict: request changes"))
         self.assertIn("<!-- factory-agent-review verdict=request-changes -->", rv["body"])
 
@@ -292,12 +367,12 @@ class GhFlowTest(unittest.TestCase):
         report = self.repo / "review.md"
         report.write_text("Major: something")
         res = self.run_flow("review", "7", "--file", str(report), "--event", "request-changes",
-                            env={"FAKE_GH_OWN_PR": "1"})
+                            "--commit", "abc123", env={"FAKE_GH_OWN_PR": "1"})
         out = json.loads(res.stdout)
         self.assertEqual(out["event"], "comment")
         self.assertTrue(out["fallback"])
-        posted = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][-1]
-        self.assertIn("--comment", posted["argv"])
+        posted = self.posts()[-1]
+        self.assertIn("event=COMMENT", posted["argv"])
         self.assertTrue(posted["body"].startswith("> **Verdict: request changes**"))
         self.assertIn("Major: something", posted["body"])
         self.assertIn("verdict=request-changes", posted["body"])      # still blocks auto-merge

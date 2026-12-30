@@ -107,7 +107,7 @@ issue phase, it is the issue number. Template:
 - **Independent review before every merge.** On every track, a separate
   reviewer agent reviews the PR; the author's own check does not count. Running
   this workflow is the user's request for that agent, so do not skip it or ask
-  again. Only the user can waive it.
+  again. Only the user can waive it, by merging the PR themselves.
 - **Small batches.** Prefer several small PRs over one large one; aim for
   < 400 changed lines per PR.
 - **Delegate with narrow roles.** If the tool supports subagents, use the
