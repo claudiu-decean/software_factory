@@ -9,11 +9,14 @@ editing and shell tools disallowed, and each run stopped as soon as a skill is l
     python3 scripts/trigger_evals.py                      # all skills
     python3 scripts/trigger_evals.py --skills build-debugging,verify-code-review --jobs 4
     python3 scripts/trigger_evals.py --dry-run            # list the cases, call nothing
+    python3 scripts/trigger_evals.py --compare-skills-dir BASE/skills --runs 2
 
 Prints a table (or --json) of the per-skill and overall should-trigger and false-trigger rates.
-Exit 0 when the overall should-trigger rate is at least --min-trigger-rate (default 0.8),
-1 when it is below, 2 on a usage error or when more than half of the probes errored (timeout, API
-error, early exit). Each prompt is one model call: mind the cost.
+Exit 0 when the gate passes, 1 when it fails. Without --compare-skills-dir the gate is an overall
+should-trigger rate of at least --min-trigger-rate (default 0.8). With it, the gate is that neither
+rate is worse than the base skills' by more than --tolerance. Exit 2 on a usage error, or when
+more than half of the probes errored (timeout, API error, early exit). Each prompt is one model
+call per run and side: mind the cost.
 Stdlib only, Python 3.9+.
 """
 from __future__ import annotations
@@ -209,6 +212,42 @@ def score(results: list[dict]) -> dict:
     return {"skills": per, "overall": overall}
 
 
+RATES = ("trigger_rate", "false_trigger_rate")
+
+
+def compare(results: list[dict], base: list[dict], new_skills: set, tolerance: float) -> dict:
+    """Score both sides on the same probes. `results[i]` and `base[i]` are one prompt and run.
+
+    New skills have no base rate, and a probe that errored on either side has no counterpart, so
+    neither is compared.
+    """
+    pairs = [(p, b) for p, b in zip(results, base)
+             if p["skill"] not in new_skills and not p.get("error") and not b.get("error")]
+    after, before = score([p for p, _ in pairs]), score([b for _, b in pairs])
+    out = {key: {"base": before["overall"][key], "pr": after["overall"][key]} for key in RATES}
+    for v in out.values():
+        v["delta"] = None if v["base"] is None or v["pr"] is None else v["pr"] - v["base"]
+    changed = {}
+    for name, s in after["skills"].items():
+        diff = {key: [before["skills"][name][key], s[key]] for key in RATES
+                if before["skills"][name][key] != s[key]}
+        if diff:
+            changed[name] = diff
+    return dict(out, probes=len(pairs), tolerance=tolerance, new_skills=sorted(new_skills), skills=changed)
+
+
+def gate(comparison: dict) -> list[str]:
+    """Why the PR's skills trigger worse than the base's; empty when they do not."""
+    limit = comparison["tolerance"] + 1e-9  # a change of exactly the tolerance passes
+    out = []
+    for key, label, worse in (("trigger_rate", "trigger rate fell", -1),
+                              ("false_trigger_rate", "false-trigger rate rose", 1)):
+        base, pr = comparison[key]["base"], comparison[key]["pr"]
+        if base is not None and pr is not None and (pr - base) * worse > limit:
+            out.append(f"{label} from {base:.1%} to {pr:.1%} (tolerance {comparison['tolerance']:.1%})")
+    return out
+
+
 def _pct(x: float | None) -> str:
     return "  n/a" if x is None else f"{x * 100:4.0f}%"
 
@@ -227,7 +266,19 @@ def table(report: dict) -> str:
     errors = report.get("errors") or []
     if errors:
         rows.append(f"ERRORS ({len(errors)}), left out of the rates:")
-        rows += [f"    {e['skill']}: {e['prompt']!r}: {' | '.join(e['error'].splitlines())}" for e in errors]
+        rows += [f"    {e['skill']}{' (base)' if e.get('side') == 'base' else ''}: {e['prompt']!r}: "
+                 f"{' | '.join(e['error'].splitlines())}" for e in errors]
+    cmp = report.get("comparison")
+    if cmp:
+        rows.append(f"VS BASE ({cmp['probes']} comparable probes): " + ", ".join(
+            f"{label} {_pct(cmp[key]['base']).strip()} -> {_pct(cmp[key]['pr']).strip()}"
+            for key, label in zip(RATES, ("trigger", "false"))))
+        for name, diff in sorted(cmp["skills"].items()):
+            rows.append(f"    {name}: " + ", ".join(
+                f"{'trigger' if key == RATES[0] else 'false'} {_pct(a).strip()} -> {_pct(b).strip()}"
+                for key, (a, b) in diff.items()))
+        if cmp["new_skills"]:
+            rows.append(f"    new, not gated: {', '.join(cmp['new_skills'])}")
     return "\n".join(rows)
 
 
@@ -236,13 +287,18 @@ def main(argv=None) -> int:
     ap.add_argument("--skills", help="comma-separated skill names (default: every eval)")
     ap.add_argument("--evals-dir", default=str(EVALS))
     ap.add_argument("--skills-dir", default=str(SKILLS))
+    ap.add_argument("--compare-skills-dir",
+                    help="also probe these (base) skills, interleaved, and fail on a regression against them")
+    ap.add_argument("--tolerance", type=float, default=0.05,
+                    help="allowed drop in trigger rate or rise in false-trigger rate against the base")
     ap.add_argument("--claude", default=os.environ.get("CLAUDE_BIN", "claude"), help="claude CLI to run")
     ap.add_argument("--model", default=os.environ.get("TRIGGER_EVAL_MODEL"))
     ap.add_argument("--runs", type=int, default=1, help="probe each prompt this many times")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=180, help="seconds per prompt")
     ap.add_argument("--max-tool-calls", type=int, default=4, help="stop a run after this many non-skill tool calls")
-    ap.add_argument("--min-trigger-rate", type=float, default=0.8)
+    ap.add_argument("--min-trigger-rate", type=float,
+                    help="default: 0.8, or no floor with --compare-skills-dir")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
     ap.add_argument("--dry-run", action="store_true", help="list the cases and the command, call nothing")
     args = ap.parse_args(argv)
@@ -267,23 +323,38 @@ def main(argv=None) -> int:
         print(f"error: claude CLI not found ({args.claude}); install Claude Code or pass --claude", file=sys.stderr)
         return 2
 
-    proj = make_project(Path(args.skills_dir))
+    skills_dirs = [Path(args.skills_dir)]
+    new_skills: set = set()
+    if args.compare_skills_dir:
+        base_dir = Path(args.compare_skills_dir)
+        if not base_dir.is_dir():
+            print(f"error: no skills dir at {base_dir}", file=sys.stderr)
+            return 2
+        skills_dirs.append(base_dir)
+        new_skills = {name for name in evals if not (base_dir / name / "SKILL.md").is_file()}
+    floor = args.min_trigger_rate
+    if floor is None and not args.compare_skills_dir:
+        floor = 0.8
+
+    projects = [make_project(d) for d in skills_dirs]
     try:
+        # One pool, ordered prompt, run, side: model drift then hits both sides alike.
+        probes = [(case, side) for case in todo for side in range(len(projects))]
         done = [0]
         lock = threading.Lock()
 
-        def one(case):
-            r = run_case(case, cmd, proj, args.timeout, args.max_tool_calls)
+        def one(case, side):
+            r = run_case(case, cmd, projects[side], args.timeout, args.max_tool_calls)
             with lock:
                 done[0] += 1
-                print(f"[{done[0]}/{len(todo)}] {case['skill']} {case['kind']}: {r['invoked'] or '-'}",
-                      file=sys.stderr)
+                print(f"[{done[0]}/{len(probes)}] {case['skill']} {case['kind']}"
+                      f"{' (base)' if side else ''}: {r['invoked'] or '-'}", file=sys.stderr)
             return r
 
         pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
-        futures = [pool.submit(one, case) for case in todo]
+        futures = [pool.submit(one, case, side) for case, side in probes]
         try:
-            results = [f.result() for f in futures]
+            outcomes = [f.result() for f in futures]
         except KeyboardInterrupt:
             for f in futures:
                 f.cancel()
@@ -293,22 +364,40 @@ def main(argv=None) -> int:
         finally:
             pool.shutdown()
     finally:
-        shutil.rmtree(proj, ignore_errors=True)
+        for proj in projects:
+            shutil.rmtree(proj, ignore_errors=True)
 
-    errors = [r for r in results if r["error"]]
+    sides = [outcomes[i::len(projects)] for i in range(len(projects))]
+    results = sides[0]
     report = score(results)
     report["runs"] = args.runs
-    report["errors"] = [{"skill": r["skill"], "prompt": r["prompt"], "error": r["error"]} for r in errors]
+    if args.compare_skills_dir:
+        report["base"] = score([r for r in sides[1] if r["skill"] not in new_skills])
+        report["comparison"] = compare(results, sides[1], new_skills, args.tolerance)
+    report["errors"] = [dict({"skill": r["skill"], "prompt": r["prompt"], "error": r["error"]},
+                             **({"side": ("pr", "base")[i]} if args.compare_skills_dir else {}))
+                        for i, side in enumerate(sides) for r in side if r["error"]]
     print(json.dumps(report, separators=(",", ":")) if args.json else table(report))
-    if len(errors) * 2 > len(results):
-        print(f"error: {len(errors)} of {len(results)} probes errored, so the rates mean little; "
-              f"first error: {errors[0]['error']}", file=sys.stderr)
-        return 2
+
+    for i, side in enumerate(sides):
+        errors = [r for r in side if r["error"]]
+        if len(errors) * 2 > len(side):
+            where = " on the base side" if i else ""
+            print(f"error: {len(errors)} of {len(side)} probes errored{where}, so the rates mean little; "
+                  f"first error: {errors[0]['error']}", file=sys.stderr)
+            return 2
+    failures = []
+    if args.compare_skills_dir:
+        if not report["comparison"]["probes"]:
+            print("error: no probe can be compared with the base", file=sys.stderr)
+            return 2
+        failures = gate(report["comparison"])
     rate = report["overall"]["trigger_rate"]
-    if rate is None or rate < args.min_trigger_rate:
-        print(f"FAIL: should-trigger rate {_pct(rate).strip()} is below {args.min_trigger_rate:.0%}", file=sys.stderr)
-        return 1
-    return 0
+    if floor is not None and (rate is None or rate < floor):
+        failures.append(f"should-trigger rate {_pct(rate).strip()} is below {floor:.0%}")
+    for failure in failures:
+        print(f"FAIL: {failure}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

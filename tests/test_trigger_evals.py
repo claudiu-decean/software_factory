@@ -89,6 +89,34 @@ class EventParsingTest(unittest.TestCase):
         self.assertEqual(report["overall"]["false_trigger_rate"], 0.5)
 
 
+def rates(trigger, false):
+    return {"trigger_rate": {"base": trigger[0], "pr": trigger[1]},
+            "false_trigger_rate": {"base": false[0], "pr": false[1]}, "tolerance": 0.05}
+
+
+def probe(skill, invoked, error=None, kind="should"):
+    return {"skill": skill, "kind": kind, "prompt": f"{skill} {kind}", "invoked": invoked, "error": error}
+
+
+class GateTest(unittest.TestCase):
+    # TC50
+    def test_gate_tolerance_boundaries(self):
+        self.assertEqual(trigger_evals.gate(rates((1.0, 0.95), (0.0, 0.05))), [])
+        self.assertEqual(trigger_evals.gate(rates((0.5, 0.9), (0.4, 0.1))), [])  # better is fine
+        self.assertIn("trigger rate fell", trigger_evals.gate(rates((1.0, 0.94), (0.0, 0.0)))[0])
+        self.assertIn("false-trigger rate rose", trigger_evals.gate(rates((1.0, 1.0), (0.0, 0.06)))[0])
+
+    # TC51
+    def test_compare_skips_new_skills_and_unpaired_errors(self):
+        pr = [probe("a", "a"), probe("new", "new"), probe("b", None, error="timed out"), probe("c", "c")]
+        base = [probe("a", "a"), probe("new", None), probe("b", "b"), probe("c", None, error="529")]
+        cmp = trigger_evals.compare(pr, base, {"new"}, 0.05)
+        self.assertEqual(cmp["probes"], 1)
+        self.assertEqual(cmp["new_skills"], ["new"])
+        self.assertEqual((cmp["trigger_rate"]["base"], cmp["trigger_rate"]["pr"]), (1.0, 1.0))
+        self.assertEqual(cmp["skills"], {})
+
+
 class RunnerTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -202,6 +230,41 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(len(self.args.read_text().splitlines()), 8)
         res = self.run_evals(mapping, "--runs", "0")
         self.assertEqual(res.returncode, 2)
+
+    def skills_dir(self, name, text="ok", skill="build-debugging"):
+        d = Path(self.tmp.name) / name / skill
+        d.mkdir(parents=True)
+        (d / "SKILL.md").write_text(text)
+        return str(d.parent)
+
+    # TC49
+    def test_compare_interleaves_base_and_pr(self):
+        res = self.run_evals({"crash": "build-debugging"}, "--jobs", "1", "--runs", "2",
+                             "--skills-dir", self.skills_dir("pr"),
+                             "--compare-skills-dir", self.skills_dir("base", skill="base-only"))
+        calls = [json.loads(line) for line in self.args.read_text().splitlines()]
+        self.assertEqual(len(calls), 16, res.stderr)  # 4 prompts x 2 runs x 2 sides
+        self.assertEqual([c["skills"][0] for c in calls[:4]],
+                         ["build-debugging", "base-only", "build-debugging", "base-only"])
+        self.assertEqual(len({c["prompt"] for c in calls[:4]}), 1)
+
+    # TC52
+    def test_compare_passes_below_80_percent_when_not_worse(self):
+        mapping = {"crash": "build-debugging"}  # 1 of 3 should-trigger prompts
+        same = ["--skills-dir", self.skills_dir("pr"), "--compare-skills-dir", self.skills_dir("base")]
+        res = self.run_evals(mapping, *same)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        res = self.run_evals(mapping, "--skills-dir", self.skills_dir("broken", "BROKEN"),
+                             "--compare-skills-dir", same[3], json_out=False)
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("trigger rate fell", res.stderr)
+        self.assertIn("build-debugging: trigger 33% -> 0%", res.stdout)
+        res = self.run_evals(mapping, *same, "--min-trigger-rate", "0.8")  # explicit floor still applies
+        self.assertEqual(res.returncode, 1)
+        res = self.run_evals(mapping, "--skills-dir", same[1],
+                             "--compare-skills-dir", self.skills_dir("empty", skill="other"))
+        self.assertEqual(res.returncode, 2)  # nothing to compare is never a silent pass
+        self.assertEqual(json.loads(res.stdout)["comparison"]["new_skills"], ["build-debugging"])
 
     # TC41
     def test_missing_claude_is_a_clear_error(self):

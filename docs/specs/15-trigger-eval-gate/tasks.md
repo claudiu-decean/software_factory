@@ -27,8 +27,8 @@ and T8 are independent of them and of each other.
 
 ## T4: Compare base and PR skills in one interleaved run  (covers AC1.1)
 - Tests: TC49, TC50, TC51, TC52
-- [ ] Implement in: `scripts/trigger_evals.py` (`--compare-skills-dir`, `--tolerance`), porting from `origin/feat/10-token-budget-review`
-- [ ] Verify: `python3 -m unittest tests.test_trigger_evals`
+- [x] Implement in: `scripts/trigger_evals.py` (`--compare-skills-dir`, `--tolerance`), porting from `origin/feat/10-token-budget-review`
+- [x] Verify: `python3 -m unittest tests.test_trigger_evals`
 - Depends on: T3
 
 ## T5: Run the comparison in CI  (covers AC1.1, AC1.2)

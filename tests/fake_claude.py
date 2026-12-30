@@ -6,6 +6,7 @@ without a skill.
 
 A "skill" can instead name a failure: __hang__ (never answers), __flood__ (1 MB of stderr, then
 loads build-debugging), __api_error__ (an error result), __exit__ (dies with a message on stderr).
+A skill whose installed SKILL.md contains BROKEN is never loaded, so two skills dirs can differ.
 A list of values is used one per call for that prompt, cycling (needs FAKE_CLAUDE_ARGS and --jobs 1).
 FAKE_CLAUDE_ARGS, if set, is a file the argv is appended to (one JSON line).
 """
@@ -53,6 +54,12 @@ if skill == "__read_first__":
     emit({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "name": "Read", "input": {"file_path": "README.md"}}]}})
     skill = "plugin:build-debugging"
+if skill:
+    installed = os.path.join(".claude", "skills", skill.rsplit(":", 1)[-1], "SKILL.md")
+    if os.path.isfile(installed):
+        with open(installed) as f:
+            if "BROKEN" in f.read():
+                skill = None
 if skill:
     emit({"type": "assistant", "message": {"content": [
         {"type": "text", "text": "Loading the skill."},

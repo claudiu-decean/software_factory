@@ -11,10 +11,10 @@ IDs continue from TC42 (#10), because the tests share files.
 | TC46 | AC2.2 | integration | test_table_lists_errors_with_stderr_tail | tests/test_trigger_evals.py | green |
 | TC47 | AC2.3 | integration | test_large_stderr_does_not_block (1 MB before any stdout) | tests/test_trigger_evals.py | green |
 | TC48 | AC1.2 | integration | test_runs_repeats_prompts_and_reports_the_mean | tests/test_trigger_evals.py | green |
-| TC49 | AC1.1 | integration | test_compare_interleaves_base_and_pr | tests/test_trigger_evals.py | planned |
-| TC50 | AC1.1 | unit | test_gate_tolerance_boundaries (trigger drop, false rise, exactly 5 points passes) | tests/test_trigger_evals.py | planned |
-| TC51 | AC1.1 | unit | test_compare_skips_new_skills_and_unpaired_errors | tests/test_trigger_evals.py | planned |
-| TC52 | AC1.1 | integration | test_compare_passes_below_80_percent_when_not_worse | tests/test_trigger_evals.py | planned |
+| TC49 | AC1.1 | integration | test_compare_interleaves_base_and_pr | tests/test_trigger_evals.py | green |
+| TC50 | AC1.1 | unit | test_gate_tolerance_boundaries (trigger drop, false rise, exactly 5 points passes) | tests/test_trigger_evals.py | green |
+| TC51 | AC1.1 | unit | test_compare_skips_new_skills_and_unpaired_errors | tests/test_trigger_evals.py | green |
+| TC52 | AC1.1 | integration | test_compare_passes_below_80_percent_when_not_worse | tests/test_trigger_evals.py | green |
 | TC53 | AC1.1, AC1.2 | unit | test_workflow_compares_with_base_and_model_is_configurable (updates TC42) | tests/test_trigger_evals.py | planned |
 | TC54 | AC3.1 | integration | test_status_warns_when_no_approval_required | tests/test_gh_flow.py | planned |
 | TC55 | AC3.1 | integration | test_pr_warns_when_no_approval_required | tests/test_gh_flow.py | planned |
