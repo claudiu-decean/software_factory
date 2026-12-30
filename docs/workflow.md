@@ -12,10 +12,11 @@ flowchart TD
   F --> G[build-implement-tdd<br/>red → green → refactor]
   G --> H[verify-security-review<br/>verify-static-analysis]
   H --> I[ship-documentation]
-  I --> J[gh_flow pr<br/>Closes #n + test plan<br/>auto-merge on]
-  J --> K[verify-code-review<br/>gh_flow review posted on PR]
+  I --> J[gh_flow pr<br/>Closes #n + test plan]
+  J --> K[mandatory: separate reviewer agent<br/>gh_flow review posted on PR]
   K -->|changes requested| G
-  K --> L{human approves<br/>+ required checks green}
+  K -->|no blocking findings| K2[gh_flow automerge]
+  K2 --> L{human approves<br/>+ required checks green}
   L -->|GitHub auto-merge, squash| M[merged · branch deleted · issue closed]
 ```
 
@@ -26,7 +27,7 @@ flowchart LR
   P[project: stack chosen] --> C{stack_coverage.py}
   C -- covered --> L[load stack-lang + stack-lang-framework] --> W[continue the project]
   C -- missing --> M[meta-stack-skill]
-  M --> I[factory issue + worktree] --> D[draft skill, sources, eval] --> PR[factory PR, auto-merge]
+  M --> I[factory issue + worktree] --> D[draft skill, sources, eval] --> PR[factory PR, agent review, auto-merge]
   D -. draft used immediately .-> W
   PR -->|human approves, CI green| MG[merged] --> R[git pull + install.sh --global + cleanup]
 ```
@@ -81,9 +82,9 @@ and enforces the gates.
 | Track | Sequence | Human gates |
 |---|---|---|
 | Greenfield | new-project, then the Full track | GitHub repo creation; spec |
-| Full | spec → issue → design → test plan → tasks → linked branch → TDD → security/static → docs → PR (auto-merge) → PR review | spec; design if risky; **PR approval** (GitHub then merges) |
-| Fix | debugging → fix issue → linked branch → regression test → PR → review | PR approval |
-| Light | refactoring → branch → PR → review | PR approval |
+| Full | spec → issue → design → test plan → tasks → linked branch → TDD → security/static → docs → PR → **agent review** → auto-merge on | spec; design if risky; **PR approval** (GitHub then merges) |
+| Fix | debugging → fix issue → linked branch → regression test → PR → **agent review** | PR approval |
+| Light | refactoring → branch → PR → **agent review** | PR approval |
 | Offline | Full track without issue, branch link, or auto-merge; local review | spec; merge |
 | Ops | incident, observability, dependencies, or migration skill | every production action |
 

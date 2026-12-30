@@ -103,8 +103,8 @@ Always also `phase: stack`, `sources` (official https docs), and
 8. **PR:** commit (`feat(stack): add stack-<name>`, Refs #n), push, then
    `python3 <worktree>/skills/factory-github-flow/scripts/gh_flow.py pr docs/specs/<n>-stack-<name>`
    (from the worktree).
-   That turns on auto-merge. Run verify-code-review on the diff, and post
-   the review with `gh_flow.py review`.
+   Then get the mandatory agent review and turn on auto-merge
+   (factory-github-flow, step 4).
 9. **Continue the project with the draft.** Read
    `<worktree>/skills/stack-<name>/SKILL.md` directly and follow it. For a
    new scaffold pack, scaffold with

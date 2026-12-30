@@ -62,8 +62,8 @@ skip a gate silently; if you skip one, say so and say why.
 | 7 | Build | build-implement-tdd | All tasks done; unit **and** integration tests green; test plan statuses `green` |
 | 8 | Self-verify | verify-security-review, verify-static-analysis (+ verify-performance-review when relevant) | No open Blocker or Major findings locally |
 | 9 | Document | ship-documentation | README/CHANGELOG/API docs updated |
-| 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; **auto-merge enabled** |
-| 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
+| 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; auto-merge still off |
+| 11 | PR review (**mandatory**) | separate `reviewer` agent with verify-code-review, then factory-github-flow `review` | Review of the final commit posted; Blocker and Major findings fixed; then auto-merge enabled |
 | 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges and closes the issue |
 
 Steps 2, 6, and 10–12 follow **factory-github-flow**, including parallel
@@ -71,9 +71,9 @@ work, watching a PR, and cleanup after the merge.
 
 **Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
 existing bug issue) → `branch <issue#> --type fix` → build-implement-tdd
-(regression test first) → `pr` → PR review → human approval → auto-merge.
+(regression test first) → `pr` → agent PR review → auto-merge on → human approval.
 **Light track:** build-refactoring → issue optional → `branch` → `pr` →
-PR review → auto-merge.
+agent PR review → auto-merge on.
 
 **Offline track** (no GitHub, or the user opts out): run the same phases,
 but skip steps 2, 6, and 12. Do the review locally (verify-code-review on
@@ -104,6 +104,10 @@ issue phase, it is the issue number. Template:
 - **Verify, do not assume.** A phase is done only when its commands ran and
   passed in this session. Paste the evidence (summary of output) into
   `status.md`.
+- **Independent review before every merge.** On every track, a separate
+  reviewer agent reviews the PR; the author's own check does not count. Running
+  this workflow is the user's request for that agent, so do not skip it or ask
+  again. Only the user can waive it, by merging the PR themselves.
 - **Small batches.** Prefer several small PRs over one large one; aim for
   < 400 changed lines per PR.
 - **Delegate with narrow roles.** If the tool supports subagents, use the
@@ -118,4 +122,5 @@ issue phase, it is the issue number. Template:
 - [ ] `status.md` records the gate evidence
 - [ ] Verify commands green on the final commit
 - [ ] Issue, linked branch, and PR recorded in `status.md` (or the offline track is noted)
+- [ ] A separate agent's review of the final commit is on the PR
 - [ ] PR merged by auto-merge after human approval (or waiting, with `status` reported)

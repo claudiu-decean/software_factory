@@ -1,4 +1,5 @@
 """Tests for skills/factory-github-flow/scripts/gh_flow.py using a fake gh CLI."""
+import itertools
 import json
 import os
 import subprocess
@@ -32,6 +33,17 @@ As an accountant, I want to download invoices as CSV, so that I can import them.
 ## Non-goals
 - PDF export
 """
+
+
+def agent_review(verdict="comment", commit="abc123", association="OWNER", marker=True, state="COMMENTED",
+                 login="bot"):
+    """One entry of `gh pr view --json reviews`; the fake PR's head commit is abc123."""
+    mark = f"\n\n<!-- factory-agent-review verdict={verdict} -->" if marker else ""
+    return {"body": f"Report{mark}", "authorAssociation": association, "commit": {"oid": commit},
+            "state": state, "author": {"login": login}}
+
+
+REVIEWED = {"FAKE_GH_REVIEWS": json.dumps([agent_review()])}
 
 
 def tasks_md(n, parallel=False):
@@ -169,19 +181,19 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("branch", "42", "--type", "fix").stdout)
         self.assertEqual(out["branch"], "fix/42-export-invoices-as-csv")
 
-    def test_pr_closes_issue_and_enables_auto_merge(self):
+    def test_pr_closes_issue_and_leaves_auto_merge_off_until_the_review(self):
         (self.spec / "tasks.md").write_text(tasks_md(6))
         self.run_flow("issue", "docs/specs/0001-export-csv")
         out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--scope", "billing").stdout)
         self.assertEqual(out["title"], "feat(billing): export invoices as CSV")
-        self.assertTrue(out["auto_merge"])
+        self.assertFalse(out["auto_merge"])
+        self.assertIn("agent review", out["next"])
+        self.assertEqual([c for c in self.calls() if c["argv"][:2] == ["pr", "merge"]], [])
         create = [c for c in self.calls() if c["argv"][:2] == ["pr", "create"]][0]
         self.assertIn("Closes #100", create["body"])
         self.assertIn("Closes #101", create["body"])          # sub-issues closed too
         self.assertIn("| TC2 | AC1.1 | integration |", create["body"])
         self.assertIn("## Risk and rollback", create["body"])  # template tail kept
-        merge = [c["argv"] for c in self.calls() if c["argv"][:2] == ["pr", "merge"]][0]
-        self.assertEqual(merge, ["pr", "merge", "7", "--auto", "--squash", "--delete-branch"])
 
     def test_pr_title_keeps_proper_noun_casing(self):
         (self.spec / "spec.md").write_text(SPEC.replace("Export invoices as CSV", "GitHub-native export"))
@@ -195,62 +207,255 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--no-auto-merge").stdout)
         self.assertTrue(out["title"].startswith("fix: "), out["title"])
 
-    def test_pr_uses_repo_template_and_warns_without_auto_merge(self):
+    def test_pr_uses_repo_template(self):
         (self.repo / ".github").mkdir()
         (self.repo / ".github/pull_request_template.md").write_text(
             "## Summary\n<x>\n\n## Custom section\nkeep me\n")
         self.run_flow("issue", "docs/specs/0001-export-csv")
-        res = self.run_flow("pr", "docs/specs/100-export-csv", env={"FAKE_GH_AUTOMERGE_FAIL": "1"})
-        self.assertFalse(json.loads(res.stdout)["auto_merge"])
-        self.assertIn("could not enable auto-merge", res.stderr)
+        self.run_flow("pr", "docs/specs/100-export-csv")
         body = [c for c in self.calls() if c["argv"][:2] == ["pr", "create"]][0]["body"]
         self.assertIn("keep me", body)
         self.assertNotIn("<x>", body)
 
-    def test_draft_pr_skips_auto_merge(self):
-        self.run_flow("issue", "docs/specs/0001-export-csv")
-        self.run_flow("pr", "docs/specs/100-export-csv", "--draft")
-        self.assertFalse([c for c in self.calls() if c["argv"][:2] == ["pr", "merge"]])
+    def merges(self):
+        return [c["argv"] for c in self.calls() if c["argv"][:2] == ["pr", "merge"]]
+
+    def test_automerge_runs_after_an_agent_review_of_the_head_commit(self):
+        out = json.loads(self.run_flow("automerge", "7", env=REVIEWED).stdout)
+        self.assertTrue(out["auto_merge"])
+        self.assertEqual(self.merges(), [["pr", "merge", "7", "--auto", "--squash", "--delete-branch",
+                                          "--match-head-commit", "abc123"]])
+
+    def test_automerge_refuses_without_a_valid_agent_review(self):
+        cases = {
+            "no agent review": [],
+            "no agent review ": [agent_review(marker=False)],               # an ordinary comment
+            "not trusted": [agent_review(association="NONE")],              # a stranger on a public repo
+            "no agent review  ": [agent_review(state="PENDING")],           # not submitted yet
+            "no agent review   ": [dict(agent_review(), body=agent_review()["body"] + "\n\nBlocker: do not merge")],
+            "older commit": [agent_review(commit="old999")],
+            "requests changes": [agent_review(), agent_review("request-changes")],
+            "requests changes ": [agent_review("request-changes"), agent_review()],   # needs a new commit
+            "requests changes  ": [dict(agent_review("request-changes"),              # quotes another mark
+                                        body=agent_review()["body"] + agent_review("request-changes")["body"])],
+            "a person requested changes": [agent_review(), agent_review(marker=False, state="CHANGES_REQUESTED",
+                                                                       login="ana")],
+        }
+        for reason, reviews in cases.items():
+            with self.subTest(reason=reason):
+                res = self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps(reviews)}, ok=False)
+                self.assertEqual(res.returncode, 2)
+                self.assertIn(reason.strip(), res.stderr)
+        self.assertEqual(self.merges(), [])
+
+    def test_automerge_accepts_a_new_review_after_changes_were_requested(self):
+        reviews = [agent_review("request-changes", commit="old999"), agent_review()]
+        self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps(reviews)})
+        self.assertEqual(len(self.merges()), 1)
+
+    def test_automerge_trusts_members_and_collaborators(self):
+        for association in ("MEMBER", "COLLABORATOR"):
+            self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps([agent_review(association=association)])})
+        self.assertEqual(len(self.merges()), 2)
+
+    def test_automerge_runs_once_a_person_withdraws_the_requested_changes(self):
+        for later in ("APPROVED", "DISMISSED"):
+            person = [agent_review(marker=False, state=s, login="ana") for s in ("CHANGES_REQUESTED", later, "COMMENTED")]
+            self.run_flow("automerge", "7", env={"FAKE_GH_REVIEWS": json.dumps([agent_review(), *person])})
+        self.assertEqual(len(self.merges()), 2)
+
+    def test_automerge_refuses_a_closed_pr_and_a_url(self):
+        res = self.run_flow("automerge", "7", env=dict(REVIEWED, FAKE_GH_PR_STATE="MERGED"), ok=False)
+        self.assertIn("merged", res.stderr)
+        res = self.run_flow("automerge", "https://github.com/acme/demo/pull/7", env=REVIEWED, ok=False)
+        self.assertIn("PR number", res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
+        self.assertEqual(self.merges(), [])
+
+    def test_automerge_dry_run_shows_the_merge_command(self):
+        self.assertIn("pr merge 7 --auto", self.run_flow("automerge", "7", "--dry-run").stdout)
+
+    def test_automerge_refuses_when_the_reviews_cannot_be_read(self):
+        res = self.run_flow("automerge", "7", env=dict(REVIEWED, FAKE_GH_VIEW_FAIL="1"), ok=False)
+        self.assertEqual(res.returncode, 2)
+        self.assertEqual(self.merges(), [])
+
+    def test_automerge_reports_when_github_refuses(self):
+        res = self.run_flow("automerge", "7", env=dict(REVIEWED, FAKE_GH_AUTOMERGE_FAIL="1"))
+        self.assertFalse(json.loads(res.stdout)["auto_merge"])
+        self.assertIn("could not enable auto-merge", res.stderr)
+
+    def test_review_of_another_commit_is_not_posted(self):
+        report = self.repo / "review.md"
+        report.write_text("fine")
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "old999", ok=False)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("abc123", res.stderr)
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "abc12", ok=False)
+        self.assertIn("full SHA", res.stderr)
+        self.assertEqual(self.posts(), [])
+        self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "abc123")
+        self.assertIn("commit_id=abc123", self.posts()[0]["argv"])     # pinned: a push meanwhile outdates it
+
+    def test_review_reports_why_github_refused(self):
+        report = self.repo / "review.md"
+        report.write_text("fine")
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "comment", "--commit", "abc123",
+                            env={"FAKE_GH_REVIEW_FAIL": "1"}, ok=False)
+        self.assertIn("not part of the pull request", res.stderr)     # GitHub gives the reason on stdout
+
+    def test_review_needs_the_verdict_and_the_reviewed_commit(self):
+        report = self.repo / "review.md"
+        report.write_text("fine")
+        for given, missing in ((("--event", "comment"), "--commit"), (("--commit", "abc123"), "--event")):
+            res = self.run_flow("review", "7", "--file", str(report), *given, ok=False)
+            self.assertIn(missing, res.stderr)
+        self.assertEqual(self.posts(), [])
+
+    def posts(self):
+        return [c for c in self.calls() if c["argv"][0] == "api" and c["argv"][1].endswith("/pulls/7/reviews")]
+
+    def status(self, *reviews, **env):
+        return json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEWS": json.dumps(reviews), **env}).stdout)
+
+    def test_status_never_suggests_a_push_while_auto_merge_is_on(self):
+        person = agent_review(marker=False, state="CHANGES_REQUESTED", login="ana")
+        for people, env in (([], {"FAKE_GH_CODEQL": "FAILURE"}), ([person], {"FAKE_GH_REVIEW": "CHANGES_REQUESTED"})):
+            for commit in ("abc123", "old999"):
+                with self.subTest(env=env, commit=commit):
+                    out = self.status(agent_review(commit=commit), *people, **env)
+                    self.assertIn("--disable-auto", out["next"])
+                    self.assertIn("reviewer agent", out["next"])
+            out = self.status(agent_review(), *people, FAKE_GH_NO_AUTO="1", **env)
+            self.assertNotIn("--disable-auto", out["next"])
+
+    def test_status_warns_when_auto_merge_would_merge_unreviewed_commits(self):
+        for env in ({}, {"FAKE_GH_CODEQL": "FAILURE"}, {"FAKE_GH_MERGE_STATE": "BEHIND"}):
+            with self.subTest(env=env):
+                out = self.status(agent_review(commit="old999"), **env)
+                self.assertIn("auto-merge is on", out["warning"])
+                self.assertIn("update-branch", out["warning"])          # the one allowed exception
+                self.assertNotIn("warning", self.status(agent_review(), **env))
+                self.assertNotIn("warning", self.status(agent_review(commit="old999"), FAKE_GH_NO_AUTO="1", **env))
+
+    def test_status_enables_auto_merge_before_rebasing_a_reviewed_pr(self):
+        behind = {"FAKE_GH_MERGE_STATE": "BEHIND"}
+        nxt = self.status(agent_review(), FAKE_GH_NO_AUTO="1", **behind)["next"]
+        self.assertLess(nxt.index("automerge 7"), nxt.index("update-branch"))
+        self.assertNotIn("automerge 7", self.status(agent_review(), **behind)["next"])
+        nxt = self.status(agent_review("request-changes"), FAKE_GH_NO_AUTO="1", **behind)["next"]
+        self.assertIn("fix the agent review's findings", nxt)
+
+    def test_status_of_a_closed_pr_asks_for_nothing(self):
+        self.assertIn("closed", self.status(FAKE_GH_PR_STATE="CLOSED")["next"])
+
+    def test_status_asks_for_the_agent_review_first(self):
+        for reviews, state, hint in (([], "missing", "reviewer agent"),
+                                     ([agent_review(commit="old999")], "outdated", "--disable-auto"),
+                                     ([agent_review("request-changes")], "changes_requested", "fix")):
+            out = json.loads(self.run_flow("status", "7", env={
+                "FAKE_GH_REVIEW": "APPROVED", "FAKE_GH_REVIEWS": json.dumps(reviews)}).stdout)
+            self.assertEqual(out["agent_review"], state)
+            self.assertIn(hint, out["next"])
+        out = json.loads(self.run_flow("status", "7", env=dict(REVIEWED, FAKE_GH_REVIEW="APPROVED",
+                                                               FAKE_GH_NO_AUTO="1")).stdout)
+        self.assertEqual(out["agent_review"], "done")
+        self.assertIn("gh_flow.py automerge 7", out["next"])
 
     def test_review_never_approves(self):
         report = self.repo / "review.md"
         report.write_text("Verdict: request changes")
-        res = self.run_flow("review", "7", "--file", str(report), "--event", "approve", ok=False)
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "approve", "--commit", "abc123",
+                            ok=False)
         self.assertEqual(res.returncode, 2)
         self.assertIn("never approve", res.stderr)
-        self.run_flow("review", "7", "--file", str(report), "--event", "request-changes")
-        rv = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][0]
-        self.assertIn("--request-changes", rv["argv"])
-        self.assertEqual(rv["body"], "Verdict: request changes")
+        self.run_flow("review", "7", "--file", str(report), "--event", "request-changes", "--commit", "abc123")
+        rv = self.posts()[0]
+        self.assertIn("<!-- factory-agent-review verdict=request-changes -->", rv["body"])
 
-    def test_review_falls_back_to_comment_on_own_pr(self):
+    def test_requested_changes_are_posted_as_a_comment_with_a_banner(self):
         report = self.repo / "review.md"
         report.write_text("Major: something")
-        res = self.run_flow("review", "7", "--file", str(report), "--event", "request-changes",
-                            env={"FAKE_GH_OWN_PR": "1"})
-        out = json.loads(res.stdout)
-        self.assertEqual(out["event"], "comment")
-        self.assertTrue(out["fallback"])
-        posted = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][-1]
-        self.assertIn("--comment", posted["argv"])
-        self.assertTrue(posted["body"].startswith("> **Verdict: request changes**"))
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "request-changes", "--commit", "abc123")
+        self.assertEqual(json.loads(res.stdout)["event"], "request-changes")
+        posted = self.posts()[-1]
+        self.assertIn("event=COMMENT", posted["argv"])    # a formal request could never be lifted by an agent
+        self.assertTrue(posted["body"].startswith("> **Verdict: request changes.**"))
         self.assertIn("Major: something", posted["body"])
+        self.assertIn("<!-- factory-agent-review verdict=request-changes -->", posted["body"])
+
+    def test_status_hints_for_every_state(self):
+        """No hint may lead to an unreviewed merge while auto-merge is on, and none may loop."""
+        reviews = {"missing": [], "untrusted": [agent_review(association="NONE")],
+                   "outdated": [agent_review(commit="old999")],
+                   "changes_requested": [agent_review("request-changes")], "done": [agent_review()]}
+        cases = itertools.product(reviews, (True, False), ("BLOCKED", "BEHIND", "DIRTY", "FAILING"), ("0", "1"))
+        for agent, auto, merge, approvals in cases:
+            with self.subTest(agent=agent, auto=auto, merge=merge, approvals=approvals):
+                env = {"FAKE_GH_MERGE_STATE": merge, "FAKE_GH_APPROVALS": approvals, "FAKE_GH_REVIEW": ""}
+                if merge == "FAILING":
+                    env["FAKE_GH_CODEQL"] = "FAILURE"
+                if not auto:
+                    env["FAKE_GH_NO_AUTO"] = "1"
+                out = self.status(*reviews[agent], **env)
+                nxt, warning = out["next"], out.get("warning", "")
+                self.assertEqual(out["agent_review"], agent)
+                needs_push = merge in ("DIRTY", "FAILING") or agent == "changes_requested"
+                self.assertEqual("--disable-auto" in nxt, auto and (needs_push or agent != "done"))
+                self.assertEqual("auto-merge is on but" in warning, auto and agent != "done")
+                if needs_push or agent != "done":
+                    self.assertIn("reviewer agent", nxt)
+                # A re-run alone can complete the merge, so only a reviewed commit may get that advice.
+                self.assertEqual("gh run rerun" in nxt, merge == "FAILING" and agent == "done")
+                old_request = agent_review(commit="old999", marker=False, state="CHANGES_REQUESTED", login="ana")
+                with_request = self.status(old_request, *reviews[agent], **env)["next"]
+                self.assertEqual("reviewer agent" in with_request, merge == "FAILING" or agent != "done")
+                if merge == "BEHIND" and agent == "outdated" and auto:
+                    self.assertLess(nxt.index("--disable-auto"), nxt.index("run `gh pr update-branch"))
+                if not auto and approvals == "0" and agent == "done" and not needs_push:
+                    self.assertIn("ask the owner", nxt)
+
+    def test_status_checks_unreadable_rules_before_auto_merge(self):
+        nxt = self.status(agent_review(), FAKE_GH_NO_AUTO="1", FAKE_GH_MERGE_STATE="BEHIND", FAKE_GH_REVIEW="",
+                          FAKE_GH_RULES_FAIL="1")["next"]
+        self.assertLess(nxt.index("check the approval rules"), nxt.index("automerge 7"))
+
+    def test_status_of_a_draft_says_to_mark_it_ready(self):
+        for merge in ("BLOCKED", "BEHIND"):
+            nxt = self.status(agent_review(), FAKE_GH_NO_AUTO="1", FAKE_GH_DRAFT="1", FAKE_GH_MERGE_STATE=merge)["next"]
+            self.assertIn("gh pr ready 7", nxt)
+            self.assertNotIn("automerge", nxt)
+
+    def test_status_handles_changes_requested_by_people(self):
+        def person(commit="abc123", association="MEMBER", marker=False):
+            return agent_review(commit=commit, association=association, marker=marker, state="CHANGES_REQUESTED",
+                                login="ana")
+        self.assertIn("push", self.status(agent_review(), person())["next"])
+        nxt = self.status(person("old999"), agent_review())["next"]     # addressed and reviewed: do not loop
+        self.assertIn("review the current commit", nxt)
+        self.assertIn("--disable-auto", nxt)
+        self.assertNotIn("reviewer agent", nxt)
+        # A formal request left by an agent account, which only GitHub's own decision reports.
+        nxt = self.status(person("old999", marker=True), agent_review(), FAKE_GH_REVIEW="CHANGES_REQUESTED")["next"]
+        self.assertIn("dismiss", nxt)
+        for ignored in (person(association="NONE"), person("old999", marker=True)):
+            self.assertEqual(self.status(agent_review(), ignored)["next"], "waiting for human approval")
 
     def test_status_next_step(self):
-        out = json.loads(self.run_flow("status", "7").stdout)
+        out = json.loads(self.run_flow("status", "7", env=REVIEWED).stdout)
         self.assertEqual(out["next"], "waiting for human approval")
         out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_CODEQL": "FAILURE"}).stdout)
         self.assertEqual(out["failing"], ["codeql"])
-        out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED"}).stdout)
+        out = json.loads(self.run_flow("status", "7", env=dict(REVIEWED, FAKE_GH_REVIEW="APPROVED")).stdout)
         self.assertIn("auto-merge will merge", out["next"])
 
     # TC54
     def test_status_warns_when_no_approval_required(self):
-        none = {"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""}  # GitHub returns "" when none is required
+        none = {**REVIEWED, "FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""}  # GitHub returns "" when none is required
         out = json.loads(self.run_flow("status", "7", env=none).stdout)
         self.assertEqual((out["approval_required"], out["review"]), (False, "NOT_REQUIRED"))
         self.assertIn("0 approvals", out["warning"])
-        self.assertIn("merge without review", out["next"])
+        self.assertIn("merge without human approval", out["next"])
         self.assertNotIn("waiting for human approval", out["next"])
         rules = [c["argv"] for c in self.calls() if c["argv"][0] == "api"]
         self.assertEqual(rules, [["api", "repos/{owner}/{repo}/rules/branches/main"]])
@@ -264,23 +469,20 @@ class GhFlowTest(unittest.TestCase):
         res = self.run_flow("pr", "docs/specs/100-export-csv",
                             env={"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""})
         out = json.loads(res.stdout)
-        self.assertEqual((out["approval_required"], out["auto_merge"]), (False, True))
-        self.assertIn("auto-merge will merge without review", out["warning"])
-        kinds = [c["argv"][:2] for c in self.calls()]
-        self.assertLess(kinds.index(["api", "repos/{owner}/{repo}/rules/branches/main"]),
-                        kinds.index(["pr", "merge"]))  # checked before an instant merge can happen
+        self.assertEqual((out["approval_required"], out["auto_merge"]), (False, False))
+        self.assertIn("0 approvals", out["warning"])
 
     # TC56
     def test_status_waits_when_rules_or_review_decision_require_approval(self):
         for env in ({"FAKE_GH_APPROVALS": "1", "FAKE_GH_REVIEW": ""},
                     {"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": "REVIEW_REQUIRED"}):
-            out = json.loads(self.run_flow("status", "7", env=env).stdout)
+            out = json.loads(self.run_flow("status", "7", env={**REVIEWED, **env}).stdout)
             self.assertEqual((out["approval_required"], out["next"]), (True, "waiting for human approval"), env)
             self.assertNotIn("warning", out)
 
     # TC57
     def test_rules_lookup_failure_falls_back_to_review_decision(self):
-        res = self.run_flow("status", "7", env={"FAKE_GH_RULES_FAIL": "1"})
+        res = self.run_flow("status", "7", env=dict(REVIEWED, FAKE_GH_RULES_FAIL="1"))
         self.assertEqual(json.loads(res.stdout)["next"], "waiting for human approval")
         self.assertIn("could not read the branch rules", res.stderr)
 
@@ -289,7 +491,7 @@ class GhFlowTest(unittest.TestCase):
         self.run_flow("issue", "docs/specs/0001-export-csv")
         out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv",
                                        env={"FAKE_GH_VIEW_FAIL": "1", "FAKE_GH_APPROVALS": "0"}).stdout)
-        self.assertEqual((out["pr"], out["auto_merge"], out["approval_required"]), (7, True, None))
+        self.assertEqual((out["pr"], out["auto_merge"], out["approval_required"]), (7, False, None))
         self.assertIn("could not confirm", out["warning"])
         state = json.loads((self.repo / "docs/specs/100-export-csv/.github-flow.json").read_text())
         self.assertEqual(state["pr"], 7)
