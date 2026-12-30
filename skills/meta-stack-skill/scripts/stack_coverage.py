@@ -120,7 +120,7 @@ def main(argv=None) -> int:
         "language_skill": lang, "framework_skill": fw,
         "scaffold_pack": {"exists": pack.is_dir(), "path": str(pack)},
         "missing": missing, "reinstall_needed": reinstall, "action": action,
-    }, indent=2))
+    }, separators=(",", ":")))
     return 0
 
 

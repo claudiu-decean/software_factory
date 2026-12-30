@@ -82,6 +82,13 @@ class GhFlowTest(unittest.TestCase):
             return []
         return [json.loads(l) for l in self.log.read_text().splitlines()]
 
+    # TC18 (#10 AC2.4): output is compact JSON on one line
+    def test_output_is_compact_json(self):
+        out = self.run_flow("issue", "docs/specs/0001-export-csv").stdout.strip()
+        self.assertEqual(out.count("\n"), 0, out)
+        self.assertNotIn('": ', out)
+        self.assertEqual(json.loads(out)["issue"], 100)
+
     def test_issue_checklist_mode(self):
         (self.spec / "tasks.md").write_text(tasks_md(3))
         out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)

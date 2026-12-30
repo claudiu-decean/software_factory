@@ -27,11 +27,9 @@ metadata:
    goal, ACs covered, the **test-case IDs from `test-plan.md`** it must turn
    green (including integration tests), files likely touched, the verify
    command, and the done check.
-6. **Mark parallelism.** Tag tasks that are independent with `[P]` so
-   multiple agents can work on them at once, each in its own worktree
-   (`gh_flow.py branch <sub-issue#> --worktree`). A
-   `[P]` task, or more than 5 tasks, makes factory-github-flow use
-   **sub-issues** (one issue, branch, and PR per task).
+6. **Mark parallelism.** Tag independent tasks `[P]` so several agents can
+   work on them at once. A `[P]` task, or more than 5 tasks, makes
+   **factory-github-flow** use sub-issues.
 7. **Coverage check.** Every AC maps to at least one task; every task maps
    to an AC or to an enabling need (setup, refactor). List orphans.
 

@@ -42,11 +42,13 @@ READ_ONLY_TOOLS = {
 
 
 def role_prompt(fm: dict, body: str) -> str:
-    skills = fm.get("skills", [])
+    core = fm.get("skills", []) or []
+    on_demand = fm.get("skills_on_demand", []) or []
     lines = [body.strip(), ""]
-    if skills:
-        lines.append("Factory skills for this role (load them when relevant): "
-                     + ", ".join(skills) + ".")
+    if core:
+        lines.append("Core factory skills for this role: " + ", ".join(core) + ".")
+    if on_demand:
+        lines.append("Load on demand when the task needs it: " + ", ".join(on_demand) + ".")
     if fm.get("access") == "read-only":
         lines.append("Access: READ-ONLY. Do not create, edit, or delete files except where "
                      "this prompt explicitly allows docs output.")
@@ -66,7 +68,9 @@ def render_agents(out: Path) -> None:
         if ro:
             claude.append(f"tools: {READ_ONLY_TOOLS['claude']}")
         if fm.get("skills"):
-            claude.append("skills: " + ", ".join(fm["skills"]))
+            # Claude Code preloads these skill bodies into the subagent's context.
+            claude.append("skills:")
+            claude += [f"  - {s}" for s in fm["skills"]]
         claude += ["---", HEADER_MD.format(src=rel), prompt]
         write(out / ".claude/agents" / f"{name}.md", "\n".join(claude))
 

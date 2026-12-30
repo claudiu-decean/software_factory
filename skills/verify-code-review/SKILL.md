@@ -43,10 +43,8 @@ metadata:
    first. Check the PR's test-plan table: every AC has green tests, and
    boundary ACs have integration tests.
 6. **Post to the PR** (when reviewing a GitHub PR) with
-   **factory-github-flow**:
-   `gh_flow.py review <pr> --file review.md --event request-changes` if any
-   finding is a Blocker or Major, otherwise `--event comment`. Never approve:
-   the human approves, and then auto-merge merges.
+   **factory-github-flow** (step 4, `review`): request changes for any
+   Blocker or Major finding. Never approve; the human does.
 
 ## Severity rubric
 | Level | Meaning | Merge? |

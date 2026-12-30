@@ -39,6 +39,11 @@ The agent sees only `name` and `description` until it loads the skill.
   sharp edges).
 - Put long checklists and reference material in `references/` and link them
   from the step that needs them. Links go only one level deep.
+- A procedure lives in one skill. Other skills point to it in one line
+  ("Open the PR with **factory-github-flow** (step 3)") rather than
+  restating it, so copies cannot drift.
+- Agent roles preload at most 2 core skills (`skills`). List the rest in
+  `skills_on_demand`, which the role prompt names but does not load.
 - Put output skeletons in `templates/`, and deterministic or fragile
   operations in `scripts/` (stdlib Python or POSIX shell, with clear errors
   and a `--dry-run` where they write).

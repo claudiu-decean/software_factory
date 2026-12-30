@@ -53,8 +53,9 @@ metadata:
 
 ## Agents and commands
 - Agents: `agents/<name>.md` with frontmatter `name`, `description`,
-  `access` (`read-only` | `read-write`), and `skills` (list); the body is the
-  role prompt.
+  `access` (`read-only` | `read-write`), `skills` (at most 2 core skills,
+  preloaded on every spawn), and `skills_on_demand` (named in the prompt,
+  loaded only when needed); the body is the role prompt.
 - Commands: `commands/<name>.md` with frontmatter `description` and
   `argument-hint`, and a body that uses `$ARGUMENTS`. Keep commands thin:
   they invoke a skill.

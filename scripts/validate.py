@@ -40,6 +40,7 @@ MAX_LINES = 500
 MAX_DESC = 500
 MAX_LISTING = 8000
 OVERLAPS = EVALS / "overlaps.json"
+MAX_PRELOAD = 2  # skill bodies an agent role loads on every spawn
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -210,6 +211,27 @@ def validate_skills() -> set[str]:
     return names
 
 
+def agent_errors(fm: dict, skills: set[str]) -> list[str]:
+    """Frontmatter rules for agents/*.md. `skills` are preloaded on every spawn, so keep them few."""
+    out: list[str] = []
+    if not fm.get("description"):
+        out.append("description is required")
+    if fm.get("access") not in ("read-only", "read-write"):
+        out.append("access must be read-only or read-write")
+    preload = fm.get("skills", []) or []
+    on_demand = fm.get("skills_on_demand", []) or []
+    if len(preload) > MAX_PRELOAD:
+        out.append(f"preloads {len(preload)} skills (at most {MAX_PRELOAD}); "
+                   "move the rest to skills_on_demand")
+    for s in list(preload) + list(on_demand):
+        if s not in skills:
+            out.append(f"unknown skill {s!r}")
+    both = sorted(set(preload) & set(on_demand))
+    if both:
+        out.append(f"skills listed in both skills and skills_on_demand: {both}")
+    return out
+
+
 def validate_agents(skills: set[str]) -> None:
     for md in md_files(AGENTS):
         try:
@@ -219,13 +241,8 @@ def validate_agents(skills: set[str]) -> None:
             continue
         if fm.get("name") != md.stem:
             err(md, "name must equal file name")
-        if not fm.get("description"):
-            err(md, "description is required")
-        if fm.get("access") not in ("read-only", "read-write"):
-            err(md, "access must be read-only or read-write")
-        for s in fm.get("skills", []) or []:
-            if s not in skills:
-                err(md, f"unknown skill {s!r}")
+        for e in agent_errors(fm, skills):
+            err(md, e)
         if not body.strip():
             err(md, "empty role prompt")
 

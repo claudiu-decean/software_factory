@@ -64,12 +64,10 @@ skip a gate silently; if you skip one, say so and say why.
 | 9 | Document | ship-documentation | README/CHANGELOG/API docs updated |
 | 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; **auto-merge enabled** |
 | 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
-| 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges (squash) and closes the issue |
+| 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges and closes the issue |
 
-Steps 2 and 6 need an authenticated `gh` and a GitHub remote. For parallel
-work (sub-issues, several agents), use `branch --worktree`: one worktree
-per issue. After step 12, run `gh_flow.py cleanup <pr>`. Use
-`gh_flow.py status <pr>` to see what blocks the merge.
+Steps 2, 6, and 10–12 follow **factory-github-flow**, including parallel
+work, watching a PR, and cleanup after the merge.
 
 **Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
 existing bug issue) → `branch <issue#> --type fix` → build-implement-tdd

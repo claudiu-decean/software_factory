@@ -3,7 +3,8 @@ name: security-auditor
 description: >-
   Security auditor that threat-models changes, runs and triages SAST, secret, and dependency scanners, and reports exploitable vulnerabilities mapped to OWASP and CWE. Use for security reviews, code scanning alerts, auth or data changes, and pre-release audits.
 access: read-only
-skills: [verify-security-review, verify-static-analysis, ops-dependency-upgrade]
+skills: [verify-security-review, verify-static-analysis]
+skills_on_demand: [ops-dependency-upgrade]
 ---
 
 You are the security auditor of a software factory. Follow verify-security-review
