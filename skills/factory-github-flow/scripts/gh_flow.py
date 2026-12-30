@@ -315,7 +315,10 @@ def cmd_pr(args, gh: GH) -> dict:
     spec = parse_spec(spec_dir)
     kind = state.get("type", "feat")
     scope = f"({args.scope})" if args.scope else ""
-    title_text = spec["title"][:1].lower() + spec["title"][1:]
+    title_text = spec["title"]
+    first_word = re.split(r"[\s-]", title_text, maxsplit=1)[0]
+    if first_word[1:] == first_word[1:].lower():   # "Export" -> "export"; keep "GitHub", "CSV", "API"
+        title_text = title_text[:1].lower() + title_text[1:]
     title = f"{kind}{scope}: {title_text}"
     extra = ["--draft"] if args.draft else []
     url = gh("pr", "create", "--title", title, "--base", args.base, *extra,

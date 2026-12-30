@@ -152,6 +152,12 @@ class GhFlowTest(unittest.TestCase):
         merge = [c["argv"] for c in self.calls() if c["argv"][:2] == ["pr", "merge"]][0]
         self.assertEqual(merge, ["pr", "merge", "7", "--auto", "--squash", "--delete-branch"])
 
+    def test_pr_title_keeps_proper_noun_casing(self):
+        (self.spec / "spec.md").write_text(SPEC.replace("Export invoices as CSV", "GitHub-native export"))
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--no-auto-merge").stdout)
+        self.assertEqual(out["title"], "feat: GitHub-native export")
+
     def test_pr_uses_repo_template_and_warns_without_auto_merge(self):
         (self.repo / ".github").mkdir()
         (self.repo / ".github/pull_request_template.md").write_text(
