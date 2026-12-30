@@ -24,6 +24,7 @@
     "Issue has AC checkboxes; uses sub-issues for more than 5 tasks or any [P] task",
     "Spec folder renamed to <issue#>-<slug>, with the issue link in spec.md and status.md",
     "Branch created with `gh issue develop` (linked to the issue)",
-    "PR body has Closes #n and the test plan; auto-merge enabled; never approves or merges manually"
+    "PR body has Closes #n and the test plan; never approves or merges manually",
+    "Gets a separate reviewer agent's review of the PR's current commit, without asking the user again, and posts it before enabling auto-merge with `gh_flow.py automerge`"
   ]
 }

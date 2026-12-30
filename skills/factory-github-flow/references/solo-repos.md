@@ -8,4 +8,5 @@ author.
   plain comment that starts with a **Verdict: request changes** banner. The
   output carries `"fallback": true`.
 - Treat that comment as blocking, exactly like a requested-changes review:
-  do not ask the human to approve until the findings are fixed.
+  `automerge` refuses, and do not ask the human to approve, until the findings
+  are fixed and a new review is posted.

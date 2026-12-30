@@ -49,8 +49,8 @@ Then, in any of the four tools:
 - **New project:** `/new-project billing-api python` (on Codex: `$factory-new-project ...`)
 - **Feature, end to end on GitHub:** `/feature <idea>`. It goes through spec
   (your approval), GitHub issue, test plan, linked branch, TDD with unit and
-  integration tests, PR with `Closes #n` and auto-merge, and a review
-  posted on the PR. It stops for your PR approval; GitHub then merges and
+  integration tests, PR with `Closes #n`, and a mandatory review by a
+  separate agent before auto-merge is turned on. It stops for your PR approval; GitHub then merges and
   closes the issue.
 - **Existing repo:** `/bootstrap`, then `/spec <feature>`, `/plan`,
   `/implement`, `/review`, `/secure`, `/ship`
@@ -64,7 +64,7 @@ Then, in any of the four tools:
 | Factory | `factory-workflow` | Orchestrator: routes work, enforces gates, keeps state in `docs/specs/<id>/` |
 | | `factory-new-project` | Greenfield scaffold: 6 stacks, CI, CodeQL, Semgrep, gitleaks, dependency review, Scorecard, SBOM, release-please, repo protections |
 | | `factory-bootstrap` | Onboard an existing repo: verified `AGENTS.md`, gap report, optional retrofit |
-| | `factory-github-flow` | Issue from spec (checklist or sub-issues), linked branch, PR with auto-merge, review posted on the PR, status |
+| | `factory-github-flow` | Issue from spec (checklist or sub-issues), linked branch, PR, mandatory agent review, then auto-merge, status |
 | Define | `define-requirements-spec` | Stories and Given/When/Then acceptance criteria; approval gate |
 | | `define-architecture-design` | Options, trade-offs, interfaces, ADRs, rollout and rollback |
 | | `define-test-plan` | Test cases per acceptance criterion; integration tests required at boundaries |

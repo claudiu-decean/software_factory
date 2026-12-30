@@ -2,7 +2,7 @@
 name: factory-github-flow
 description: >-
   Runs a feature's GitHub side with gh_flow.py: issue, linked branch or
-  worktree, PR with auto-merge, posted reviews, PR status. Use for "create
+  worktree, PR, agent review, auto-merge, PR status. Use for "create
   issue", "open a PR", or a stuck PR. Not for writing a review (use
   verify-code-review).
 license: MIT
@@ -10,7 +10,7 @@ metadata:
   phase: factory
   version: 1.0.0
   inputs: docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number
-  outputs: GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json
+  outputs: GitHub issue (+ sub-issues), linked branch, PR, agent review, auto-merge, .github-flow.json
   next: define-test-plan, build-implement-tdd, verify-code-review
 ---
 
@@ -31,12 +31,12 @@ commit it with the spec.
 4. Repo settings: auto-merge allowed, plus a `main` ruleset with required
    checks and one approval. `../factory-new-project/scripts/github_setup.sh`
    sets these up. Without the ruleset, or with one that asks for 0
-   approvals, auto-merge would merge without a review, so warn the user.
+   approvals, nothing waits for a human, so warn the user.
 
 ## The flow
 ```
-spec approved ─► 1 issue ─► (test plan, tasks) ─► 2 linked branch ─► TDD ─► 3 PR + auto-merge
-             ─► 4 agent review posted ─► human approves ─► GitHub merges ─► issue closes
+spec approved ─► 1 issue ─► (test plan, tasks) ─► 2 linked branch ─► TDD ─► 3 PR
+             ─► 4 agent review posted ─► auto-merge on ─► human approves ─► GitHub merges ─► issue closes
 ```
 
 ### 1. Create the issue (after the spec gate)
@@ -83,22 +83,34 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
 - The title is a Conventional Commit (`feat(scope): ...`). The body has a
   summary, `Closes #<issue>` (plus every sub-issue), the **test-plan table**,
   and the remaining sections of the repo's PR template.
-- Then the script **enables auto-merge** (squash, delete branch). GitHub
-  merges when the required checks are green and the approvals the base branch
-  asks for are in. **If it asks for none**, the output has
-  `"approval_required": false` and a `warning`: tell the user at once, because
-  the PR will merge without review. A
-  draft PR skips auto-merge; when it is ready, run `gh pr ready <n>` and then
-  `gh_flow.py automerge <n>`.
+- Auto-merge stays **off** until the agent review is posted (step 4). If the
+  output has `"approval_required": false` and a `warning`, tell the user at
+  once: the agent review is then the only review before the merge.
 
-### 4. Post the review (reviewer agent)
-```bash
-python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-changes
-```
-- Use `request-changes` for Blocker or Major findings; use `comment`
-  otherwise.
+### 4. Get the agent review (mandatory for every PR)
+1. Start a **separate reviewer agent** on the PR (the `reviewer` role, with
+   verify-code-review). Using this flow *is* the user's request for that
+   agent, so start it without asking again. The author's own check does not
+   count. Without subagents, use a fresh session; if that is impossible too,
+   stop and tell the user.
+2. Post its report unedited, with the commit it reviewed:
+   ```bash
+   python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-changes --commit <sha>
+   ```
+   Use `request-changes` for Blocker or Major findings, `comment` otherwise.
+3. Fix the findings and push. Every push needs a new review, because the
+   review counts only for the commit it was posted on.
+4. Turn on auto-merge (squash, delete branch):
+   ```bash
+   python3 scripts/gh_flow.py automerge <pr>
+   ```
+   It refuses when the review is missing, outdated, or requests changes.
+   GitHub then merges once the checks are green and any approval the base
+   branch asks for is in. For a draft PR, run `gh pr ready <pr>` first.
+
 - **Agents never approve.** The script refuses `approve`. Approval is the
   human gate (and GitHub blocks approving your own PR).
+- To push after auto-merge is on, first run `gh pr merge <pr> --disable-auto`.
 - **Solo repos** (the agent is the PR author): the output says
   `"fallback": true`; see [references/solo-repos.md](references/solo-repos.md).
 
@@ -106,7 +118,7 @@ python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-
 ```bash
 python3 scripts/gh_flow.py status <pr>
 ```
-It returns the review decision, check results, failing checks, the
+It returns the agent review's state, the review decision, check results, failing checks, the
 auto-merge state, and a `next` hint. Act on that hint:
 - Behind main: `gh pr update-branch <pr> --rebase`. Auto-merge waits for it
   when the ruleset requires up-to-date branches.
@@ -114,7 +126,7 @@ auto-merge state, and a `next` hint. Act on that hint:
 - Changes requested: address the comments, push, and re-request review.
 - Waiting: tell the user the PR is ready for their approval.
 - No approval required (`warning`): never say it is waiting for approval; say
-  that it merges, or can be merged, without review.
+  that it merges, or can be merged, without human approval.
 
 ### 6. Clean up after the merge
 ```bash
@@ -125,6 +137,9 @@ there are uncommitted changes, unless `--force`), deletes the local branch,
 prunes stale remote branches, and fast-forwards `main` if it is checked out.
 
 ## Rules
+- No merge without a separate agent's review, on any track. Never enable
+  auto-merge with `gh pr merge` directly, because that skips the check. Only the
+  user can waive the review, explicitly and for a named PR.
 - Never merge manually, never use admin bypass, and never force-push the PR
   branch once review has started (`--force-with-lease` only before that).
 - One spec, one issue, one PR (or one per sub-issue). Do not reuse branches.
@@ -136,8 +151,10 @@ prunes stale remote branches, and fast-forwards `main` if it is checked out.
 ## Definition of done
 - [ ] Issue exists and is linked in `spec.md` and `status.md`; folder renamed to `<n>-<slug>`
 - [ ] Branch created through `gh issue develop` (visible on the issue)
-- [ ] PR opened with `Closes #n`, the test plan, and auto-merge enabled (or the reason it is not)
-- [ ] Agent review posted to the PR; the human approval requested, or the
+- [ ] PR opened with `Closes #n` and the test plan
+- [ ] A separate reviewer agent's review of the final commit is posted, its
+      Blocker and Major findings are fixed, and auto-merge is enabled
+- [ ] The human approval requested, or the
       user told that none is required
 - [ ] `status` shows MERGED, or the open blocker is reported to the user
 - [ ] After merge, `cleanup` ran: no stale worktree or branch; `main` up to date

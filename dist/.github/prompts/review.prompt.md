@@ -9,4 +9,5 @@ Use the verify-code-review skill to review: ${input:args} (if empty: the current
 Stay read-only on files. Report the findings most severe first, with file:line and a
 fix, and end with a verdict. If the target is a GitHub PR, post the report with
 factory-github-flow (`gh_flow.py review <pr> --file <report> --event request-changes`
-if there are Blocker or Major findings, otherwise `--event comment`). Never approve.
+if there are Blocker or Major findings, otherwise `--event comment`; add
+`--commit <the SHA you reviewed>`). Never approve.

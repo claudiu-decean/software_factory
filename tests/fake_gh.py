@@ -74,11 +74,14 @@ elif cmd == ["pr", "view"] and "headRefName" in " ".join(args):
 elif cmd == ["pr", "view"] and os.environ.get("FAKE_GH_VIEW_FAIL"):
     print("HTTP 502: Bad Gateway", file=sys.stderr)
     sys.exit(1)
+elif cmd == ["pr", "view"] and args[-1] == ".headRefOid":
+    print("abc123")
 elif cmd == ["pr", "view"]:
     print(json.dumps({
         "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False, "baseRefName": "main",
         "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": os.environ.get("FAKE_GH_MERGE_STATE", "BLOCKED"),
-        "autoMergeRequest": {"mergeMethod": "SQUASH"},
+        "autoMergeRequest": None if os.environ.get("FAKE_GH_NO_AUTO") else {"mergeMethod": "SQUASH"},
+        "headRefOid": "abc123", "reviews": json.loads(os.environ.get("FAKE_GH_REVIEWS", "[]")),
         "statusCheckRollup": [{"name": "ci", "conclusion": "SUCCESS"},
                               {"name": "codeql", "conclusion": os.environ.get("FAKE_GH_CODEQL", "SUCCESS")}],
     }))
