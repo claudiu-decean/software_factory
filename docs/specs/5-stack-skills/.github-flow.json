@@ -1,0 +1,14 @@
+{
+  "issue": 5,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/5",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "feat",
+  "complete": true,
+  "branch": "feat/5-stack-skills",
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/5-stack-skills",
+  "pr": 7,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/7",
+  "auto_merge": false
+}

@@ -59,7 +59,25 @@ The agent sees only `name` and `description` until it loads the skill.
 - Delegate to narrow subagents for parallel or noisy work (searching,
   reviewing). Summarize their results back.
 
-## 7. Evals
+## 7. Stack skills
+- Two levels only: `stack-<lang>` (it matches the scaffold pack name) and
+  `stack-<lang>-<framework>`. Use `metadata.phase: stack`.
+- Required metadata: `stack` (plus `framework`), `sources` (official https
+  docs, release notes), and `verified` (YYYY-MM-DD). The validator rejects
+  a skill without them.
+- Fixed sections, so agents know where to look:
+  - **Language:** Toolchain · Project layout · Lint, format, and types ·
+    Unit tests · Integration tests · Security · Dependencies · Packaging,
+    Docker, and CI · Observability · Common mistakes · Definition of done.
+  - **Framework:** When to use / when not · topic sections · Testing ·
+    Security · Common mistakes · Definition of done.
+- Open with a "Template baseline vs current" note: what the scaffold pins,
+  and what is current on the verified date.
+- Every scaffold pack must have a language skill (validator-enforced). New
+  gaps are filled with **meta-stack-skill**; start from
+  `skills/meta-stack-skill/templates/stack-skill.md`.
+
+## 8. Evals
 Every skill has `evals/<name>.md`: three trigger prompts, one non-trigger
 prompt, and an expected-behavior checklist. Run them in at least two tools
 when you change a skill.

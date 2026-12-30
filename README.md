@@ -86,7 +86,10 @@ Then, in any of the four tools:
 | | `ops-dependency-upgrade` | CVE triage, risk-batched upgrades |
 | | `ops-database-migration` | Expand/contract, zero downtime |
 | | `ops-runbook-authoring` | Runbooks an on-call engineer can follow |
+| Stack | `stack-python`, `stack-typescript-node`, `stack-go`, `stack-java-kotlin`, `stack-dotnet`, `stack-rust` | Detailed, source-cited language practice: toolchain, layout, lint and types, unit **and integration** tests, security, dependencies, packaging, CI, observability |
+| | `stack-python-pytorch` | PyTorch: wheels per platform, reproducibility, training loop and AMP, checkpointing, model testing in CPU CI, `torch.compile`, DDP/FSDP, safe loading, export |
 | Meta | `meta-skill-authoring` | Extend the factory correctly |
+| | `meta-stack-skill` | A project needs a stack or framework the factory lacks: draft the skill in a factory worktree, open a reviewed PR, continue with the draft, reinstall after merge |
 
 **Agents:** product-analyst, architect, implementer, reviewer (read-only),
 security-auditor (read-only), qa-engineer, tech-writer, release-manager,
@@ -96,6 +99,19 @@ sre (read-only).
 `/review`, `/secure`, `/ship`, `/incident`, `/upgrade-deps`.
 
 The lifecycle diagram and the gates are in [docs/workflow.md](docs/workflow.md).
+
+### Stack skills that grow with your projects
+`factory-new-project` and `factory-bootstrap` check whether the chosen stack
+and framework are covered:
+```bash
+python3 skills/meta-stack-skill/scripts/stack_coverage.py --stack python --framework fastapi
+```
+If a `stack-*` skill is missing, **meta-stack-skill** drafts it in a
+worktree of this repo, cites official docs, and opens a PR through the
+GitHub flow. The project continues on the draft. Once you approve and the
+PR merges, the agent runs `git pull` and `scripts/install.sh --global`.
+`install.sh` records where this repo lives in
+`~/.software-factory/factory-root`, so skills can find it.
 
 ## New projects: what you get
 

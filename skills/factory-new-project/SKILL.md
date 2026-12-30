@@ -35,6 +35,21 @@ Ask in one batch; offer the recommended default for each:
 5. **GitHub**: owner/org, visibility (private default), create now? (y/n)
 6. **Container**: ship a Docker image? (adds Dockerfile, hadolint, Trivy)
 7. **Code owners**: GitHub handle(s) or team for CODEOWNERS
+8. **Main framework** (if any): web framework, ORM, or ML framework (e.g.
+   fastapi, nextjs, spring-boot, pytorch)
+
+## Step 1b: Stack coverage (before scaffolding)
+```bash
+python3 ../meta-stack-skill/scripts/stack_coverage.py --stack <stack> [--framework <framework>]
+```
+- `action: none`: load the detailed skill **stack-<stack>** (and
+  **stack-<stack>-<framework>**) and follow it for every later step.
+- `missing` is non-empty: run **meta-stack-skill**. It drafts the missing
+  skill (and, for a new language, the scaffold pack) in a factory worktree
+  and opens a factory PR. Continue this project **with the draft**. After
+  the PR merges, the factory is pulled and reinstalled.
+- `reinstall_needed`: run `<factory_root>/scripts/install.sh --global`,
+  then continue.
 
 ## Step 2: Scaffold (deterministic, use the script)
 ```bash
@@ -50,8 +65,10 @@ with `--dry-run`. What gets generated is listed in
 
 ## Step 3: Make it real
 1. `cd <path> && git init -b main` (the script does this unless `--no-git`).
-2. Read the stack guide: `references/stacks/<stack>.md`. Create the minimal
-   app/lib skeleton described there (one module, one passing test).
+2. Follow the stack skill `stack-<stack>` (Project layout and Toolchain
+   sections, plus the framework skill if one applies). Create the minimal
+   app or library skeleton it describes: one module and one passing test,
+   plus one integration test if the project has a boundary.
 3. Run `make setup` then `make lint typecheck test build`. Fix until green.
    If a toolchain is missing locally, say so and tell the user how to install it.
 4. Install hooks: `pre-commit install` (if pre-commit is available).
@@ -77,8 +94,11 @@ Run **define-requirements-spec** for the first feature. Write
 `docs/specs/0001-<slug>/` and start the **factory-workflow** Full track.
 
 ## Rules
-- Prefer the stack's mainstream, maintained tools (listed in the stack guide).
-  Do not invent new tooling.
+- Prefer the stack's mainstream, maintained tools (listed in the stack
+  skill). Do not invent new tooling.
+- If the stack skill's "Template baseline vs current" note says the
+  scaffold pins an outdated or unsupported version, bump it in the new
+  project (and open a factory issue to bump the template).
 - Strict by default: type checking strict, warnings as errors in CI, coverage
   reported.
 - Least-privilege CI: `permissions: contents: read` at the top level, and
@@ -87,6 +107,7 @@ Run **define-requirements-spec** for the first feature. Write
   commands work locally, in CI, and for every agent.
 
 ## Definition of done
+- [ ] Stack coverage checked; stack skill loaded (or meta-stack-skill PR opened and the draft followed)
 - [ ] `make setup lint typecheck test build` green locally (or blockers reported)
 - [ ] `pre-commit run --all-files` clean (if available)
 - [ ] Workflows present: ci, codeql, semgrep, dependency-review, secrets,

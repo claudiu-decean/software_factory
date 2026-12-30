@@ -30,6 +30,11 @@ metadata:
 2. **Discover commands.** For each of setup, lint, format, typecheck, test,
    build, run: find the real command and **run it once** to confirm it works.
    Record failures; do not paper over them.
+   Then check **stack coverage** for the detected language and main framework:
+   `python3 ../meta-stack-skill/scripts/stack_coverage.py --stack <lang> --framework <fw>`.
+   Load the matching **stack-*** skills and reference them in `AGENTS.md`.
+   If something is `missing`, offer **meta-stack-skill**, which extends the
+   factory through a reviewed PR.
 3. **Map structure.** Note the main directories, entry points, and where tests
    live. Note generated or vendored paths agents must not edit.
 4. **Write `AGENTS.md`** from [templates/AGENTS.md](templates/AGENTS.md).
@@ -60,3 +65,4 @@ metadata:
 - [ ] Structure map and boundaries filled in
 - [ ] CLAUDE.md / GEMINI.md point to AGENTS.md
 - [ ] Gap list reported to the user (retrofit only if approved)
+- [ ] Stack coverage checked; missing stack skills offered via meta-stack-skill

@@ -19,6 +19,20 @@ flowchart TD
   L -->|GitHub auto-merge, squash| M[merged · branch deleted · issue closed]
 ```
 
+## Self-extension loop (stack skills)
+
+```mermaid
+flowchart LR
+  P[project: stack chosen] --> C{stack_coverage.py}
+  C -- covered --> L[load stack-lang + stack-lang-framework] --> W[continue the project]
+  C -- missing --> M[meta-stack-skill]
+  M --> I[factory issue + worktree] --> D[draft skill, sources, eval] --> PR[factory PR, auto-merge]
+  D -. draft used immediately .-> W
+  PR -->|human approves, CI green| MG[merged] --> R[git pull + install.sh --global + cleanup]
+```
+Installed copies are never edited. Factory changes always arrive as
+reviewed PRs.
+
 ## All skills by phase
 
 ```mermaid
