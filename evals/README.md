@@ -38,10 +38,13 @@ failure. A query that appears in several files runs once.
 - The model matters: haiku under-triggers compared with sonnet (40% vs 80%
   on the same subset). Compare runs on the same model, and use `--runs 3`
   before drawing conclusions from small differences.
-- CI (`trigger-evals` job) runs it on PRs that touch `skills/` or `evals/`
-  when the `ANTHROPIC_API_KEY` secret is set (skipped otherwise). It runs
-  each query once, so it allows 8 points of noise: it fails if the trigger
-  rate drops more than that below `evals/trigger-baseline.json`, or the
-  false-trigger rate rises more than that. The baseline is recorded locally
-  with `--runs 3 --write-baseline evals/trigger-baseline.json` after an
-  intentional change.
+- **Compare, don't trust absolute numbers.** Haiku's rates drift between
+  separate runs (64% and 46% for nearly identical skills, an hour apart), so
+  compare a change against its base in **one** run:
+  `--compare-skills-dir <base skills>` interleaves both sets in the same
+  pool and prints per-skill differences.
+- CI (`trigger-evals` workflow) does exactly that on PRs that touch
+  `skills/` or `evals/`, when the `ANTHROPIC_API_KEY` secret is set (skipped
+  otherwise): the PR's skills against the base branch's, failing if the
+  trigger rate drops more than 5 points or the false-trigger rate rises more
+  than 5 points.

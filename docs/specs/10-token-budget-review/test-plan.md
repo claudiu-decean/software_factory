@@ -18,4 +18,4 @@ Spec: ./spec.md · Issue: #10 · Command: `python3 -m unittest discover -s tests
 | TC12 | AC3.4 | manual | compatibility.md: Claude 1% budget, Codex 0.176 names-only, Copilot locations (official sources); AGENTS templates name the skills | docs/, templates | green |
 | TC13 | AC4.1 | unit | test_eval_file_shape plus the validator over all 34 evals | tests/test_validate_rules.py | green |
 | TC14 | AC4.2 | integration | TriggerEvalsTest with a fake `claude` (shared query runs once, rates, failures) | tests/test_trigger_evals.py | green |
-| TC15 | AC4.3 | integration | test_baseline_gate_fails_on_regression_and_can_be_written; trigger-evals.yml skips without the secret | tests/test_trigger_evals.py, CI | green |
+| TC15 | AC4.3 | integration | test_paired_compare_fails_only_on_regression (PR skills vs base, one interleaved run); trigger-evals.yml skips without the secret | tests/test_trigger_evals.py, CI | green |

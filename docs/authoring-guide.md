@@ -98,6 +98,6 @@ Every session pays for every description, so keep them short:
 ## 8. Evals
 Every skill has `evals/<name>.json` (see `evals/README.md`): at least three
 should-trigger queries, near-miss should-not-trigger queries, and the
-expected-behavior assertions. Measure triggering with
-`python3 scripts/trigger_evals.py --bare` before and after a description
-change, and check output quality in at least two tools.
+expected-behavior assertions. Measure a description change against its base in one run:
+`python3 scripts/trigger_evals.py --bare --compare-skills-dir <base skills>`
+(see `evals/README.md`), and check output quality in at least two tools.

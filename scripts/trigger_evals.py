@@ -13,10 +13,11 @@ should-not-trigger query passes when it is at or below 0.5.
 Usage:
   python3 scripts/trigger_evals.py [--skills a,b] [--runs 1] [--model haiku]
                                    [--jobs 6] [--min-rate 0.8] [--json out.json]
-                                   [--baseline evals/trigger-baseline.json] [--write-baseline FILE]
+                                   [--compare-skills-dir BASE_SKILLS] [--tolerance 0.05]
 Exit 1 when the should-trigger pass rate is below --min-rate, or (with
---baseline) more than --tolerance below the recorded rate, or the
-false-trigger rate is more than --tolerance above it.
+--compare-skills-dir) more than --tolerance below the base skills' rate, or
+the false-trigger rate is more than --tolerance above it. Both sets run in
+the same pool, interleaved, because haiku's rates drift between runs.
 Needs `claude` on PATH (override with $CLAUDE_BIN) and its auth
 (ANTHROPIC_API_KEY in CI). Typical cost: well under $0.01 per query on haiku.
 """
@@ -92,18 +93,7 @@ def invoked_skills(query: str, cwd: str, model: str, timeout: int, turns: int = 
     return skills, cost
 
 
-def run(evals: dict[str, list[dict]], skills_dir: Path, model: str, runs: int, jobs: int,
-        timeout: int, bare: bool = False, turns: int = 4) -> dict:
-    queries = sorted({q["query"] for qs in evals.values() for q in qs})
-    with make_project(skills_dir, bare) as project:
-        tasks = [(q, i) for q in queries for i in range(runs)]
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
-            outs = list(pool.map(lambda t: invoked_skills(t[0], project, model, timeout, turns), tasks))
-    hits: dict[str, list[list[str]]] = defaultdict(list)
-    cost = 0.0
-    for (q, _), (skills, c) in zip(tasks, outs):
-        hits[q].append(skills)
-        cost += c
+def score(evals: dict[str, list[dict]], hits: dict[str, list[list[str]]], runs: int) -> dict:
     per_skill, cases = {}, []
     for name, qs in sorted(evals.items()):
         pos = neg = pos_ok = neg_ok = 0
@@ -123,10 +113,36 @@ def run(evals: dict[str, list[dict]], skills_dir: Path, model: str, runs: int, j
     tt = sum(int(v["trigger"].split("/")[1]) for v in per_skill.values())
     fp = sum(int(v["false_trigger"].split("/")[0]) for v in per_skill.values())
     ft = sum(int(v["false_trigger"].split("/")[1]) for v in per_skill.values())
-    return {"model": model, "runs": runs, "queries": len(queries), "cost_usd": round(cost, 4),
-            "trigger_rate": round(tp / tt, 3) if tt else 1.0,
+    return {"trigger_rate": round(tp / tt, 3) if tt else 1.0,
             "false_trigger_rate": round(fp / ft, 3) if ft else 0.0,
             "per_skill": per_skill, "failures": cases}
+
+
+def run(evals: dict[str, list[dict]], skills_dirs: list[Path], model: str, runs: int, jobs: int,
+        timeout: int, bare: bool = False, turns: int = 4) -> list[dict]:
+    """One report per skills dir. Calls for all dirs share one pool and are interleaved, so a
+    paired comparison sees the same model behavior (haiku drifts between separate runs)."""
+    queries = sorted({q["query"] for qs in evals.values() for q in qs})
+    projects = [make_project(d, bare) for d in skills_dirs]
+    try:
+        tasks = [(k, q) for q in queries for _ in range(runs) for k in range(len(projects))]
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            outs = list(pool.map(
+                lambda t: invoked_skills(t[1], projects[t[0]].name, model, timeout, turns), tasks))
+    finally:
+        for p in projects:
+            p.cleanup()
+    reports = []
+    for k in range(len(projects)):
+        hits: dict[str, list[list[str]]] = defaultdict(list)
+        cost = 0.0
+        for (kk, q), (skills, c) in zip(tasks, outs):
+            if kk == k:
+                hits[q].append(skills)
+                cost += c
+        reports.append({"model": model, "runs": runs, "queries": len(queries), "cost_usd": round(cost, 4),
+                        **score(evals, hits, runs)})
+    return reports
 
 
 def main() -> int:
@@ -140,9 +156,9 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--min-rate", type=float, default=0.8, help="minimum overall should-trigger pass rate")
     ap.add_argument("--json", help="also write the full report to this file")
-    ap.add_argument("--baseline", help="fail on a regression against this recorded result")
-    ap.add_argument("--tolerance", type=float, default=0.05, help="allowed drop against --baseline")
-    ap.add_argument("--write-baseline", help="record this run's rates to this file")
+    ap.add_argument("--compare-skills-dir",
+                    help="also run these (base) skills, interleaved, and fail on a regression against them")
+    ap.add_argument("--tolerance", type=float, default=0.05, help="allowed drop against the base")
     ap.add_argument("--max-turns", type=int, default=4,
                     help="turns allowed, so factory-workflow can route to the specific skill")
     ap.add_argument("--bare", action="store_true", help="empty project, without the AGENTS.md factory line")
@@ -152,7 +168,11 @@ def main() -> int:
     if not evals:
         print("no evals selected", file=sys.stderr)
         return 2
-    report = run(evals, Path(args.skills_dir), args.model, args.runs, args.jobs, args.timeout, args.bare, args.max_turns)
+    dirs = [Path(args.skills_dir)] + ([Path(args.compare_skills_dir)] if args.compare_skills_dir else [])
+    reports = run(evals, dirs, args.model, args.runs, args.jobs, args.timeout, args.bare, args.max_turns)
+    report = reports[0]
+    if len(reports) > 1:
+        report["base"] = {k: reports[1][k] for k in ("trigger_rate", "false_trigger_rate", "per_skill", "cost_usd")}
     if args.json:
         Path(args.json).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for f in report["failures"]:
@@ -160,25 +180,26 @@ def main() -> int:
         print(f"FAIL {f['skill']} ({want}, rate {f['rate']:.2f}, loaded {f['loaded'] or 'none'}): {f['query']}")
     print(f"trigger rate {report['trigger_rate']:.0%} · false-trigger rate {report['false_trigger_rate']:.0%} · "
           f"{report['queries']} queries x {report['runs']} run(s) · {report['model']} · ${report['cost_usd']}")
-    if args.write_baseline:
-        Path(args.write_baseline).write_text(json.dumps({k: report[k] for k in (
-            "model", "runs", "queries", "trigger_rate", "false_trigger_rate")}, indent=2) + "\n", encoding="utf-8")
     code = 0 if report["trigger_rate"] >= args.min_rate else 1
     if code:
         print(f"trigger rate is below --min-rate {args.min_rate:.0%}")
-    if args.baseline:
-        base = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
-        if base.get("model") != report["model"]:
-            print(f"note: baseline was recorded on {base.get('model')}, this run used {report['model']}")
+    if len(reports) > 1:
+        base = reports[1]
+        print(f"base: trigger rate {base['trigger_rate']:.0%} · false-trigger rate "
+              f"{base['false_trigger_rate']:.0%} · ${base['cost_usd']}")
+        for k, v in report["per_skill"].items():
+            if v != base["per_skill"].get(k):
+                b = base["per_skill"].get(k, {})
+                print(f"  {k}: trigger {b.get('trigger')} -> {v['trigger']}, "
+                      f"false {b.get('false_trigger')} -> {v['false_trigger']}")
         if report["trigger_rate"] < base["trigger_rate"] - args.tolerance:
-            print(f"trigger rate {report['trigger_rate']:.0%} is below the baseline {base['trigger_rate']:.0%}")
+            print(f"trigger rate {report['trigger_rate']:.0%} is below the base {base['trigger_rate']:.0%}")
             code = 1
         if report["false_trigger_rate"] > base["false_trigger_rate"] + args.tolerance:
-            print(f"false-trigger rate {report['false_trigger_rate']:.0%} is above the baseline "
+            print(f"false-trigger rate {report['false_trigger_rate']:.0%} is above the base "
                   f"{base['false_trigger_rate']:.0%}")
             code = 1
     return code
-
 
 if __name__ == "__main__":
     sys.exit(main())

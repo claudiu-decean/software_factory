@@ -55,18 +55,22 @@ class TriggerEvalsTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout)
         self.assertIn("should NOT load", p.stdout)
 
-    def test_baseline_gate_fails_on_regression_and_can_be_written(self):
-        self.write("alpha", [("go use:alpha", True), ("miss", True)])            # 50%
-        base = Path(self.tmp.name) / "baseline.json"
-        p, _ = self.run_evals("--min-rate", "0", "--write-baseline", str(base))
+    def test_paired_compare_fails_only_on_regression(self):
+        base = Path(self.tmp.name) / "base-skills"
+        for s in ("alpha", "beta"):
+            (base / s).mkdir(parents=True)
+            (base / s / "SKILL.md").write_text(f"---\nname: {s}\ndescription: x\n---\n")
+        self.write("alpha", [("go use:alpha", True), ("miss", True)])            # 50% on both sides
+        p, r = self.run_evals("--min-rate", "0", "--compare-skills-dir", str(base))
         self.assertEqual(p.returncode, 0, p.stdout)
-        self.assertEqual(json.loads(base.read_text())["trigger_rate"], 0.5)
-        p, _ = self.run_evals("--min-rate", "0", "--baseline", str(base))       # same: passes
-        self.assertEqual(p.returncode, 0, p.stdout)
-        base.write_text(json.dumps({"model": "haiku", "trigger_rate": 0.9, "false_trigger_rate": 0.0}))
-        p, _ = self.run_evals("--min-rate", "0", "--baseline", str(base))       # 50% < 90% - 5
+        self.assertEqual(r["base"]["trigger_rate"], r["trigger_rate"])
+        self.assertIn("base", p.stdout)
+        # Head loses a skill the base still has: its query no longer triggers anything -> regression.
+        import shutil
+        shutil.rmtree(self.skills / "alpha")
+        p, r = self.run_evals("--min-rate", "0", "--compare-skills-dir", str(base))
         self.assertEqual(p.returncode, 1, p.stdout)
-        self.assertIn("below the baseline", p.stdout)
+        self.assertIn("below the base", p.stdout)
 
 
 if __name__ == "__main__":
