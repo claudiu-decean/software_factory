@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -35,8 +36,8 @@ SKILLS = ROOT / "skills"
 DISALLOWED = "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,Task"
 
 
-class RunnerError(RuntimeError):
-    pass
+# Probes run in their own process groups, so Ctrl-C does not reach them; main() kills these.
+LIVE: set = set()
 
 
 def load_evals(evals_dir: Path = EVALS) -> dict[str, dict]:
@@ -99,35 +100,74 @@ def command(claude: str, model: str | None) -> list[str]:
     return cmd
 
 
-def run_case(case: dict, cmd: list[str], cwd: Path, timeout: int, max_tool_calls: int) -> dict:
-    """Run one prompt and return which skill it loaded (or None)."""
-    invoked, error, calls = None, None, 0
-    proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True)
-    timer = threading.Timer(timeout, proc.kill)
-    timer.start()
+def _kill(proc: subprocess.Popen) -> None:
+    """Kill the probe and everything it started, so a child holding stdout cannot hang us."""
     try:
-        proc.stdin.write(case["prompt"])
-        proc.stdin.close()
-        for line in proc.stdout:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            for name, skill in tool_uses(event):
-                calls += 1
-                if skill:
-                    invoked = skill
-                    break
-            if invoked or calls >= max_tool_calls or event.get("type") == "result":
-                break
-    finally:
-        timer.cancel()
-        if proc.poll() is None:
+        if hasattr(os, "killpg"):
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
             proc.kill()
-        proc.wait()
-    if invoked is None and proc.returncode not in (0, None, -9) and calls == 0:
-        error = (proc.stderr.read() or "").strip()[-300:] or f"exit {proc.returncode}"
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def run_case(case: dict, cmd: list[str], cwd: Path, timeout: int, max_tool_calls: int) -> dict:
+    """Run one prompt and return which skill it loaded (or None).
+
+    `error` is set when no skill loaded because the probe failed, not because the model chose none:
+    it timed out, returned an error result, or exited by itself with a failure.
+    """
+    invoked, failure, calls, stopped = None, None, 0, False
+    timed_out = threading.Event()
+    with tempfile.TemporaryFile() as errfile:  # a file, so a chatty CLI never blocks on a full pipe
+        proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=errfile, text=True, start_new_session=True)
+        LIVE.add(proc)
+
+        def expire():
+            timed_out.set()
+            _kill(proc)
+
+        timer = threading.Timer(timeout, expire)
+        timer.start()
+        try:
+            try:
+                proc.stdin.write(case["prompt"])
+                proc.stdin.close()
+            except BrokenPipeError:
+                failure = "exited before reading the prompt"
+            for line in proc.stdout:
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                for name, skill in tool_uses(event):
+                    calls += 1
+                    if skill:
+                        invoked = skill
+                        break
+                is_result = event.get("type") == "result"
+                if is_result and event.get("is_error"):
+                    failure = str(event.get("result") or event.get("subtype") or "error result")[:300]
+                if invoked or calls >= max_tool_calls or is_result:
+                    stopped = True
+                    break
+            if not stopped and proc.wait() != 0:
+                failure = failure or f"exit {proc.returncode}"
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                _kill(proc)
+            proc.wait()
+            LIVE.discard(proc)
+        if timed_out.is_set() and not stopped:
+            failure = f"timed out after {timeout}s"
+        error = None
+        if invoked is None and failure:
+            size = errfile.seek(0, os.SEEK_END)
+            errfile.seek(max(0, size - 2000))
+            tail = errfile.read().decode("utf-8", "replace").strip()[-300:]
+            error = f"{failure}: {tail}" if tail else failure
     return dict(case, invoked=invoked, error=error)
 
 
@@ -221,8 +261,18 @@ def main(argv=None) -> int:
                       file=sys.stderr)
             return r
 
-        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-            results = list(pool.map(one, todo))
+        pool = ThreadPoolExecutor(max_workers=max(1, args.jobs))
+        futures = [pool.submit(one, case) for case in todo]
+        try:
+            results = [f.result() for f in futures]
+        except KeyboardInterrupt:
+            for f in futures:
+                f.cancel()
+            for proc in list(LIVE):
+                _kill(proc)
+            raise
+        finally:
+            pool.shutdown()
     finally:
         shutil.rmtree(proj, ignore_errors=True)
 

@@ -2,11 +2,16 @@
 
 Reads the prompt from stdin. FAKE_CLAUDE_MAP is a JSON file of {substring: skill}; the first
 substring found in the prompt decides which skill the fake "loads". A prompt with no match ends
-without a skill. FAKE_CLAUDE_ARGS, if set, is a file the argv is appended to (one JSON line).
+without a skill.
+
+A "skill" can instead name a failure: __hang__ (never answers), __flood__ (1 MB of stderr, then
+loads build-debugging), __api_error__ (an error result), __exit__ (dies with a message on stderr).
+FAKE_CLAUDE_ARGS, if set, is a file the argv is appended to (one JSON line).
 """
 import json
 import os
 import sys
+import time
 
 prompt = sys.stdin.read()
 if os.environ.get("FAKE_CLAUDE_ARGS"):
@@ -23,7 +28,22 @@ def emit(obj):
     print(json.dumps(obj), flush=True)
 
 
+if skill == "__exit__":
+    sys.stderr.write("fatal: cannot reach the API\n")
+    sys.exit(1)
+if skill == "__flood__":
+    sys.stderr.write("noise\n" * 200000)  # far past a pipe buffer, before any stdout
+    sys.stderr.flush()
+    skill = "build-debugging"
 emit({"type": "system", "subtype": "init", "skills": sorted(set(mapping.values()))})
+if skill == "__hang__":
+    sys.stderr.write("still waiting on the API\n")
+    sys.stderr.flush()
+    time.sleep(60)
+    sys.exit(0)
+if skill == "__api_error__":
+    emit({"type": "result", "subtype": "success", "is_error": True, "result": "API Error: 529 overloaded"})
+    sys.exit(1)
 if skill == "__read_first__":
     emit({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "name": "Read", "input": {"file_path": "README.md"}}]}})

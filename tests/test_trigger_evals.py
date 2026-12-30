@@ -142,6 +142,31 @@ class RunnerTest(unittest.TestCase):
         report = json.loads(res.stdout)
         self.assertEqual(report["skills"]["build-debugging"]["false_trigger_rate"], 1.0)
 
+    # TC43
+    def test_timeout_is_an_error_not_a_miss(self):
+        res = self.run_evals({"crash": "__hang__", "fail": "build-debugging", "bug": "build-debugging"},
+                             "--timeout", "2")
+        report = json.loads(res.stdout)
+        self.assertEqual([e["prompt"] for e in report["errors"]], ["debug the crash"])
+        self.assertIn("timed out after 2s", report["errors"][0]["error"])
+        self.assertIn("still waiting on the API", report["errors"][0]["error"])
+
+    # TC44
+    def test_api_error_result_and_early_exit_are_errors(self):
+        res = self.run_evals({"crash": "__api_error__", "fail": "__exit__", "bug": "build-debugging"},
+                             "--min-trigger-rate", "0")
+        errors = {e["prompt"]: e["error"] for e in json.loads(res.stdout)["errors"]}
+        self.assertEqual(set(errors), {"debug the crash", "why does it fail"})
+        self.assertIn("529 overloaded", errors["debug the crash"])
+        self.assertIn("cannot reach the API", errors["why does it fail"])
+
+    # TC47
+    def test_large_stderr_does_not_block(self):
+        res = self.run_evals({"crash": "__flood__", "fail": "__flood__", "bug": "__flood__"},
+                             "--timeout", "20")
+        report = json.loads(res.stdout)
+        self.assertEqual((report["errors"], report["overall"]["trigger_rate"]), ([], 1.0))
+
     # TC41
     def test_missing_claude_is_a_clear_error(self):
         res = subprocess.run([sys.executable, str(SCRIPT), "--claude", "/nonexistent/claude",

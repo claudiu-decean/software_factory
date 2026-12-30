@@ -8,9 +8,9 @@ and T8 are independent of them and of each other.
 
 ## T1: Probe failures are errors, and stderr never blocks  (covers AC2.1, AC2.3)
 - Tests: TC43, TC44, TC47
-- [ ] Teach `tests/fake_claude.py` to hang, flood stderr, return an error result, and exit early
-- [ ] Implement in: `scripts/trigger_evals.py` (`run_case`)
-- [ ] Verify: `python3 -m unittest tests.test_trigger_evals`
+- [x] Teach `tests/fake_claude.py` to hang, flood stderr, return an error result, and exit early
+- [x] Implement in: `scripts/trigger_evals.py` (`run_case`)
+- [x] Verify: `python3 -m unittest tests.test_trigger_evals`
 - Depends on: none
 
 ## T2: Report errors and exit 2 when most probes fail  (covers AC2.1, AC2.2)
