@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [diff or path, architecture notes]
-  outputs: [security report (templates/security-report.md)]
-  next: [verify-static-analysis, ship-git-workflow]
+  inputs: diff or path, architecture notes
+  outputs: security report (templates/security-report.md)
+  next: verify-static-analysis, ship-git-workflow
 ---
 
 # Security review

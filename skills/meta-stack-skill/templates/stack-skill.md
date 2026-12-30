@@ -1,18 +1,16 @@
 ---
 name: stack-<lang>            # framework skill: stack-<lang>-<framework>
 description: >-
-  <Language> engineering practices for this factory: toolchain, layout, lint,
-  types, unit and integration tests, security, dependencies, packaging, CI,
-  and observability. Use when writing, testing, reviewing, or setting up
-  <Language> code, or when a project picks the <lang> stack.
+  <Language> practices: <5-8 key tools, comma-separated>. Use when writing,
+  testing, reviewing, or setting up <Language> code.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: <lang>                 # must match the scaffold pack name if one exists
   # framework: <framework>      # framework skills only
-  sources: [https://<official docs>, https://<release notes>]
-  verified: YYYY-MM-DD          # date you checked the sources
+  sources: https://<official docs>, https://<release notes>   # one string, comma-separated
+  verified: "YYYY-MM-DD"        # date you checked the sources; quoted, or YAML reads a date
 ---
 
 # <Language> stack

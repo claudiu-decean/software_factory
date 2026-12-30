@@ -13,7 +13,7 @@ from factory_lib import read_md  # noqa: E402
 
 LANGS = ["python", "typescript-node", "go", "java-kotlin", "dotnet", "rust"]
 GOOD = {"phase": "stack", "version": "1.0.0", "stack": "python", "verified": "2026-12-30",
-        "sources": ["https://docs.python.org/3/"]}
+        "sources": "https://docs.python.org/3/"}
 
 
 class StackMetaTest(unittest.TestCase):
@@ -26,7 +26,7 @@ class StackMetaTest(unittest.TestCase):
 
     # TC3
     def test_stack_meta_rejects_non_https_source_and_bad_date(self):
-        errs = validate.stack_meta_errors("stack-python", dict(GOOD, sources=["http://x.org"], verified="Dec 2026"))
+        errs = validate.stack_meta_errors("stack-python", dict(GOOD, sources="http://x.org", verified="Dec 2026"))
         joined = " ".join(errs)
         self.assertIn("https", joined)
         self.assertIn("YYYY-MM-DD", joined)

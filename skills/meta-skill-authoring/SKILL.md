@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: meta
   version: 1.0.0
-  inputs: [the workflow or expertise to capture]
-  outputs: [skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.md]
-  next: []
+  inputs: the workflow or expertise to capture
+  outputs: skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.md
+  next: ""
 ---
 
 # Skill authoring
@@ -43,10 +43,11 @@ metadata:
    - Never hardcode stack commands. Refer to `AGENTS.md` or `make <target>`.
 5. **Frontmatter**: only `name`, `description`, `license`, `metadata`
    (`phase`, `version`, `inputs`, `outputs`, `next`). Tool-specific fields are
-   added by `scripts/sync.py`, never by hand.
+   added by `<factory_root>/scripts/sync.py`, never by hand.
 6. **Write the eval** `evals/<name>.md`: the trigger prompts, a non-trigger
    prompt, and the expected-behavior checklist.
-7. **Validate and sync**: `python3 scripts/validate.py && python3 scripts/sync.py`.
+7. **Validate and sync** (`<factory_root>` is the factory repo checkout):
+   `python3 <factory_root>/scripts/validate.py && python3 <factory_root>/scripts/sync.py`.
 8. **Test it in at least two tools.** Start a fresh session, use a trigger
    prompt, confirm the skill loads and the checklist passes. Iterate on the
    description if it does not trigger.

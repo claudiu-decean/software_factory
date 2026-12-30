@@ -7,9 +7,9 @@ license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [lockfiles, audit output, Dependabot PRs]
-  outputs: [upgrade PRs grouped by risk]
-  next: [verify-code-review]
+  inputs: lockfiles, audit output, Dependabot PRs
+  outputs: upgrade PRs grouped by risk
+  next: verify-code-review
 ---
 
 # Dependency upgrades

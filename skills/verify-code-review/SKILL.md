@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [diff, branch, or PR number]
-  outputs: [review report (templates/review.md) or PR comments]
-  next: [verify-security-review, ship-git-workflow]
+  inputs: diff, branch, or PR number
+  outputs: review report (templates/review.md) or PR comments
+  next: verify-security-review, ship-git-workflow
 ---
 
 # Code review

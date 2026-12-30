@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: go
-  sources: [https://go.dev/doc/devel/release, https://go.dev/doc/go1.27, https://go.dev/doc/modules/managing-dependencies, https://golangci-lint.run/docs/, https://go.dev/doc/security/vuln/, https://pkg.go.dev/testing, https://golang.testcontainers.org/, https://pkg.go.dev/log/slog, https://opentelemetry.io/docs/languages/go/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://go.dev/doc/devel/release, https://go.dev/doc/go1.27, https://go.dev/doc/modules/managing-dependencies, https://golangci-lint.run/docs/, https://go.dev/doc/security/vuln/, https://pkg.go.dev/testing, https://golang.testcontainers.org/, https://pkg.go.dev/log/slog, https://opentelemetry.io/docs/languages/go/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Go stack

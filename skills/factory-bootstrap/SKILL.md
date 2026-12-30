@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [existing repository]
-  outputs: [AGENTS.md, CLAUDE.md, GEMINI.md, optional retrofit files]
-  next: [factory-workflow]
+  inputs: existing repository
+  outputs: AGENTS.md, CLAUDE.md, GEMINI.md, optional retrofit files
+  next: factory-workflow
 ---
 
 # Bootstrap an existing repo

@@ -9,9 +9,9 @@ license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number]
-  outputs: [GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json]
-  next: [define-test-plan, build-implement-tdd, verify-code-review]
+  inputs: docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number
+  outputs: GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json
+  next: define-test-plan, build-implement-tdd, verify-code-review
 ---
 
 # GitHub flow
@@ -29,7 +29,7 @@ commit it with the spec.
    scope (`gh auth refresh -h github.com -s workflow`). Otherwise GitHub
    rejects `gh pr update-branch` and pushes over HTTPS.
 4. Repo settings: auto-merge allowed, plus a `main` ruleset with required
-   checks and one approval. `factory-new-project/scripts/github_setup.sh`
+   checks and one approval. `../factory-new-project/scripts/github_setup.sh`
    sets these up. Without the ruleset, auto-merge would merge without a
    review, so warn the user if it is missing.
 

@@ -29,16 +29,26 @@ fast, so re-check this page when a tool releases a major version, and update
   Gemini. On Codex, use the skill directly (`$verify-code-review`) or `/skills`.
 
 ## Known quirks
-- **Copilot duplicates.** Copilot reads both `.claude/skills/` and
-  `.agents/skills/`. If you install for Claude and Copilot in one repo, it
-  may list each skill twice. The content is identical, so this is harmless.
-  To avoid it, install with `--tools codex,copilot,gemini` and point Claude
-  at `.agents/skills` with a symlink: `ln -s ../.agents/skills .claude/skills`.
+- **Copilot duplicates.** Copilot reads `.github/skills/`, `.claude/skills/`,
+  and `.agents/skills/`, and a skill with the same name in two of them is
+  listed twice ([VS Code docs][vsc-skills]). Installing for Claude and
+  Copilot in one repo therefore doubles the listing Copilot loads in every
+  session. To avoid it, install with `--tools codex,copilot,gemini` and point
+  Claude at `.agents/skills` with a symlink: `ln -s ../.agents/skills .claude/skills`.
 - **Claude Code does not read `.agents/skills/`** (open feature requests
   exist). That is why the installer writes both locations.
-- **Codex skill descriptions.** Recent Codex versions may leave skill
-  descriptions out of the initial prompt. Explicit invocation
-  (`$skill-name`) always works.
+- **Codex lists names only.** Since Codex CLI 0.176.0 the initial skill
+  list holds only names and locations; descriptions are omitted unless
+  `omit_skill_descriptions = false` is set under `[features]`. The list may
+  use up to 2% of the context window (8,000 characters when the window is
+  unknown; `skills.max_context_tokens` raises it). Over the limit, Codex
+  shortens descriptions first, then omits skills with a warning
+  ([Codex docs][codex-skills]). So skill **names** must be self-explanatory,
+  and the generated `AGENTS.md` names `factory-workflow` and the stack
+  skill. Explicit invocation (`$skill-name`) always works.
+- **Listing budgets.** Every tool loads all names and descriptions in each
+  session, so `scripts/validate.py` caps descriptions at 500 characters and
+  the whole listing at 8,000, the Codex fallback above.
 - **Gemini subagents** are enabled by default (disable with
   `experimental.enableAgents: false`).
 - **Copilot custom agents on GitHub.com** ignore `model`, `argument-hint`,
@@ -47,7 +57,11 @@ fast, so re-check this page when a tool releases a major version, and update
 ## Sources
 - Agent Skills specification: https://agentskills.io/specification
 - Claude Code skills: https://code.claude.com/docs/en/skills · subagents: https://code.claude.com/docs/en/sub-agents
-- Codex skills: https://developers.openai.com/codex/skills · subagents: https://learn.chatgpt.com/docs/agent-configuration/subagents · custom prompts (deprecated): https://developers.openai.com/codex/custom-prompts
-- Copilot skills: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills · custom agents: https://docs.github.com/en/copilot/reference/custom-agents-configuration
+- Codex skills (listing budget, names-only default): https://learn.chatgpt.com/docs/build-skills (was developers.openai.com/codex/skills) · subagents: https://learn.chatgpt.com/docs/agent-configuration/subagents · custom prompts (deprecated): https://developers.openai.com/codex/custom-prompts
+- Copilot skills: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills · VS Code skill locations and duplicates: https://code.visualstudio.com/docs/agent-customization/agent-skills · custom agents: https://docs.github.com/en/copilot/reference/custom-agents-configuration
 - Gemini CLI skills: https://geminicli.com/docs/cli/skills/ · subagents: https://github.com/google-gemini/gemini-cli/blob/main/docs/core/subagents.md
 - AGENTS.md: https://agents.md
+- Checked 2026-12-30.
+
+[codex-skills]: https://learn.chatgpt.com/docs/build-skills
+[vsc-skills]: https://code.visualstudio.com/docs/agent-customization/agent-skills

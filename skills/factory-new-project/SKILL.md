@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [project name, type, stack, license, visibility, deploy target]
-  outputs: [new repository on disk, optionally on GitHub]
-  next: [define-requirements-spec]
+  inputs: project name, type, stack, license, visibility, deploy target
+  outputs: new repository on disk, optionally on GitHub
+  next: define-requirements-spec
 ---
 
 # New project from scratch

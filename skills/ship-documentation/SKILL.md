@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [merged/ready change, spec, design]
-  outputs: [updated docs in repo]
-  next: [ship-git-workflow]
+  inputs: merged/ready change, spec, design
+  outputs: updated docs in repo
+  next: ship-git-workflow
 ---
 
 # Documentation

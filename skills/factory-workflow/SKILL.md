@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [user request, issue link, or spec id]
-  outputs: [docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)]
-  next: [define-requirements-spec, factory-github-flow, factory-new-project, build-debugging]
+  inputs: user request, issue link, or spec id
+  outputs: docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)
+  next: define-requirements-spec, factory-github-flow, factory-new-project, build-debugging
 ---
 
 # Factory workflow

@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: dotnet
-  sources: [https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core, https://learn.microsoft.com/en-us/dotnet/core/tools/global-json, https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview, https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management, https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages, https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform, https://xunit.net/docs/getting-started/v3/microsoft-testing-platform, https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests, https://dotnet.testcontainers.org/, https://learn.microsoft.com/en-us/dotnet/core/containers/overview, https://opentelemetry.io/docs/languages/dotnet/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core, https://learn.microsoft.com/en-us/dotnet/core/tools/global-json, https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview, https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management, https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages, https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform, https://xunit.net/docs/getting-started/v3/microsoft-testing-platform, https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests, https://dotnet.testcontainers.org/, https://learn.microsoft.com/en-us/dotnet/core/containers/overview, https://opentelemetry.io/docs/languages/dotnet/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # .NET stack

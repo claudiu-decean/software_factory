@@ -9,14 +9,21 @@ mechanical rules.
 ## 1. Portability first
 - Use only the open-spec frontmatter fields: `name`, `description`,
   `license`, `metadata` (plus `compatibility` and `allowed-tools` if they are
-  ever needed). Put custom data under `metadata`. Quote any value that
-  contains `: `.
+  ever needed). Put custom data under `metadata`. Every `metadata` value is
+  a string: write lists as `a, b`, and quote dates, numbers, and booleans
+  (`verified: "2026-12-30"`), or YAML parsers read them as other types. Quote
+  any value that contains `: `.
 - Never put tool-specific syntax in canonical files. `scripts/sync.py`
   translates agents and commands.
 - Never hardcode stack commands. Refer to `AGENTS.md` or `make <target>`.
   The new-project templates guarantee that the uniform targets
   `setup lint format typecheck test build audit` exist.
-- Paths to bundled scripts and templates are relative to the skill folder.
+- Paths to bundled scripts and templates are relative to the skill folder
+  (`scripts/x.py`, `../other-skill/scripts/x.py`). Paths into the factory
+  checkout start with `<factory_root>/` or `<worktree>/`. The validator
+  checks that every script path resolves.
+- Every step must run unattended: no `$EDITOR`, pagers, or prompts. Have the
+  agent write files with its own tools.
 
 ## 2. Descriptions decide triggering
 The agent sees only `name` and `description` until it loads the skill.

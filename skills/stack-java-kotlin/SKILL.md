@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: java-kotlin
-  sources: [https://www.oracle.com/java/technologies/java-se-support-roadmap.html, https://adoptium.net/support/, https://docs.gradle.org/current/userguide/toolchains.html, https://docs.gradle.org/current/userguide/version_catalogs.html, https://docs.gradle.org/current/userguide/dependency_locking.html, https://docs.junit.org/current/user-guide/, https://java.testcontainers.org/, https://spotbugs.readthedocs.io/, https://detekt.dev/docs/intro, https://owasp.org/www-project-dependency-check/, https://opentelemetry.io/docs/zero-code/java/agent/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://www.oracle.com/java/technologies/java-se-support-roadmap.html, https://adoptium.net/support/, https://docs.gradle.org/current/userguide/toolchains.html, https://docs.gradle.org/current/userguide/version_catalogs.html, https://docs.gradle.org/current/userguide/dependency_locking.html, https://docs.junit.org/current/user-guide/, https://java.testcontainers.org/, https://spotbugs.readthedocs.io/, https://detekt.dev/docs/intro, https://owasp.org/www-project-dependency-check/, https://opentelemetry.io/docs/zero-code/java/agent/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Java / Kotlin stack

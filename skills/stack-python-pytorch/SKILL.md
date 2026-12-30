@@ -10,9 +10,9 @@ metadata:
   version: 1.0.0
   stack: python
   framework: pytorch
-  sources: [https://pytorch.org/get-started/locally/, https://docs.astral.sh/uv/guides/integration/pytorch/, https://docs.pytorch.org/docs/stable/notes/randomness.html, https://docs.pytorch.org/docs/stable/data.html, https://docs.pytorch.org/docs/stable/amp.html, https://docs.pytorch.org/docs/stable/generated/torch.load.html, https://docs.pytorch.org/docs/stable/torch.compiler.html, https://docs.pytorch.org/docs/stable/profiler.html, https://docs.pytorch.org/docs/stable/notes/ddp.html, https://docs.pytorch.org/docs/stable/export.html, https://docs.pytorch.org/docs/stable/onnx.html, https://pytorch.org/blog/pytorch-2-11-release-blog/]
-  verified: 2026-12-30
-  next: [build-implement-tdd, verify-performance-review]
+  sources: https://pytorch.org/get-started/locally/, https://docs.astral.sh/uv/guides/integration/pytorch/, https://docs.pytorch.org/docs/stable/notes/randomness.html, https://docs.pytorch.org/docs/stable/data.html, https://docs.pytorch.org/docs/stable/amp.html, https://docs.pytorch.org/docs/stable/generated/torch.load.html, https://docs.pytorch.org/docs/stable/torch.compiler.html, https://docs.pytorch.org/docs/stable/profiler.html, https://docs.pytorch.org/docs/stable/notes/ddp.html, https://docs.pytorch.org/docs/stable/export.html, https://docs.pytorch.org/docs/stable/onnx.html, https://pytorch.org/blog/pytorch-2-11-release-blog/
+  verified: "2026-12-30"
+  next: build-implement-tdd, verify-performance-review
 ---
 
 # PyTorch (on the python stack)

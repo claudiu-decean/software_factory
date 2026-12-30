@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [docs/specs/<id>/spec.md]
-  outputs: [docs/specs/<id>/design.md, docs/adr/NNNN-<slug>.md]
-  next: [define-task-breakdown]
+  inputs: docs/specs/<id>/spec.md
+  outputs: docs/specs/<id>/design.md, docs/adr/NNNN-<slug>.md
+  next: define-task-breakdown
 ---
 
 # Architecture and design

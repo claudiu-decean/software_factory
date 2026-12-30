@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [slow path, SLO/budget, profiles or metrics]
-  outputs: [measured before/after, fixes, benchmark tests]
-  next: [verify-code-review]
+  inputs: slow path, SLO/budget, profiles or metrics
+  outputs: measured before/after, fixes, benchmark tests
+  next: verify-code-review
 ---
 
 # Performance review

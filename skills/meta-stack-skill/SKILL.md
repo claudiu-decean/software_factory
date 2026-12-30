@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: meta
   version: 1.0.0
-  inputs: [stack, framework, the project that needs it]
-  outputs: [factory issue and PR, draft skill used by the project, reinstalled factory after merge]
-  next: [factory-github-flow, meta-skill-authoring]
+  inputs: stack, framework, the project that needs it
+  outputs: factory issue and PR, draft skill used by the project, reinstalled factory after merge
+  next: factory-github-flow, meta-skill-authoring
 ---
 
 # Extend the factory with a stack skill
@@ -53,9 +53,14 @@ Always also `phase: stack`, `sources` (official https docs), and
    where `gh` reads the repo from):
    ```bash
    cd <factory_root> && git pull --ff-only
-   mkdir -p docs/specs/0000-stack-<name> && $EDITOR docs/specs/0000-stack-<name>/spec.md   # from templates/stack-spec.md
-   python3 skills/factory-github-flow/scripts/gh_flow.py issue docs/specs/0000-stack-<name>
-   python3 skills/factory-github-flow/scripts/gh_flow.py branch docs/specs/<n>-stack-<name> --worktree
+   ```
+   Write `<factory_root>/docs/specs/0000-stack-<name>/spec.md` with your file
+   tools, filled in from [templates/stack-spec.md](templates/stack-spec.md).
+   Then:
+   ```bash
+   cd <factory_root>
+   python3 <factory_root>/skills/factory-github-flow/scripts/gh_flow.py issue docs/specs/0000-stack-<name>
+   python3 <factory_root>/skills/factory-github-flow/scripts/gh_flow.py branch docs/specs/<n>-stack-<name> --worktree
    ```
    Work **only inside the printed worktree path** from here on. The
    project's checkout and the main factory checkout stay untouched.
@@ -83,24 +88,26 @@ Always also `phase: stack`, `sources` (official https docs), and
      test build audit run`)
    - `gitignore.stack`
    - `.github/workflows/ci.yml` with an aggregate `ci` job, pinned with
-     `python3 skills/ship-ci-cd-pipeline/scripts/pin_actions.py <dir>`
+     `python3 <worktree>/skills/ship-ci-cd-pipeline/scripts/pin_actions.py <dir>`
    - `docker/Dockerfile`
    - a hello skeleton with one passing test
 7. **Eval and checks** (in the worktree): add `evals/<skill-name>.md`
    (should and should not trigger, expected behavior), then run
    ```bash
-   python3 scripts/validate.py && python3 scripts/sync.py && python3 -m unittest discover -s tests
+   cd <worktree> && python3 <worktree>/scripts/validate.py && python3 <worktree>/scripts/sync.py \
+     && python3 -m unittest discover -s tests
    ```
    For a scaffold pack, also scaffold a scratch project and run its
    `make lint typecheck test build` if the toolchain is installed.
 8. **PR:** commit (`feat(stack): add stack-<name>`, Refs #n), push, then
-   `python3 skills/factory-github-flow/scripts/gh_flow.py pr docs/specs/<n>-stack-<name>`.
+   `python3 <worktree>/skills/factory-github-flow/scripts/gh_flow.py pr docs/specs/<n>-stack-<name>`
+   (from the worktree).
    That turns on auto-merge. Run verify-code-review on the diff, and post
    the review with `gh_flow.py review`.
 9. **Continue the project with the draft.** Read
    `<worktree>/skills/stack-<name>/SKILL.md` directly and follow it. For a
-   new scaffold pack, scaffold with the worktree's
-   `skills/factory-new-project/scripts/scaffold.py`. Tell the user the
+   new scaffold pack, scaffold with
+   `<worktree>/skills/factory-new-project/scripts/scaffold.py`. Tell the user the
    project is using a draft that is pending factory PR #<pr>.
 10. **After the user approves and the PR merges**
     (`gh_flow.py status <pr>` shows MERGED):
@@ -108,7 +115,7 @@ Always also `phase: stack`, `sources` (official https docs), and
     git -C <factory_root> pull --ff-only
     <factory_root>/scripts/install.sh --global      # links any new skills
     <factory_root>/scripts/install.sh --project <project> --backup   # only if the project vendors the factory
-    cd <factory_root> && python3 skills/factory-github-flow/scripts/gh_flow.py cleanup <pr>
+    cd <factory_root> && python3 <factory_root>/skills/factory-github-flow/scripts/gh_flow.py cleanup <pr>
     ```
     Start a new agent session (some tools only load skills at startup), and
     re-run `stack_coverage.py`. It should report `action: none`.

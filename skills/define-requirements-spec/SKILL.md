@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [request text, issue, stakeholder notes]
-  outputs: [docs/specs/<id>-<slug>/spec.md]
-  next: [factory-github-flow, define-test-plan, define-architecture-design]
+  inputs: request text, issue, stakeholder notes
+  outputs: docs/specs/<id>-<slug>/spec.md
+  next: factory-github-flow, define-test-plan, define-architecture-design
 ---
 
 # Requirements spec

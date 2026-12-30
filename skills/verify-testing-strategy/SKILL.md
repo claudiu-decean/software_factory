@@ -9,9 +9,9 @@ license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [codebase, spec acceptance criteria, coverage report]
-  outputs: [test plan, new tests, CI test config]
-  next: [build-implement-tdd]
+  inputs: codebase, spec acceptance criteria, coverage report
+  outputs: test plan, new tests, CI test config
+  next: build-implement-tdd
 ---
 
 # Testing strategy

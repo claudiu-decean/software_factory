@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [repository, failing run logs]
-  outputs: [.github/workflows/*.yml, green runs]
-  next: [ship-git-workflow]
+  inputs: repository, failing run logs
+  outputs: .github/workflows/*.yml, green runs
+  next: ship-git-workflow
 ---
 
 # CI/CD pipelines

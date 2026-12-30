@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: rust
-  sources: [https://blog.rust-lang.org/releases/, https://doc.rust-lang.org/edition-guide/rust-2024/, https://rust-lang.github.io/rustup/overrides.html, https://doc.rust-lang.org/cargo/reference/manifest.html, https://doc.rust-lang.org/clippy/, https://doc.rust-lang.org/book/ch11-03-test-organization.html, https://nexte.st/, https://embarkstudios.github.io/cargo-deny/, https://rustsec.org/, https://docs.rs/testcontainers/latest/testcontainers/, https://docs.rs/tracing/latest/tracing/, https://doc.rust-lang.org/cargo/faq.html]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://blog.rust-lang.org/releases/, https://doc.rust-lang.org/edition-guide/rust-2024/, https://rust-lang.github.io/rustup/overrides.html, https://doc.rust-lang.org/cargo/reference/manifest.html, https://doc.rust-lang.org/clippy/, https://doc.rust-lang.org/book/ch11-03-test-organization.html, https://nexte.st/, https://embarkstudios.github.io/cargo-deny/, https://rustsec.org/, https://docs.rs/testcontainers/latest/testcontainers/, https://docs.rs/tracing/latest/tracing/, https://doc.rust-lang.org/cargo/faq.html
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Rust stack

@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factory_lib import (  # noqa: E402
     AGENTS, COMMANDS, EVALS, PHASES, ROOT, SKILLS, SKILL_FIELDS, FrontmatterError,
-    md_files, read_md, skill_dirs,
+    md_files, meta_list, read_md, skill_dirs,
 )
 
 TRIGGER_RE = re.compile(r"\bUse (when|for)\b")
@@ -40,6 +40,10 @@ MAX_LINES = 500
 MAX_DESC = 500
 MAX_LISTING = 8000
 OVERLAPS = EVALS / "overlaps.json"
+# A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
+# or rooted at a placeholder for the factory checkout (<factory_root>/..., <worktree>/..., <skills-dir>/...).
+SCRIPT_PATH_RE = re.compile(r"(?<![\w:/.<>-])((?:<[a-z_-]+>/)?(?:[\w.-]+/)*scripts/[\w-]+\.(?:py|sh))\b")
+PLACEHOLDER_ROOTS = {"<factory_root>": ROOT, "<worktree>": ROOT, "<skills-dir>": ROOT / "skills"}
 MAX_PRELOAD = 2  # skill bodies an agent role loads on every spawn
 
 errors: list[str] = []
@@ -64,6 +68,41 @@ def check_links(md: Path) -> None:
         path = target.split("#", 1)[0]
         if path and not (md.parent / path).exists():
             err(md, f"broken relative link: {target}")
+
+
+def script_path_errors(skill_dir: Path, text: str) -> list[str]:
+    out: list[str] = []
+    for path in sorted(set(SCRIPT_PATH_RE.findall(text))):
+        if path.startswith("<"):
+            root_ph, rest = path.split("/", 1)
+            base = PLACEHOLDER_ROOTS.get(root_ph)
+            if base is None:
+                out.append(f"script path {path!r}: unknown root {root_ph} "
+                           f"(use {', '.join(sorted(PLACEHOLDER_ROOTS))})")
+            elif not (base / rest).is_file():
+                out.append(f"script path {path!r} does not exist in the factory")
+        elif not (skill_dir / path).is_file():
+            out.append(f"script path {path!r} does not resolve from the skill folder "
+                       "(use scripts/..., ../<skill>/scripts/..., or <factory_root>/...)")
+    return out
+
+
+def metadata_errors(meta: dict) -> list[str]:
+    """The Agent Skills spec makes every metadata value a string; write lists as 'a, b'."""
+    return [f"metadata.{k} must be a string (write lists as 'a, b')"
+            for k, v in meta.items() if not isinstance(v, str)]
+
+
+# Plain YAML scalars that a real parser reads as a date, number, boolean, or null, not a string.
+NON_STRING_RE = re.compile(r"^  ([\w-]+): (\d{4}-\d{2}-\d{2}|[-+]?\d+(\.\d+)?|true|false|yes|no|null|~)\s*$",
+                           re.I | re.M)
+
+
+def yaml_type_errors(text: str) -> list[str]:
+    """Our subset parser reads every scalar as a string; real YAML parsers do not."""
+    end = text.find("\n---\n", 4)
+    return [f"metadata.{m.group(1)} is not a string in YAML; quote it: \"{m.group(2)}\""
+            for m in NON_STRING_RE.finditer(text[:end if end != -1 else len(text)])]
 
 
 def description_errors(desc: str) -> list[str]:
@@ -130,9 +169,9 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
                 out.append(f"framework skill {name!r} needs metadata.framework")
             else:
                 out.append(f"name must be {want!r} for stack={stack!r} framework={framework!r}")
-    sources = meta.get("sources")
-    if not isinstance(sources, list) or not sources:
-        out.append("metadata.sources must be a non-empty list of official doc URLs")
+    sources = meta_list(meta.get("sources"))
+    if not sources:
+        out.append("metadata.sources must list official doc URLs ('https://a, https://b')")
     else:
         bad = [s for s in sources if not str(s).startswith("https://")]
         if bad:
@@ -188,7 +227,9 @@ def validate_skills() -> set[str]:
             for s in sections:
                 if s not in heads:
                     err(skill_md, f"stack skill missing section '## {s}'")
-        for nxt in meta.get("next", []) or []:
+        for e in metadata_errors(meta) + yaml_type_errors(skill_md.read_text(encoding="utf-8")):
+            err(skill_md, e)
+        for nxt in meta_list(meta.get("next")):
             if nxt not in names:
                 err(skill_md, f"metadata.next references unknown skill {nxt!r}")
         lines = skill_md.read_text(encoding="utf-8").count("\n") + 1
@@ -200,6 +241,8 @@ def validate_skills() -> set[str]:
             if md != skill_md and md.name == "SKILL.md":
                 err(md, "nested SKILL.md would be discovered as a separate skill; rename it")
         check_links(skill_md)
+        for e in script_path_errors(d, skill_md.read_text(encoding="utf-8")):
+            err(skill_md, e)
         for ref in (d / "references").rglob("*.md") if (d / "references").exists() else []:
             check_links(ref)
         if not (EVALS / f"{d.name}.md").exists():

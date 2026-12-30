@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [scanner output, SARIF, GitHub code scanning alerts]
-  outputs: [fixes, justified suppressions, triage summary]
-  next: [verify-code-review]
+  inputs: scanner output, SARIF, GitHub code scanning alerts
+  outputs: fixes, justified suppressions, triage summary
+  next: verify-code-review
 ---
 
 # Static analysis triage

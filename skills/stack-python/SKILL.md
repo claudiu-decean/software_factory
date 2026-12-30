@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: python
-  sources: [https://docs.python.org/3/whatsnew/3.15.html, https://devguide.python.org/versions/, https://docs.astral.sh/uv/, https://docs.astral.sh/ruff/rules/, https://mypy.readthedocs.io/en/stable/, https://docs.pytest.org/en/stable/, https://testcontainers-python.readthedocs.io/, https://packaging.python.org/en/latest/specifications/dependency-groups/, https://opentelemetry.io/docs/languages/python/]
-  verified: 2026-12-30
-  next: [build-implement-tdd, stack-python-pytorch]
+  sources: https://docs.python.org/3/whatsnew/3.15.html, https://devguide.python.org/versions/, https://docs.astral.sh/uv/, https://docs.astral.sh/ruff/rules/, https://mypy.readthedocs.io/en/stable/, https://docs.pytest.org/en/stable/, https://testcontainers-python.readthedocs.io/, https://packaging.python.org/en/latest/specifications/dependency-groups/, https://opentelemetry.io/docs/languages/python/
+  verified: "2026-12-30"
+  next: build-implement-tdd, stack-python-pytorch
 ---
 
 # Python stack

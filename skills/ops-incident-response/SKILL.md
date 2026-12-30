@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [alert, error reports, dashboards, logs]
-  outputs: [mitigation, incident timeline, postmortem]
-  next: [build-debugging, ops-runbook-authoring]
+  inputs: alert, error reports, dashboards, logs
+  outputs: mitigation, incident timeline, postmortem
+  next: build-debugging, ops-runbook-authoring
 ---
 
 # Incident response

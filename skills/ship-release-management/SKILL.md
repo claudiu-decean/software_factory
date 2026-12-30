@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [main branch state, merged PRs]
-  outputs: [version tag, GitHub release, release notes, deployed artifact]
-  next: [ops-observability]
+  inputs: main branch state, merged PRs
+  outputs: version tag, GitHub release, release notes, deployed artifact
+  next: ops-observability
 ---
 
 # Release management

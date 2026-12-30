@@ -7,9 +7,9 @@ license: MIT
 metadata:
   phase: build
   version: 1.0.0
-  inputs: [target code, motivation]
-  outputs: [behavior-preserving commits]
-  next: [verify-code-review]
+  inputs: target code, motivation
+  outputs: behavior-preserving commits
+  next: verify-code-review
 ---
 
 # Refactoring

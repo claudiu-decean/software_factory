@@ -113,3 +113,13 @@ def toml_multiline(value: str) -> str:
     if "'''" in value:
         return '"""\n' + value.replace("\\", "\\\\").replace('"""', '\\"\\"\\"') + '"""'
     return "'''\n" + value + "'''"
+
+
+def meta_list(value) -> list[str]:
+    """Read a list-like metadata value. The spec makes metadata values strings, so lists are
+    written comma-separated ("a, b"); a legacy YAML list is accepted too."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [v.strip() for v in str(value).split(",") if v.strip()]

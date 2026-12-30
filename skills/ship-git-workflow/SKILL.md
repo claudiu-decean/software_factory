@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [finished, verified change]
-  outputs: [commits, branch, pull request]
-  next: [ship-release-management]
+  inputs: finished, verified change
+  outputs: commits, branch, pull request
+  next: ship-release-management
 ---
 
 # Git and PR workflow

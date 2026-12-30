@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: define
   version: 1.0.0
-  inputs: [spec.md, design.md, test-plan.md]
-  outputs: [docs/specs/<id>/tasks.md]
-  next: [build-implement-tdd]
+  inputs: spec.md, design.md, test-plan.md
+  outputs: docs/specs/<id>/tasks.md
+  next: build-implement-tdd
 ---
 
 # Task breakdown

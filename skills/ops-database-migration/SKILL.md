@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [desired schema change, table sizes, traffic profile]
-  outputs: [migration files, backfill job, rollout plan]
-  next: [verify-code-review]
+  inputs: desired schema change, table sizes, traffic profile
+  outputs: migration files, backfill job, rollout plan
+  next: verify-code-review
 ---
 
 # Database migrations

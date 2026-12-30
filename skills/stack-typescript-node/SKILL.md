@@ -9,9 +9,9 @@ metadata:
   phase: stack
   version: 1.0.0
   stack: typescript-node
-  sources: [https://nodejs.org/en/about/previous-releases, https://www.typescriptlang.org/tsconfig/, https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/, https://typescript-eslint.io/getting-started/, https://eslint.org/blog/2026/02/eslint-v10.0.0-released/, https://vitest.dev/guide/, https://pnpm.io/settings, https://node.testcontainers.org/, https://mswjs.io/docs/, https://opentelemetry.io/docs/languages/js/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://nodejs.org/en/about/previous-releases, https://www.typescriptlang.org/tsconfig/, https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/, https://typescript-eslint.io/getting-started/, https://eslint.org/blog/2026/02/eslint-v10.0.0-released/, https://vitest.dev/guide/, https://pnpm.io/settings, https://node.testcontainers.org/, https://mswjs.io/docs/, https://opentelemetry.io/docs/languages/js/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # TypeScript / Node stack

@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [alert definition, service architecture, incident learnings]
-  outputs: [docs/runbooks/<alert-or-task>.md]
-  next: [ops-observability]
+  inputs: alert definition, service architecture, incident learnings
+  outputs: docs/runbooks/<alert-or-task>.md
+  next: ops-observability
 ---
 
 # Runbook authoring

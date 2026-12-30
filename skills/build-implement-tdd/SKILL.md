@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: build
   version: 1.0.0
-  inputs: [docs/specs/<id>/tasks.md or a clear small request]
-  outputs: [code + tests, small commits, updated tasks.md]
-  next: [verify-security-review, ship-git-workflow]
+  inputs: docs/specs/<id>/tasks.md or a clear small request
+  outputs: code + tests, small commits, updated tasks.md
+  next: verify-security-review, ship-git-workflow
 ---
 
 # Implement with TDD

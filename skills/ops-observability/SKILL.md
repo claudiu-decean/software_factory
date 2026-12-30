@@ -8,9 +8,9 @@ license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [service code, critical user journeys]
-  outputs: [instrumentation, SLO definitions, dashboards, alerts]
-  next: [ops-runbook-authoring]
+  inputs: service code, critical user journeys
+  outputs: instrumentation, SLO definitions, dashboards, alerts
+  next: ops-runbook-authoring
 ---
 
 # Observability
