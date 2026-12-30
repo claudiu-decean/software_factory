@@ -1,9 +1,11 @@
 """Measurable triggering (issue #10, S4): eval files, the trigger-eval runner, and its CI job."""
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -108,6 +110,18 @@ def probe(skill, invoked, error=None, kind="should"):
     return {"skill": skill, "kind": kind, "prompt": f"{skill} {kind}", "invoked": invoked, "error": error}
 
 
+def alive(pid, wait=5.0):
+    """True if pid is still running after `wait` seconds."""
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        time.sleep(0.05)
+    return True
+
+
 class GateTest(unittest.TestCase):
     # TC50
     def test_gate_tolerance_boundaries(self):
@@ -125,6 +139,22 @@ class GateTest(unittest.TestCase):
         self.assertEqual(cmp["new_skills"], ["new"])
         self.assertEqual((cmp["trigger_rate"]["base"], cmp["trigger_rate"]["pr"]), (1.0, 1.0))
         self.assertEqual(cmp["skills"], {})
+
+
+class SkillGateTest(unittest.TestCase):
+    # TC62: the overall rate hides one dead skill among many
+    def test_a_skill_losing_two_prompts_worth_fails_the_gate(self):
+        def side(lost, runs):
+            out = [probe(f"s{i}", f"s{i}") for i in range(100) for _ in range(runs)]
+            dead = [probe("a", None if i < lost else "a") for i in range(3 * runs)]
+            return out + dead
+        for runs in (1, 2):
+            base = side(0, runs)
+            ok = trigger_evals.compare(side(2 * runs - 1, runs), base, set(), 0.05, runs)
+            self.assertEqual(trigger_evals.gate(ok), [], runs)
+            bad = trigger_evals.compare(side(2 * runs, runs), base, set(), 0.05, runs)
+            self.assertEqual(len(trigger_evals.gate(bad)), 1, runs)
+            self.assertIn(f"a lost {2 * runs} of its", trigger_evals.gate(bad)[0])
 
 
 class RunnerTest(unittest.TestCase):
@@ -275,6 +305,64 @@ class RunnerTest(unittest.TestCase):
                              "--compare-skills-dir", self.skills_dir("empty", skill="other"))
         self.assertEqual(res.returncode, 2)  # nothing to compare is never a silent pass
         self.assertEqual(json.loads(res.stdout)["comparison"]["new_skills"], ["build-debugging"])
+
+    # TC63
+    def test_too_few_comparable_probes_is_not_a_pass(self):
+        mapping = {"crash": "__api_error__", "fail": "build-debugging", "bug": "build-debugging"}
+        res = self.run_evals(mapping, "--skills-dir", self.skills_dir("pr"),
+                             "--compare-skills-dir", self.skills_dir("base"))
+        self.assertEqual(res.returncode, 2, res.stderr)  # 3 of 4 pairs: under 80%
+        self.assertIn("only 3 of 4 probes can be compared", res.stderr)
+
+    # TC64
+    def test_clean_exit_without_a_result_is_an_error(self):
+        res = self.run_evals({"crash": "__silent__", "fail": "__junk__", "bug": "build-debugging"},
+                             "--min-trigger-rate", "0")
+        self.assertEqual(res.returncode, 0, res.stderr)  # junk on stdout does not crash the runner
+        errors = json.loads(res.stdout)["errors"]
+        self.assertEqual([(e["prompt"], e["error"]) for e in errors],
+                         [("debug the crash", "ended without a result")])
+
+    # TC65
+    def test_tolerance_outside_0_to_1_is_rejected(self):
+        for value in ("5", "-0.1"):
+            res = self.run_evals({}, "--tolerance", value)
+            self.assertEqual(res.returncode, 2, value)
+            self.assertIn("--tolerance", res.stderr)
+
+    # TC66
+    def test_timeout_kills_the_probes_children_too(self):
+        start = time.monotonic()
+        res = self.run_evals({"crash": "__grandchild__"}, "--timeout", "2", "--min-trigger-rate", "0")
+        self.assertLess(time.monotonic() - start, 30)
+        self.assertIn("timed out", json.loads(res.stdout)["errors"][0]["error"])
+
+    # TC67
+    def test_signals_do_not_leave_probes_running(self):
+        self.map.write_text(json.dumps({"": "__hang__"}))
+        env = dict(os.environ, FAKE_CLAUDE_MAP=str(self.map), FAKE_CLAUDE_ARGS=str(self.args))
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            self.args.write_text("")
+            runner = subprocess.Popen([sys.executable, str(SCRIPT), "--claude", str(self.claude),
+                                       "--evals-dir", str(self.evals), "--jobs", "2"], env=env,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                      start_new_session=True)
+            pids = []
+            try:
+                deadline = time.monotonic() + 20
+                while len(pids) < 2 and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                    lines = self.args.read_text().split("\n")[:-1]
+                    pids = [json.loads(line)["pid"] for line in lines]
+                self.assertEqual(len(pids), 2)
+                os.killpg(runner.pid, sig)
+                runner.wait(timeout=20)
+                self.assertEqual([p for p in pids if alive(p)], [], sig)
+            finally:
+                for p in [runner.pid, *pids]:
+                    if alive(p):
+                        os.kill(p, signal.SIGKILL)
+                runner.wait()
 
     # TC41
     def test_missing_claude_is_a_clear_error(self):

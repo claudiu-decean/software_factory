@@ -6,12 +6,15 @@ without a skill.
 
 A "skill" can instead name a failure: __hang__ (never answers), __flood__ (1 MB of stderr, then
 loads build-debugging), __api_error__ (an error result), __exit__ (dies with a message on stderr).
+__grandchild__ (hangs with a child of its own holding stdout), __silent__ (exits 0 with no result),
+__junk__ (a JSON line that is not an object, then loads build-debugging).
 A skill whose installed SKILL.md contains BROKEN is never loaded, so two skills dirs can differ.
 A list of values is used one per call for that prompt, cycling (needs FAKE_CLAUDE_ARGS and --jobs 1).
 FAKE_CLAUDE_ARGS, if set, is a file the argv is appended to (one JSON line).
 """
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -21,7 +24,7 @@ if os.environ.get("FAKE_CLAUDE_ARGS"):
         skills_dir = os.path.join(".claude", "skills")
         visible = sorted(d for d in os.listdir(skills_dir)
                          if os.path.isfile(os.path.join(skills_dir, d, "SKILL.md"))) if os.path.isdir(skills_dir) else []
-        f.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "skills": visible, "prompt": prompt}) + "\n")
+        f.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "skills": visible, "prompt": prompt, "pid": os.getpid()}) + "\n")
 mapping = json.load(open(os.environ["FAKE_CLAUDE_MAP"])) if os.environ.get("FAKE_CLAUDE_MAP") else {}
 skill = next((s for sub, s in mapping.items() if sub in prompt), None)
 if isinstance(skill, list):
@@ -37,6 +40,14 @@ def emit(obj):
 if skill == "__exit__":
     sys.stderr.write("fatal: cannot reach the API\n")
     sys.exit(1)
+if skill == "__silent__":
+    sys.exit(0)
+if skill == "__junk__":
+    print("123", flush=True)
+    skill = "build-debugging"
+if skill == "__grandchild__":
+    subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    skill = "__hang__"
 if skill == "__flood__":
     sys.stderr.write("noise\n" * 200000)  # far past a pipe buffer, before any stdout
     sys.stderr.flush()

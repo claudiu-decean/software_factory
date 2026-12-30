@@ -14,8 +14,9 @@ editing and shell tools disallowed, and each run stopped as soon as a skill is l
 Prints a table (or --json) of the per-skill and overall should-trigger and false-trigger rates.
 Exit 0 when the gate passes, 1 when it fails. Without --compare-skills-dir the gate is an overall
 should-trigger rate of at least --min-trigger-rate (default 0.8). With it, the gate is that neither
-rate is worse than the base skills' by more than --tolerance. Exit 2 on a usage error, or when
-more than half of the probes errored (timeout, API error, early exit). Each prompt is one model
+rate is worse than the base skills' by more than --tolerance, and that no skill loses two prompts'
+worth of hits. Exit 2 on a usage error, when more than half of the probes errored (timeout, API
+error, early exit), or when under 80% of probes can be compared with the base. Each prompt is one model
 call per run and side: mind the cost.
 Stdlib only, Python 3.9+.
 """
@@ -30,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -42,6 +44,12 @@ DISALLOWED = "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,Task"
 
 # Probes run in their own process groups, so Ctrl-C does not reach them; main() kills these.
 LIVE: set = set()
+STOP = threading.Event()  # set on interrupt, so a probe starting at that moment is killed too
+# With fewer comparable probes than this share, a comparison says too little to pass.
+MIN_COMPARABLE = 0.8
+# A skill that loses this many prompts' worth of hits fails the gate. No skill has enough prompts to
+# move the overall rate past the tolerance, even if it stops loading altogether.
+SKILL_LOSS_PROMPTS = 2
 
 
 def load_evals(evals_dir: Path = EVALS) -> dict[str, dict]:
@@ -121,12 +129,14 @@ def run_case(case: dict, cmd: list[str], cwd: Path, timeout: int, max_tool_calls
     `error` is set when no skill loaded because the probe failed, not because the model chose none:
     it timed out, returned an error result, or exited by itself with a failure.
     """
-    invoked, failure, calls, stopped = None, None, 0, False
+    invoked, failure, calls, stopped, finished = None, None, 0, False, False
     timed_out = threading.Event()
     with tempfile.TemporaryFile() as errfile:  # a file, so a chatty CLI never blocks on a full pipe
         proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=errfile, text=True, start_new_session=True)
         LIVE.add(proc)
+        if STOP.is_set():
+            _kill(proc)
 
         def expire():
             timed_out.set()
@@ -145,19 +155,25 @@ def run_case(case: dict, cmd: list[str], cwd: Path, timeout: int, max_tool_calls
                     event = json.loads(line)
                 except ValueError:
                     continue
+                if not isinstance(event, dict):
+                    continue
                 for name, skill in tool_uses(event):
                     calls += 1
                     if skill:
                         invoked = skill
                         break
                 is_result = event.get("type") == "result"
+                finished = finished or is_result
                 if is_result and event.get("is_error"):
                     failure = str(event.get("result") or event.get("subtype") or "error result")[:300]
                 if invoked or calls >= max_tool_calls or is_result:
                     stopped = True
                     break
-            if not stopped and proc.wait() != 0:
-                failure = failure or f"exit {proc.returncode}"
+            if not stopped:
+                if proc.wait() != 0:
+                    failure = failure or f"exit {proc.returncode}"
+                elif not finished:
+                    failure = failure or "ended without a result"
         finally:
             timer.cancel()
             if proc.poll() is None:
@@ -215,25 +231,29 @@ def score(results: list[dict]) -> dict:
 RATES = ("trigger_rate", "false_trigger_rate")
 
 
-def compare(results: list[dict], base: list[dict], new_skills: set, tolerance: float) -> dict:
+def compare(results: list[dict], base: list[dict], new_skills: set, tolerance: float,
+            runs: int = 1) -> dict:
     """Score both sides on the same probes. `results[i]` and `base[i]` are one prompt and run.
 
     New skills have no base rate, and a probe that errored on either side has no counterpart, so
     neither is compared.
     """
-    pairs = [(p, b) for p, b in zip(results, base)
-             if p["skill"] not in new_skills and not p.get("error") and not b.get("error")]
+    eligible = [(p, b) for p, b in zip(results, base) if p["skill"] not in new_skills]
+    pairs = [(p, b) for p, b in eligible if not p.get("error") and not b.get("error")]
     after, before = score([p for p, _ in pairs]), score([b for _, b in pairs])
     out = {key: {"base": before["overall"][key], "pr": after["overall"][key]} for key in RATES}
     for v in out.values():
         v["delta"] = None if v["base"] is None or v["pr"] is None else v["pr"] - v["base"]
-    changed = {}
+    changed, lost = {}, {}
     for name, s in after["skills"].items():
+        drop = before["skills"][name]["triggered"] - s["triggered"]
+        if drop >= SKILL_LOSS_PROMPTS * runs:
+            lost[name] = {"probes": drop, "of": s["should"]}
         diff = {key: [before["skills"][name][key], s[key]] for key in RATES
                 if before["skills"][name][key] != s[key]}
         if diff:
             changed[name] = diff
-    return dict(out, probes=len(pairs), tolerance=tolerance, new_skills=sorted(new_skills), skills=changed)
+    return dict(out, probes=len(pairs), eligible=len(eligible), lost=lost, tolerance=tolerance, new_skills=sorted(new_skills), skills=changed)
 
 
 def gate(comparison: dict) -> list[str]:
@@ -245,6 +265,8 @@ def gate(comparison: dict) -> list[str]:
         base, pr = comparison[key]["base"], comparison[key]["pr"]
         if base is not None and pr is not None and (pr - base) * worse > limit:
             out.append(f"{label} from {base:.1%} to {pr:.1%} (tolerance {comparison['tolerance']:.1%})")
+    for name, v in sorted(comparison.get("lost", {}).items()):
+        out.append(f"{name} lost {v['probes']} of its {v['of']} should-trigger probes")
     return out
 
 
@@ -282,6 +304,10 @@ def table(report: dict) -> str:
     return "\n".join(rows)
 
 
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--skills", help="comma-separated skill names (default: every eval)")
@@ -314,6 +340,9 @@ def main(argv=None) -> int:
     if args.runs < 1:
         print("error: --runs must be at least 1", file=sys.stderr)
         return 2
+    if not 0 <= args.tolerance <= 1:
+        print("error: --tolerance is a fraction from 0 to 1 (0.05 is 5 points)", file=sys.stderr)
+        return 2
     todo = [case for case in cases(evals) for _ in range(args.runs)]
     cmd = command(args.claude, args.model)
     if args.dry_run:
@@ -336,6 +365,12 @@ def main(argv=None) -> int:
     if floor is None and not args.compare_skills_dir:
         floor = 0.8
 
+    STOP.clear()
+    restore = {}
+    for name in ("SIGTERM", "SIGHUP"):
+        num = getattr(signal, name, None)
+        if num is not None and signal.getsignal(num) == signal.SIG_DFL:  # leave nohup alone
+            restore[num] = signal.signal(num, _interrupt)
     projects = [make_project(d) for d in skills_dirs]
     try:
         # One pool, ordered prompt, run, side: model drift then hits both sides alike.
@@ -356,6 +391,7 @@ def main(argv=None) -> int:
         try:
             outcomes = [f.result() for f in futures]
         except KeyboardInterrupt:
+            STOP.set()
             for f in futures:
                 f.cancel()
             for proc in list(LIVE):
@@ -366,6 +402,8 @@ def main(argv=None) -> int:
     finally:
         for proj in projects:
             shutil.rmtree(proj, ignore_errors=True)
+        for num, handler in restore.items():
+            signal.signal(num, handler)
 
     sides = [outcomes[i::len(projects)] for i in range(len(projects))]
     results = sides[0]
@@ -373,7 +411,7 @@ def main(argv=None) -> int:
     report["runs"] = args.runs
     if args.compare_skills_dir:
         report["base"] = score([r for r in sides[1] if r["skill"] not in new_skills])
-        report["comparison"] = compare(results, sides[1], new_skills, args.tolerance)
+        report["comparison"] = compare(results, sides[1], new_skills, args.tolerance, args.runs)
     report["errors"] = [dict({"skill": r["skill"], "prompt": r["prompt"], "error": r["error"]},
                              **({"side": ("pr", "base")[i]} if args.compare_skills_dir else {}))
                         for i, side in enumerate(sides) for r in side if r["error"]]
@@ -391,6 +429,11 @@ def main(argv=None) -> int:
         if not report["comparison"]["probes"]:
             print("error: no probe can be compared with the base", file=sys.stderr)
             return 2
+        probes, eligible = report["comparison"]["probes"], report["comparison"]["eligible"]
+        if probes < eligible * MIN_COMPARABLE:
+            print(f"error: only {probes} of {eligible} probes can be compared (the rest errored); "
+                  f"need {MIN_COMPARABLE:.0%}", file=sys.stderr)
+            return 2
         failures = gate(report["comparison"])
     rate = report["overall"]["trigger_rate"]
     if floor is not None and (rate is None or rate < floor):
@@ -401,4 +444,8 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:  # exit 1 means "the gate failed"; a crash of the runner is not that
+        traceback.print_exc()
+        sys.exit(2)

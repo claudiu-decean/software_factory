@@ -71,6 +71,9 @@ elif cmd == ["pr", "list"]:
 elif cmd == ["pr", "view"] and "headRefName" in " ".join(args):
     print(json.dumps({"number": 7, "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"),
                       "headRefName": os.environ.get("FAKE_GH_HEAD", "feat/4-worktrees")}))
+elif cmd == ["pr", "view"] and os.environ.get("FAKE_GH_VIEW_FAIL"):
+    print("HTTP 502: Bad Gateway", file=sys.stderr)
+    sys.exit(1)
 elif cmd == ["pr", "view"]:
     print(json.dumps({
         "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False, "baseRefName": "main",

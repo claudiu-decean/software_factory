@@ -445,11 +445,19 @@ def pr_body(spec_dir: Path, state: dict, spec: dict) -> str:
     return "\n".join(head) + "\n" + "\n\n".join(kept).strip() + "\n"
 
 
-NO_APPROVAL_WARNING = "base branch requires 0 approvals: auto-merge will merge without review"
+def approval_warning(required: bool | None, auto: bool) -> str | None:
+    if required:
+        return None
+    if required is None:
+        return "could not confirm that the base branch requires an approval: check before relying on it"
+    return "base branch requires 0 approvals: " + (
+        "auto-merge will merge without review" if auto else "nothing stops a merge without review")
 
 
-def approval_required(gh: GH, data: dict, base: str) -> bool | None:
-    """Whether merging into `base` waits for a review; None in a dry run.
+def approval_required(gh: GH, data: dict | None, base: str) -> bool | None:
+    """Whether merging into `base` waits for a review; None when that cannot be told (or a dry run).
+
+    `data` is None when the PR could not be read.
 
     reviewDecision is empty when GitHub requires none, and also reflects classic branch protection
     and code owners; the rules endpoint gives the ruleset's approval count.
@@ -461,7 +469,9 @@ def approval_required(gh: GH, data: dict, base: str) -> bool | None:
         print(f"note: could not read the branch rules for {base}; relying on reviewDecision", file=sys.stderr)
     count = max((r.get("parameters", {}).get("required_approving_review_count", 0)
                  for r in json.loads(raw or "[]") if r.get("type") == "pull_request"), default=0)
-    return bool(data.get("reviewDecision")) or count > 0
+    if count > 0 or (data or {}).get("reviewDecision"):
+        return True
+    return None if not raw or data is None else False
 
 
 def cmd_pr(args, gh: GH) -> dict:
@@ -484,8 +494,9 @@ def cmd_pr(args, gh: GH) -> dict:
              body=pr_body(spec_dir, state, spec), fake="https://github.com/OWNER/REPO/pull/0")
     number = number_from_url(url)
     # Read the gate before enabling auto-merge: with nothing to wait for, the merge can be instant.
-    view = gh("pr", "view", str(number), "--json", "reviewDecision", fake="{}")
-    required = approval_required(gh, json.loads(view or "{}"), args.base)
+    # The PR exists now, so a failed read must not stop us from recording it.
+    view = gh("pr", "view", str(number), "--json", "reviewDecision", check=False, fake="{}")
+    required = approval_required(gh, json.loads(view) if view else None, args.base)
     auto = False
     if not args.no_auto_merge and not args.draft:
         auto = enable_auto_merge(gh, str(number))
@@ -494,8 +505,9 @@ def cmd_pr(args, gh: GH) -> dict:
         save_state(spec_dir, state)
         set_field(spec_dir / "status.md", "PR", url)
     result = {"pr": number, "url": url, "title": title, "auto_merge": auto, "approval_required": required}
-    if required is False:
-        result["warning"] = NO_APPROVAL_WARNING
+    warning = None if args.dry_run else approval_warning(required, auto)
+    if warning:
+        result["warning"] = warning
     return result
 
 
@@ -546,7 +558,9 @@ def cmd_status(args, gh: GH) -> dict:
         if result in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED"):
             failing.append(c.get("name") or c.get("context"))
     required = approval_required(gh, data, data.get("baseRefName") or "main")
-    review = data.get("reviewDecision") or ("NOT_REQUIRED" if required is False else "REVIEW_REQUIRED")
+    unknown = required is None and not args.dry_run
+    review = data.get("reviewDecision") or (
+        "NOT_REQUIRED" if required is False else "UNKNOWN" if unknown else "REVIEW_REQUIRED")
     if data.get("state") == "MERGED":
         nxt = "merged: issue closes automatically; run ops/observability follow-ups if any"
     elif failing:
@@ -561,6 +575,8 @@ def cmd_status(args, gh: GH) -> dict:
         nxt = "no approval required: auto-merge will merge without review once checks pass"
     elif required is False and review != "APPROVED":
         nxt = f"no approval required: ask the owner before running `gh_flow.py automerge {args.pr}`"
+    elif unknown and review == "UNKNOWN":
+        nxt = "could not read the approval rules: check them before assuming this waits for a review"
     elif review != "APPROVED":
         nxt = "waiting for human approval"
     elif not data.get("autoMergeRequest"):
@@ -571,8 +587,9 @@ def cmd_status(args, gh: GH) -> dict:
             "draft": data.get("isDraft"), "review": review, "merge_state": data.get("mergeStateStatus"),
             "auto_merge": bool(data.get("autoMergeRequest")), "checks": counts, "failing": failing,
             "next": nxt, "approval_required": required}
-    if required is False:
-        result["warning"] = NO_APPROVAL_WARNING
+    warning = None if args.dry_run else approval_warning(required, bool(data.get("autoMergeRequest")))
+    if warning:
+        result["warning"] = warning
     return result
 
 

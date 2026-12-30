@@ -284,6 +284,33 @@ class GhFlowTest(unittest.TestCase):
         self.assertEqual(json.loads(res.stdout)["next"], "waiting for human approval")
         self.assertIn("could not read the branch rules", res.stderr)
 
+    # TC68
+    def test_pr_survives_a_failed_view_and_records_the_pr(self):
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv",
+                                       env={"FAKE_GH_VIEW_FAIL": "1", "FAKE_GH_APPROVALS": "0"}).stdout)
+        self.assertEqual((out["pr"], out["auto_merge"], out["approval_required"]), (7, True, None))
+        self.assertIn("could not confirm", out["warning"])
+        state = json.loads((self.repo / "docs/specs/100-export-csv/.github-flow.json").read_text())
+        self.assertEqual(state["pr"], 7)
+
+    # TC69
+    def test_unread_rules_are_not_reported_as_0_approvals(self):
+        out = json.loads(self.run_flow("status", "7",
+                                       env={"FAKE_GH_RULES_FAIL": "1", "FAKE_GH_REVIEW": ""}).stdout)
+        self.assertEqual((out["approval_required"], out["review"]), (None, "UNKNOWN"))
+        self.assertIn("could not confirm", out["warning"])
+        self.assertNotIn("0 approvals", out["warning"])
+        self.assertNotIn("waiting for human approval", out["next"])
+
+    # TC70
+    def test_warning_does_not_claim_auto_merge_when_it_is_off(self):
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        out = json.loads(self.run_flow("pr", "docs/specs/100-export-csv", "--no-auto-merge",
+                                       env={"FAKE_GH_APPROVALS": "0", "FAKE_GH_REVIEW": ""}).stdout)
+        self.assertIn("0 approvals", out["warning"])
+        self.assertNotIn("auto-merge will merge", out["warning"])
+
     def test_status_behind_suggests_update_branch(self):
         out = json.loads(self.run_flow("status", "7", env={"FAKE_GH_REVIEW": "APPROVED",
                                                            "FAKE_GH_MERGE_STATE": "BEHIND"}).stdout)

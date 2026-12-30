@@ -30,8 +30,8 @@ commit it with the spec.
    rejects `gh pr update-branch` and pushes over HTTPS.
 4. Repo settings: auto-merge allowed, plus a `main` ruleset with required
    checks and one approval. `../factory-new-project/scripts/github_setup.sh`
-   sets these up. Without the ruleset, auto-merge would merge without a
-   review, so warn the user if it is missing.
+   sets these up. Without the ruleset, or with one that asks for 0
+   approvals, auto-merge would merge without a review, so warn the user.
 
 ## The flow
 ```
@@ -137,6 +137,7 @@ prunes stale remote branches, and fast-forwards `main` if it is checked out.
 - [ ] Issue exists and is linked in `spec.md` and `status.md`; folder renamed to `<n>-<slug>`
 - [ ] Branch created through `gh issue develop` (visible on the issue)
 - [ ] PR opened with `Closes #n`, the test plan, and auto-merge enabled (or the reason it is not)
-- [ ] Agent review posted to the PR; the human approval requested
+- [ ] Agent review posted to the PR; the human approval requested, or the
+      user told that none is required
 - [ ] `status` shows MERGED, or the open blocker is reported to the user
 - [ ] After merge, `cleanup` ran: no stale worktree or branch; `main` up to date

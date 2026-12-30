@@ -61,6 +61,11 @@ side's probes errored. 2 wins over 1.
   base rate and would inflate the PR's side. It is still in the PR's project,
   so triggers it steals from other skills count. New skills are listed as
   "new, not gated".
+- A skill that loses two prompts' worth of hits (2 x runs probes) also fails
+  the gate. Added after review, beyond AC1.1, with the owner's approval: no
+  skill has more than 3 of the 102 should-trigger prompts, so a dead skill
+  moves the overall rate by under 3 points.
+- Under 80% comparable probes exits 2.
 - If a probe errors, its counterpart (same prompt and run) is left out of the
   comparison too, so both sides are scored on the same prompts.
 - JSON keeps its current keys and adds `runs`, `base`, and `comparison`
@@ -118,8 +123,9 @@ None. No stored baseline.
 - Below the "more than half" limit, errors are printed and left out of the
   rates; the gate still runs on the rest.
 - No comparable probes left: exit 2, never a silent pass.
-- The rules call fails (offline, no permission): fall back to
-  `reviewDecision` and print a note on stderr.
+- The rules call fails (offline, no permission), or the PR cannot be read:
+  print a note; unless a review decision or a count shows one is required,
+  report `approval_required: null` with a "could not confirm" warning.
 
 ## Security
 - The workflow stays on `pull_request` with `contents: read`; fork PRs get no

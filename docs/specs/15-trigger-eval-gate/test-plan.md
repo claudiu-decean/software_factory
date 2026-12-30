@@ -24,3 +24,12 @@ IDs continue from TC42 (#10), because the tests share files.
 | TC59 | AC4.2 | unit | test_long_reference_needs_contents (100 and 101 lines) | tests/test_context_budget.py | green |
 | TC60 | AC4.4 | unit | test_self_expecting_near_miss_message | tests/test_trigger_evals.py | green |
 | TC61 | AC4.3, AC4.4 | manual | Read the two docs against the cited pages | docs/compatibility.md, evals/README.md | green |
+| TC62 | AC1.1 | unit | test_a_skill_losing_two_prompts_worth_fails_the_gate | tests/test_trigger_evals.py | green |
+| TC63 | AC2.1 | integration | test_too_few_comparable_probes_is_not_a_pass | tests/test_trigger_evals.py | green |
+| TC64 | AC2.1 | integration | test_clean_exit_without_a_result_is_an_error | tests/test_trigger_evals.py | green |
+| TC65 | AC1.1 | integration | test_tolerance_outside_0_to_1_is_rejected | tests/test_trigger_evals.py | green |
+| TC66 | AC2.3 | integration | test_timeout_kills_the_probes_children_too | tests/test_trigger_evals.py | green |
+| TC67 | n/a (review) | integration | test_signals_do_not_leave_probes_running | tests/test_trigger_evals.py | green |
+| TC68 | AC3.1 | integration | test_pr_survives_a_failed_view_and_records_the_pr | tests/test_gh_flow.py | green |
+| TC69 | AC3.1 | integration | test_unread_rules_are_not_reported_as_0_approvals | tests/test_gh_flow.py | green |
+| TC70 | AC3.1 | integration | test_warning_does_not_claim_auto_merge_when_it_is_off | tests/test_gh_flow.py | green |
