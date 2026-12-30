@@ -40,6 +40,19 @@ class DescriptionRulesTest(unittest.TestCase):
         self.assertEqual(validate.listing_errors({"a": OK}), [])
 
 
+class DescriptionLimitTest(unittest.TestCase):
+    # TC58
+    def test_description_warning_and_error_limits(self):
+        def desc(n):
+            return "Use when " + "x" * (n - len("Use when "))
+        for name, limit in (("build-x", 350), ("stack-x", 250)):
+            self.assertEqual(validate.description_warnings(name, desc(limit)), [])
+            self.assertIn(f"aim for {limit}", validate.description_warnings(name, desc(limit + 1))[0])
+            self.assertEqual(validate.description_errors(desc(500)), [])
+            self.assertEqual(validate.description_warnings(name, desc(501)), [])  # an error, not both
+        self.assertIn("max 500", validate.description_errors(desc(501))[0])
+
+
 class OverlapRulesTest(unittest.TestCase):
     PAIR = [{"phrase": "test plan", "owner": "define-test-plan", "other": "verify-testing-strategy"}]
 

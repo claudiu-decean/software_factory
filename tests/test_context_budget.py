@@ -88,6 +88,14 @@ class PytorchBodyTest(unittest.TestCase):
             self.assertIn(ref, refs)
 
 
+class ReferenceContentsTest(unittest.TestCase):
+    # TC59
+    def test_long_reference_needs_contents(self):
+        self.assertEqual(validate.reference_errors("# T\n" + "line\n" * 99), [])
+        self.assertIn("Contents", validate.reference_errors("# T\n" + "line\n" * 100)[0])
+        self.assertEqual(validate.reference_errors("# T\n## Contents\n" + "line\n" * 200), [])
+
+
 class CompactJsonTest(unittest.TestCase):
     # TC17
     def test_stack_coverage_prints_compact_json(self):

@@ -1,6 +1,9 @@
 name: trigger-evals
 
 # Measures whether each skill's description makes it load for its prompts (evals/*.json).
+# On a PR, the PR's skills and the base's are probed interleaved in one run, and the job fails only
+# if the PR triggers worse (a model's rates drift between runs, so a fixed threshold is noisy).
+# Without a base (workflow_dispatch) the runner's 80% threshold applies.
 # Not a required check: it costs model calls and is advisory. It runs only when the
 # ANTHROPIC_API_KEY secret is set; otherwise the job shows as skipped. Fork PRs get no
 # secrets, so they are skipped too.
@@ -40,18 +43,26 @@ jobs:
     needs: secret
     if: needs.secret.outputs.present == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # HEAD is the PR merge commit; HEAD^1 is the base it was merged onto
+      - name: Extract the base skills
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive HEAD^1 skills | tar -x -C "$RUNNER_TEMP/base"
+          echo "BASE_SKILLS=$RUNNER_TEMP/base/skills" >> "$GITHUB_ENV"
       - name: Install Claude Code (pinned)
         run: npm install --prefix "$RUNNER_TEMP/claude-code" --no-audit --no-fund "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
       - name: Run trigger evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TRIGGER_EVAL_MODEL: ${{ vars.TRIGGER_EVAL_MODEL }}
-        run: >-
-          python3 scripts/trigger_evals.py
-          --claude "$RUNNER_TEMP/claude-code/node_modules/.bin/claude"
-          --jobs 8 --min-trigger-rate 0.8
+          RUNS: ${{ vars.TRIGGER_EVAL_RUNS || '2' }}
+        run: |
+          args=(--claude "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" --jobs 8 --runs "$RUNS")
+          if [ -n "${BASE_SKILLS:-}" ]; then args+=(--compare-skills-dir "$BASE_SKILLS"); fi
+          python3 scripts/trigger_evals.py "${args[@]}"

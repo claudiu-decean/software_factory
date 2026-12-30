@@ -30,7 +30,8 @@ The agent sees only `name` and `description` until it loads the skill.
 - Third person. Say *what* the skill does in one clause, then *when* to use
   it ("Use when ..." or "Use for ..."), with concrete trigger words users
   actually type. Leave content lists to the body.
-- Aim for about 200 characters; 500 at most, with no `<` or `>`. Every tool
+- Aim for about 200 characters; the validator warns above 350 (250 for
+  `stack-*`) and fails above 500. No `<` or `>`. Every tool
   lists all descriptions in every session, so together the names and
   descriptions must stay within 8,000 characters (Claude Code drops
   descriptions past its listing budget; Codex falls back to names only).
@@ -45,7 +46,8 @@ The agent sees only `name` and `description` until it loads the skill.
   write only what it would not otherwise know (order, gates, conventions,
   sharp edges).
 - Put long checklists and reference material in `references/` and link them
-  from the step that needs them. Links go only one level deep.
+  from the step that needs them. Links go only one level deep. A reference
+  over 100 lines needs a `## Contents` section.
 - A procedure lives in one skill. Other skills point to it in one line
   ("Open the PR with **factory-github-flow** (step 3)") rather than
   restating it, so copies cannot drift.
@@ -101,4 +103,5 @@ three should-trigger prompts, should-not-trigger prompts that include a
 **near miss** (a prompt another skill owns, named in `expect`), and an
 expected-behavior checklist. When you change a skill, run
 `python3 scripts/trigger_evals.py --skills <name>` (Claude Code, ≥ 80% trigger
-rate) and check at least one other tool by hand.
+rate) and check at least one other tool by hand. CI compares the PR with its
+base instead and fails on a regression ([evals/README.md](../evals/README.md)).

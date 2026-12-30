@@ -45,6 +45,12 @@ elif cmd == ["issue", "develop"]:
         if "--checkout" in args:
             subprocess.run(["git", "fetch", "-q", "origin"], check=True)
             subprocess.run(["git", "checkout", "-q", "-b", name, f"origin/{name}"], check=True)
+elif args[0] == "api" and "/rules/branches/" in args[1]:
+    if os.environ.get("FAKE_GH_RULES_FAIL"):
+        print("HTTP 403: Resource not accessible", file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps([{"type": "deletion"}, {"type": "pull_request", "parameters": {
+        "required_approving_review_count": int(os.environ.get("FAKE_GH_APPROVALS", "1"))}}]))
 elif args[0] == "api" and "--jq" in args:
     print(5000 + int(args[1].rsplit("/", 1)[1]))      # database id
 elif args[0] == "api":
@@ -65,9 +71,12 @@ elif cmd == ["pr", "list"]:
 elif cmd == ["pr", "view"] and "headRefName" in " ".join(args):
     print(json.dumps({"number": 7, "state": os.environ.get("FAKE_GH_PR_STATE", "OPEN"),
                       "headRefName": os.environ.get("FAKE_GH_HEAD", "feat/4-worktrees")}))
+elif cmd == ["pr", "view"] and os.environ.get("FAKE_GH_VIEW_FAIL"):
+    print("HTTP 502: Bad Gateway", file=sys.stderr)
+    sys.exit(1)
 elif cmd == ["pr", "view"]:
     print(json.dumps({
-        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False,
+        "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False, "baseRefName": "main",
         "reviewDecision": os.environ.get("FAKE_GH_REVIEW", "REVIEW_REQUIRED"), "mergeStateStatus": os.environ.get("FAKE_GH_MERGE_STATE", "BLOCKED"),
         "autoMergeRequest": {"mergeMethod": "SQUASH"},
         "statusCheckRollup": [{"name": "ci", "conclusion": "SUCCESS"},

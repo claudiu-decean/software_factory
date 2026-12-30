@@ -29,10 +29,46 @@ the factory skills, and reports per skill and overall:
 - **trigger rate**: should-trigger prompts that loaded the skill;
 - **false-trigger rate**: should-not-trigger prompts that loaded it anyway.
 
-It exits 1 when the overall trigger rate is below `--min-trigger-rate`
-(default 0.8). CI runs it on pull requests that touch `skills/` or `evals/`,
-when the `ANTHROPIC_API_KEY` secret is set (`.github/workflows/trigger-evals.yml`,
-not a required check).
+| Option | Default | Meaning |
+|---|---|---|
+| `--runs N` | 1 | Probe each prompt N times; rates are means over all probes |
+| `--compare-skills-dir DIR` | none | Also probe the base skills in DIR and gate on the difference |
+| `--tolerance X` | 0.05 | Allowed drop in trigger rate, or rise in false-trigger rate |
+| `--min-trigger-rate X` | 0.8, or none with a base | Overall floor; an explicit value always applies |
+
+To check a change the way CI does:
+```bash
+mkdir -p /tmp/base && git archive main skills | tar -x -C /tmp/base
+python3 scripts/trigger_evals.py --runs 2 --compare-skills-dir /tmp/base/skills
+```
+
+**Gate.** Both sides run the same evals, interleaved in one pool, so model
+drift affects them alike. Skills that do not exist in the base are listed as
+new and not gated. It exits:
+- **0** when neither rate got worse by more than the tolerance and no skill
+  lost two prompts' worth of hits (4 probes with `--runs 2`);
+- **1** when one did, or a `--min-trigger-rate` floor was missed;
+- **2** on a usage error or a runner crash, when more than half of a side's
+  probes errored, or when under 80% of probes can be compared with the base.
+
+The per-skill rule is there because no skill has enough prompts to move the
+overall rate past the tolerance. It does not catch a skill that loses only one
+prompt, or one that loaded for fewer than two prompts in the base.
+
+A timeout, an API error, or an early exit is an **error**, not a miss. Errors
+are listed with the end of stderr and left out of the rates.
+
+**CI** (`.github/workflows/trigger-evals.yml`, not a required check) runs this
+on pull requests that touch `skills/` or `evals/`, when the
+`ANTHROPIC_API_KEY` secret is set. The repository variables
+`TRIGGER_EVAL_MODEL` (default: the CLI's default model) and
+`TRIGGER_EVAL_RUNS` (default 2) tune it. A cheaper model may load skills far
+less often, which leaves the gate little to lose. Cost: 178 prompts x 2 sides x 2 runs = 712 model calls.
+
+The probe project holds only the factory's skills (no user skills), but
+Claude Code's built-in ones (`debug`, `code-review`, `simplify`, `verify`)
+stay visible and compete with them. A miss that reads `-> code-review` is a
+real miss, not noise.
 
 If a skill misses, fix its `description` first.
 
