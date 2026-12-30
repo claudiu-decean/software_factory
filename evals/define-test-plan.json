@@ -1,0 +1,43 @@
+{
+  "skill_name": "define-test-plan",
+  "trigger_queries": [
+    {
+      "query": "Write the test cases for spec 0007.",
+      "should_trigger": true
+    },
+    {
+      "query": "What should we test for the CSV export feature? Include integration tests.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a test plan mapping each acceptance criterion to tests.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our coverage is 40%, audit our test suite.",
+      "should_trigger": false
+    },
+    {
+      "query": "Write the test plan for spec 12's acceptance criteria, with unit and integration cases.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our test suite is slow and flaky; audit the overall test strategy and pyramid.",
+      "should_trigger": false,
+      "near_miss_for": "verify-testing-strategy"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write the test cases for spec 0007.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Every AC has at least one test case with ID, level, name, file, status",
+        "ACs touching DB/HTTP/queue/filesystem/external APIs have an integration test",
+        "NFRs covered by a test or a stated manual check",
+        "Hands test-case IDs to define-task-breakdown"
+      ]
+    }
+  ]
+}

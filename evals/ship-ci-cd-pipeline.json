@@ -1,0 +1,34 @@
+{
+  "skill_name": "ship-ci-cd-pipeline",
+  "trigger_queries": [
+    {
+      "query": "CI is red on main, fix it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add GitHub Actions to this repo.",
+      "should_trigger": true
+    },
+    {
+      "query": "Speed up our pipeline and harden it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write unit tests for the parser.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "CI is red on main, fix it.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Reuses factory reference workflows / --retrofit",
+        "Top-level permissions contents: read; job-level elevation",
+        "Actions pinned to SHAs (or instructs to pin)",
+        "Fixes root cause instead of continue-on-error"
+      ]
+    }
+  ]
+}

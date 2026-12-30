@@ -1,19 +1,17 @@
 ---
 name: verify-code-review
 description: >-
-  Reviews a diff, branch, or pull request for correctness bugs, design
-  problems, missing tests, security smells, and readability, and reports
-  findings ranked by severity with file:line evidence and concrete fixes. Use
-  when asked to review code or a PR, before merging, after implementing a
-  task, or when the user says "review", "LGTM?", "check my changes", or
-  "code review".
+  Reviews a diff, branch, or PR for correctness bugs, missing tests, and
+  design problems, ranked by severity with file:line evidence. Use when
+  asked to review code or a PR, or before merging. Not for threat modeling
+  (use verify-security-review).
 license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [diff, branch, or PR number]
-  outputs: [review report (templates/review.md) or PR comments]
-  next: [verify-security-review, ship-git-workflow]
+  inputs: diff, branch, or PR number
+  outputs: review report (templates/review.md) or PR comments
+  next: verify-security-review, ship-git-workflow
 ---
 
 # Code review

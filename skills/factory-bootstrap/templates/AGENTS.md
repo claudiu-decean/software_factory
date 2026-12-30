@@ -40,3 +40,4 @@ Before every commit: `make lint typecheck test` must pass.
 ## Software factory
 This repo uses the software factory skills. Start non-trivial work with the
 `factory-workflow` skill; specs live in `docs/specs/<id>/`.
+Skills: `factory-workflow` (start here), `stack-<lang>` (this stack's practices).

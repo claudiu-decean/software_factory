@@ -1,0 +1,43 @@
+{
+  "skill_name": "ops-observability",
+  "trigger_queries": [
+    {
+      "query": "Add OpenTelemetry tracing to this service.",
+      "should_trigger": true
+    },
+    {
+      "query": "Define SLOs and alerts for the API.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our logs are useless during incidents, fix logging.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write the spec for the new feature.",
+      "should_trigger": false
+    },
+    {
+      "query": "Triage the open CodeQL code scanning alerts on this repo.",
+      "should_trigger": false,
+      "near_miss_for": "verify-static-analysis"
+    },
+    {
+      "query": "Our p99 latency alert pages too often; make it actionable and back it with an SLO.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add OpenTelemetry tracing to this service.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Defines SLIs/SLOs for critical journeys",
+        "Structured logs with trace ids, no PII",
+        "Burn-rate alerts linked to runbooks",
+        "Avoids high-cardinality labels"
+      ]
+    }
+  ]
+}

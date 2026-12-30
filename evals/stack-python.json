@@ -1,0 +1,43 @@
+{
+  "skill_name": "stack-python",
+  "trigger_queries": [
+    {
+      "query": "Add a FastAPI endpoint with tests to this Python service.",
+      "should_trigger": true
+    },
+    {
+      "query": "Set up mypy and ruff for this package.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write integration tests against Postgres for our repository layer.",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix the failing Go test in cmd/server.",
+      "should_trigger": false
+    },
+    {
+      "query": "Train an image classifier with PyTorch and DistributedDataParallel on 4 GPUs.",
+      "should_trigger": false,
+      "near_miss_for": "stack-python-pytorch"
+    },
+    {
+      "query": "Configure ruff, mypy and pytest for my Python library.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a FastAPI endpoint with tests to this Python service.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Uses uv (`uv add`, `uv run`) and keeps `uv.lock` committed",
+        "Types new code so mypy strict passes; no blanket ignores",
+        "Adds integration tests with testcontainers or the ASGI test client for boundary ACs",
+        "Avoids `shell=True`, `pickle`/`yaml.load` on untrusted data, naive datetimes"
+      ]
+    }
+  ]
+}

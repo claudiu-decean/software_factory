@@ -1,19 +1,18 @@
 ---
 name: factory-bootstrap
 description: >-
-  Onboards an existing repository to the software factory. Inspects the code to
-  discover stack, structure, and build/test/lint commands, then writes or
-  updates AGENTS.md (plus CLAUDE.md/GEMINI.md pointers) and optionally
-  retrofits missing hygiene files (CI, security scanning, templates) without
-  overwriting anything. Use when a repo has no AGENTS.md, when agents keep
-  guessing commands, or when the user says "set up this repo for agents".
+  Onboards an existing repo to the factory: discovers the stack and
+  commands, writes AGENTS.md, and retrofits missing CI and hygiene files
+  without overwriting. Use when a repo has no AGENTS.md, agents keep
+  guessing its commands, or it should be set up for agents. Not for new
+  repos.
 license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [existing repository]
-  outputs: [AGENTS.md, CLAUDE.md, GEMINI.md, optional retrofit files]
-  next: [factory-workflow]
+  inputs: existing repository
+  outputs: AGENTS.md, CLAUDE.md, GEMINI.md, optional retrofit files
+  next: factory-workflow
 ---
 
 # Bootstrap an existing repo

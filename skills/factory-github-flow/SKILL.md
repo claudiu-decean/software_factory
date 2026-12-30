@@ -1,22 +1,17 @@
 ---
 name: factory-github-flow
 description: >-
-  GitHub-native feature flow: creates the GitHub issue from an approved spec
-  (with acceptance-criteria and task checklists, or sub-issues for large or
-  parallel plans), creates a branch linked to the issue, opens the PR with
-  "Closes #n" and the test plan, enables auto-merge (squash), posts agent
-  reviews to the PR, and reports review and check status. Use when a spec is
-  approved and needs an issue, when starting work on an issue, opening a PR,
-  posting a review to GitHub, or checking why a PR has not merged, or when the
-  user says "create issue", "link branch", "open PR", "auto-merge", or "PR
-  status".
+  Runs a feature's GitHub side: issue from an approved spec, linked branch
+  or worktree, PR with Closes #n and auto-merge, reviews, status, and
+  cleanup. Use when creating issues, opening a PR, enabling auto-merge, or
+  checking why a PR has not merged. Not for commit messages.
 license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number]
-  outputs: [GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json]
-  next: [define-test-plan, build-implement-tdd, verify-code-review]
+  inputs: docs/specs/<id>-<slug>/ (spec.md, tasks.md, test-plan.md), PR number
+  outputs: GitHub issue (+ sub-issues), linked branch, PR with auto-merge, PR review, .github-flow.json
+  next: define-test-plan, build-implement-tdd, verify-code-review
 ---
 
 # GitHub flow
@@ -34,7 +29,7 @@ commit it with the spec.
    scope (`gh auth refresh -h github.com -s workflow`). Otherwise GitHub
    rejects `gh pr update-branch` and pushes over HTTPS.
 4. Repo settings: auto-merge allowed, plus a `main` ruleset with required
-   checks and one approval. `factory-new-project/scripts/github_setup.sh`
+   checks and one approval. `../factory-new-project/scripts/github_setup.sh`
    sets these up. Without the ruleset, auto-merge would merge without a
    review, so warn the user if it is missing.
 
@@ -77,22 +72,10 @@ issue's **Development** panel, and checks it out. In sub-issue mode, either
 use one branch for the parent issue (with a PR that closes all sub-issues),
 or one branch and PR per sub-issue: `branch <sub#>`.
 
-### Worktrees (parallel work, clean main checkout)
-`--worktree` links the branch to the issue on GitHub. It checks the branch
-out in a separate folder, `../<repo>.worktrees/<n>-<slug>` (override with
-`--path`), and leaves the current checkout alone. An untracked spec folder
-moves into the worktree with the work; the state records the path.
-- **Use it when** several issues or `[P]` sub-issues are worked on at once
-  (one worktree per sub-issue and agent), when the human keeps working in the
-  main checkout, or when an agent extends another repo (for example the
-  factory itself) while staying in the current project.
-- **Work inside the worktree**: run every command, commit, and push from
-  that folder. Each worktree has its own working tree but shares the git
-  history.
-- **Tool-native isolation**: Claude Code subagents can run with
-  `isolation: worktree`. Other tools (Codex, Copilot, Gemini) use this
-  script. Do not nest worktrees inside the repository.
-- **After merge**: `gh_flow.py cleanup <pr>` (see step 6).
+### Worktrees
+Add `--worktree` for parallel work (one per issue or `[P]` sub-issue) or to
+keep the main checkout free; run everything from that folder. Details:
+[references/worktrees-and-solo-repos.md](references/worktrees-and-solo-repos.md).
 
 ### 3. Open the PR (verify commands green, branch pushed)
 ```bash
@@ -115,10 +98,9 @@ python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-
   otherwise.
 - **Agents never approve.** The script refuses `approve`. Approval is the
   human gate (and GitHub blocks approving your own PR).
-- **Solo repos:** GitHub also refuses `request-changes` from the PR author.
-  When the agent uses the owner's token, the script then posts a comment
-  that starts with a **Verdict: request changes** banner (`"fallback": true`
-  in the output). Treat it as blocking.
+- **Solo repos:** if GitHub refuses `request-changes` from the PR author, the
+  script posts a blocking "Verdict: request changes" comment instead (see the
+  reference).
 
 ### 5. Watch until merged
 ```bash

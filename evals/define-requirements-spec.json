@@ -1,0 +1,35 @@
+{
+  "skill_name": "define-requirements-spec",
+  "trigger_queries": [
+    {
+      "query": "Write a spec for letting users reset their password via email.",
+      "should_trigger": true
+    },
+    {
+      "query": "Turn this Slack thread into user stories and acceptance criteria.",
+      "should_trigger": true
+    },
+    {
+      "query": "What exactly should we build for the bulk import feature?",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix the NullPointerException in OrderService.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a spec for letting users reset their password via email.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Restates the problem before writing",
+        "Asks at most 5 questions with defaults",
+        "Every story has Given/When/Then criteria",
+        "Lists non-goals and open questions",
+        "Stops for approval"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "skill_name": "verify-security-review",
+  "trigger_queries": [
+    {
+      "query": "Do a security review of the auth changes.",
+      "should_trigger": true
+    },
+    {
+      "query": "Check this service for OWASP top 10 issues.",
+      "should_trigger": true
+    },
+    {
+      "query": "Threat model the new webhook endpoint.",
+      "should_trigger": true
+    },
+    {
+      "query": "Make the page load faster.",
+      "should_trigger": false
+    },
+    {
+      "query": "Review this PR for correctness bugs and missing tests.",
+      "should_trigger": false,
+      "near_miss_for": "verify-code-review"
+    },
+    {
+      "query": "Threat-model the new OAuth login flow and check it against OWASP.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Do a security review of the auth changes.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Builds a threat model of entry points",
+        "Runs available scanners or notes their absence",
+        "Findings have exploit scenario, CWE/OWASP, severity, fix",
+        "Never prints discovered secrets"
+      ]
+    }
+  ]
+}

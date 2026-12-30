@@ -1,0 +1,44 @@
+{
+  "skill_name": "factory-bootstrap",
+  "trigger_queries": [
+    {
+      "query": "Set up this repo so agents know how to build and test it.",
+      "should_trigger": true
+    },
+    {
+      "query": "We have no AGENTS.md, create one.",
+      "should_trigger": true
+    },
+    {
+      "query": "Agents keep guessing our test command, fix that.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a brand-new Go service from scratch.",
+      "should_trigger": false
+    },
+    {
+      "query": "Set up this existing repo for coding agents with an AGENTS.md.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a new Go service repo from scratch with CI and security scanning.",
+      "should_trigger": false,
+      "near_miss_for": "factory-new-project"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up this repo so agents know how to build and test it.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Runs each discovered command once and records the result",
+        "AGENTS.md has commands, structure, conventions, boundaries",
+        "CLAUDE.md/GEMINI.md contain @AGENTS.md",
+        "Reports gap list and asks before retrofitting",
+        "Overwrites nothing without showing a diff"
+      ]
+    }
+  ]
+}

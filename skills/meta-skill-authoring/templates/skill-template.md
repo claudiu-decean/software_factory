@@ -1,15 +1,15 @@
 ---
 name: <phase>-<topic>
 description: >-
-  <What it does in one or two sentences.> Use when <situations>, or when the
-  user says "<keyword>", "<keyword>".
+  WHAT IT DOES in one clause. Use when SITUATIONS, in the words users type.
+  Not for CLOSE CASE (use OTHER-SKILL).
 license: MIT
 metadata:
   phase: <factory|define|build|verify|ship|ops|meta>
   version: 0.1.0
-  inputs: [<what it needs>]
-  outputs: [<what it produces>]
-  next: [<skill that usually follows>]
+  inputs: what it needs, comma-separated
+  outputs: what it produces
+  next: skill-that-usually-follows
 ---
 
 # <Title>

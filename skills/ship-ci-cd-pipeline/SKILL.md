@@ -1,20 +1,17 @@
 ---
 name: ship-ci-cd-pipeline
 description: >-
-  Authors, hardens, or repairs CI/CD pipelines (GitHub Actions first): build,
-  lint, typecheck, test, and coverage jobs; static analysis (CodeQL, Semgrep);
-  dependency review; secret scanning; SBOM; release and deploy workflows;
-  caching; matrices; and least-privilege permissions with SHA-pinned actions.
-  Use when CI is failing or missing, when adding a pipeline to an existing
-  repo, when speeding up builds, or when the user says "CI", "pipeline",
-  "GitHub Actions", "workflow", or "deploy pipeline".
+  Authors, hardens, speeds up, or repairs CI/CD pipelines (GitHub Actions
+  first) with least privilege and SHA-pinned actions. Use when CI is red,
+  missing, slow, or insecure, or when asked about workflows or deploy
+  pipelines.
 license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [repository, failing run logs]
-  outputs: [.github/workflows/*.yml, green runs]
-  next: [ship-git-workflow]
+  inputs: repository, failing run logs
+  outputs: .github/workflows/*.yml, green runs
+  next: ship-git-workflow
 ---
 
 # CI/CD pipelines

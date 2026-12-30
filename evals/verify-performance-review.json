@@ -1,0 +1,43 @@
+{
+  "skill_name": "verify-performance-review",
+  "trigger_queries": [
+    {
+      "query": "The /search endpoint is slow, optimize it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our memory usage doubled after the last release.",
+      "should_trigger": true
+    },
+    {
+      "query": "Benchmark and improve the CSV parser.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a dark mode toggle.",
+      "should_trigger": false
+    },
+    {
+      "query": "This endpoint got 3x slower after yesterday's deploy; profile it and find the hotspot.",
+      "should_trigger": true
+    },
+    {
+      "query": "The checkout test crashes with a NullPointerException, find the root cause.",
+      "should_trigger": false,
+      "near_miss_for": "build-debugging"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The /search endpoint is slow, optimize it.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Defines target metric and budget",
+        "Measures baseline with a profiler before changing code",
+        "Reports before/after numbers",
+        "Adds a regression guard"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "skill_name": "ship-release-management",
+  "trigger_queries": [
+    {
+      "query": "Cut release 2.3.0.",
+      "should_trigger": true
+    },
+    {
+      "query": "Prepare release notes for this sprint.",
+      "should_trigger": true
+    },
+    {
+      "query": "We need a hotfix for the login bug in prod.",
+      "should_trigger": true
+    },
+    {
+      "query": "Refactor the release module code.",
+      "should_trigger": false
+    },
+    {
+      "query": "Update the README to document the new --verbose flag.",
+      "should_trigger": false,
+      "near_miss_for": "ship-documentation"
+    },
+    {
+      "query": "Generate the changelog and release notes for version 2.3.0 and tag it.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Cut release 2.3.0.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Determines SemVer bump from commits",
+        "Verifies CI/security/SBOM on release commit",
+        "Writes rollback plan",
+        "Never tags or deploys without approval"
+      ]
+    }
+  ]
+}

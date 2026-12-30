@@ -1,0 +1,43 @@
+{
+  "skill_name": "verify-static-analysis",
+  "trigger_queries": [
+    {
+      "query": "CodeQL is failing on my PR, triage the alerts.",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix the 200 lint warnings in src/.",
+      "should_trigger": true
+    },
+    {
+      "query": "Go through our Semgrep findings.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a new test suite for the parser.",
+      "should_trigger": false
+    },
+    {
+      "query": "Triage the open CodeQL code scanning alerts on this repo.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our p99 latency alert pages too often; make it actionable and back it with an SLO.",
+      "should_trigger": false,
+      "near_miss_for": "ops-observability"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "CodeQL is failing on my PR, triage the alerts.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Groups findings by rule",
+        "Classifies each as true/false positive or won't-fix",
+        "Suppressions are line-scoped with rule id and reason",
+        "Re-runs scanners until scope is clean"
+      ]
+    }
+  ]
+}

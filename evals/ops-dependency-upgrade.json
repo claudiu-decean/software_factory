@@ -1,0 +1,34 @@
+{
+  "skill_name": "ops-dependency-upgrade",
+  "trigger_queries": [
+    {
+      "query": "Dependabot opened 30 PRs, handle them.",
+      "should_trigger": true
+    },
+    {
+      "query": "Upgrade React from 18 to 19.",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix the CVE alerts in our Python deps.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a new dependency for PDF generation.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Dependabot opened 30 PRs, handle them.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Runs audit and prioritizes exploitable CVEs",
+        "Majors isolated in separate PRs with changelog review",
+        "Lockfiles updated by tooling",
+        "Full suite green per batch"
+      ]
+    }
+  ]
+}

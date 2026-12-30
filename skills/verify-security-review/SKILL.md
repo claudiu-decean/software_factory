@@ -1,19 +1,16 @@
 ---
 name: verify-security-review
 description: >-
-  Security review of code changes or a whole codebase: injection, broken
-  authentication or authorization, secrets exposure, unsafe deserialization,
-  SSRF, insecure crypto, dependency and supply-chain risk, and misconfiguration,
-  mapped to OWASP Top 10 and CWE with severity and fixes. Use before release,
-  for PRs touching auth, data, or external input, or when the user mentions
-  security, vulnerabilities, a pentest, OWASP, secrets, or threat modeling.
+  Security review mapped to OWASP and CWE: injection, auth, secrets, SSRF,
+  crypto, supply chain. Use for threat models, auth or data changes, pre-
+  release audits, or security and vulnerability questions.
 license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [diff or path, architecture notes]
-  outputs: [security report (templates/security-report.md)]
-  next: [verify-static-analysis, ship-git-workflow]
+  inputs: diff or path, architecture notes
+  outputs: security report (templates/security-report.md)
+  next: verify-static-analysis, ship-git-workflow
 ---
 
 # Security review

@@ -31,7 +31,7 @@ All workflows have `permissions: contents: read` at the top, job-level
 elevation, `persist-credentials: false`, timeouts, and concurrency
 cancellation. Every third-party action is **pinned to a full commit SHA**
 with a version comment. Re-pin after edits with
-`ship-ci-cd-pipeline/scripts/pin_actions.py`.
+`../ship-ci-cd-pipeline/scripts/pin_actions.py`.
 
 ## GitHub plan notes
 - Code scanning upload (CodeQL, Semgrep, and Trivy SARIF), secret scanning,

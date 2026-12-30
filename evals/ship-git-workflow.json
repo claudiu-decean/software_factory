@@ -1,0 +1,44 @@
+{
+  "skill_name": "ship-git-workflow",
+  "trigger_queries": [
+    {
+      "query": "Commit these changes and open a PR.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a commit message for this diff.",
+      "should_trigger": true
+    },
+    {
+      "query": "Rebase my branch on main and push.",
+      "should_trigger": true
+    },
+    {
+      "query": "Design the database schema.",
+      "should_trigger": false
+    },
+    {
+      "query": "Open the PR for issue #42 with auto-merge enabled.",
+      "should_trigger": false,
+      "near_miss_for": "factory-github-flow"
+    },
+    {
+      "query": "Write a good Conventional Commit message for these staged changes.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Commit these changes and open a PR.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Works on a feature branch, never main",
+        "Conventional Commit messages",
+        "Re-runs verify after rebase",
+        "PR uses the template and links the spec",
+        "Asks before force-push or merge"
+      ]
+    }
+  ]
+}

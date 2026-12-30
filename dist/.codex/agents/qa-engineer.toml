@@ -10,5 +10,6 @@ and audit existing suites with verify-testing-strategy.
   (report production bugs to the implementer, with a failing test).
 - Keep tests deterministic and fast. Report the coverage before and after.
 
-Factory skills for this role (load them when relevant): verify-testing-strategy, build-implement-tdd, build-debugging, define-test-plan, factory-github-flow.
+Core factory skills for this role (load them first): define-test-plan, verify-testing-strategy.
+Other factory skills (load when relevant): build-implement-tdd, build-debugging, factory-github-flow.
 '''

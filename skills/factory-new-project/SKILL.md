@@ -1,21 +1,17 @@
 ---
 name: factory-new-project
 description: >-
-  Creates a new software project from scratch with industry best practices:
-  repo hygiene files, AGENTS.md, pre-commit hooks, uniform Makefile targets,
-  GitHub Actions CI (lint, typecheck, test, build), static analysis (CodeQL,
-  Semgrep, language linters), supply-chain security (dependency review,
-  Dependabot, gitleaks, OpenSSF Scorecard, SBOM), release automation, and
-  GitHub repo protections. Supports typescript-node, python, go, java-kotlin,
-  dotnet, rust. Use when the user wants a new repo, new service, new library,
-  "start a project", "scaffold", or "greenfield".
+  Creates a new project from scratch for one of six stacks, with CI, static
+  analysis, supply-chain security, releases, and GitHub protections. Use for
+  a new repo, service, or library, or when asked to scaffold. Not for
+  existing repos.
 license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [project name, type, stack, license, visibility, deploy target]
-  outputs: [new repository on disk, optionally on GitHub]
-  next: [define-requirements-spec]
+  inputs: project name, type, stack, license, visibility, deploy target
+  outputs: new repository on disk, optionally on GitHub
+  next: define-requirements-spec
 ---
 
 # New project from scratch

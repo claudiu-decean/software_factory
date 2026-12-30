@@ -87,7 +87,7 @@ def skill_info(root: Path, name: str) -> dict:
     path = root / "skills" / name
     where = install_locations(name)
     return {"name": name, "exists": (path / "SKILL.md").exists(), "installed": bool(where),
-            "installed_at": where, "path": str(path)}
+            "installed_at": where}
 
 
 def main(argv=None) -> int:
@@ -118,9 +118,9 @@ def main(argv=None) -> int:
     print(json.dumps({
         "stack": stack, "framework": framework, "factory_root": str(root), "root_source": source,
         "language_skill": lang, "framework_skill": fw,
-        "scaffold_pack": {"exists": pack.is_dir(), "path": str(pack)},
+        "scaffold_pack": {"exists": pack.is_dir()},
         "missing": missing, "reinstall_needed": reinstall, "action": action,
-    }, indent=2))
+    }, separators=(",", ":")))
     return 0
 
 

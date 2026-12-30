@@ -1,0 +1,34 @@
+{
+  "skill_name": "stack-typescript-node",
+  "trigger_queries": [
+    {
+      "query": "Add a Fastify route with zod validation and tests.",
+      "should_trigger": true
+    },
+    {
+      "query": "Configure ESLint and strict TypeScript for this Node project.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write integration tests for our Postgres-backed API in TypeScript.",
+      "should_trigger": true
+    },
+    {
+      "query": "Refactor this Rust parser.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a Fastify route with zod validation and tests.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Strict tsconfig, no `any`, no floating promises",
+        "Integration tests via `inject`/supertest, Testcontainers, and msw for outbound HTTP",
+        "Lockfile committed; install scripts allowed explicitly only when needed",
+        "Outbound calls have timeouts; logs via pino with redaction"
+      ]
+    }
+  ]
+}

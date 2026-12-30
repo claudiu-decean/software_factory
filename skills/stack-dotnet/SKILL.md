@@ -1,22 +1,17 @@
 ---
 name: stack-dotnet
 description: >-
-  C# and .NET practices for this factory: .NET LTS SDK pinned with
-  global.json, slnx and Directory.Build.props (nullable, analyzers,
-  warnings as errors), dotnet format, xUnit v3 on Microsoft.Testing.Platform,
-  integration tests (WebApplicationFactory, Testcontainers for .NET),
-  security pitfalls, NuGet audit, central package management and lock files,
-  container publishing, CI, ILogger, and OpenTelemetry. Use when writing,
-  testing, reviewing, or setting up C# or .NET code, or when a project picks
-  the dotnet stack.
+  C# and .NET 10 practices: SDK, analyzers, xUnit v3, integration tests,
+  security, and packaging. Use when writing, testing, or setting up .NET or
+  ASP.NET Core code.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: dotnet
-  sources: [https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core, https://learn.microsoft.com/en-us/dotnet/core/tools/global-json, https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview, https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management, https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages, https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform, https://xunit.net/docs/getting-started/v3/microsoft-testing-platform, https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests, https://dotnet.testcontainers.org/, https://learn.microsoft.com/en-us/dotnet/core/containers/overview, https://opentelemetry.io/docs/languages/dotnet/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core, https://learn.microsoft.com/en-us/dotnet/core/tools/global-json, https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview, https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management, https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages, https://learn.microsoft.com/en-us/dotnet/core/testing/migrating-vstest-microsoft-testing-platform, https://xunit.net/docs/getting-started/v3/microsoft-testing-platform, https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests, https://dotnet.testcontainers.org/, https://learn.microsoft.com/en-us/dotnet/core/containers/overview, https://opentelemetry.io/docs/languages/dotnet/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # .NET stack

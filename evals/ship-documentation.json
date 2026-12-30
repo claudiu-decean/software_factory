@@ -1,0 +1,42 @@
+{
+  "skill_name": "ship-documentation",
+  "trigger_queries": [
+    {
+      "query": "Update the README for the new config options.",
+      "should_trigger": true
+    },
+    {
+      "query": "Document the public API of this module.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write the changelog entry for this release.",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix this failing unit test.",
+      "should_trigger": false
+    },
+    {
+      "query": "Update the README to document the new --verbose flag.",
+      "should_trigger": true
+    },
+    {
+      "query": "Generate the changelog and release notes for version 2.3.0 and tag it.",
+      "should_trigger": false,
+      "near_miss_for": "ship-release-management"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Update the README for the new config options.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Identifies all affected doc surfaces",
+        "Executes every documented command/sample",
+        "Breaking changes include migration steps"
+      ]
+    }
+  ]
+}

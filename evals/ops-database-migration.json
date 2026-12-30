@@ -1,0 +1,34 @@
+{
+  "skill_name": "ops-database-migration",
+  "trigger_queries": [
+    {
+      "query": "Rename the users.name column to full_name without downtime.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add an index to the 500M-row events table.",
+      "should_trigger": true
+    },
+    {
+      "query": "Backfill the new status column.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a SQL query to count orders.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Rename the users.name column to full_name without downtime.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Uses expand/contract steps as separate deploys",
+        "Migrations reversible and tested",
+        "Backfill batched and idempotent",
+        "Destructive steps need approval after rollback window"
+      ]
+    }
+  ]
+}

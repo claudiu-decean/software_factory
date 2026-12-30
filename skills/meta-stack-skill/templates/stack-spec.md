@@ -14,6 +14,6 @@ As an agent working in a <language/framework> project, I want a detailed, source
 **Acceptance criteria**
 - AC1.1: Given the factory, then `skills/stack-<name>/SKILL.md` exists with the required sections, `sources`, and a `verified` date, and the validator passes.
 - AC1.2: Given the skill, then it covers integration testing for the stack's typical boundaries (database, HTTP, queue).
-- AC1.3: Given `evals/stack-<name>.md`, then it lists should-trigger and should-not-trigger prompts.
+- AC1.3: Given `evals/stack-<name>.json`, then it lists should-trigger and near-miss should-not-trigger queries.
 <!-- New language only: -->
 - AC1.4: Given `scaffold.py --stack <lang>`, then a project is generated whose `make lint typecheck test build` passes.

@@ -602,7 +602,7 @@ def main(argv: list[str] | None = None) -> int:
     except FlowError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, separators=(",", ":")))  # compact: agents read it, tokens count
     return 0
 
 

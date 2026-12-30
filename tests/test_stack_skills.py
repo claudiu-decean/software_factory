@@ -63,7 +63,9 @@ class StackContentTest(unittest.TestCase):
     def test_pytorch_framework_skill_exists_and_is_detailed(self):
         fm, body = self.body("stack-python-pytorch")
         self.assertEqual((fm["metadata"]["stack"], fm["metadata"]["framework"]), ("python", "pytorch"))
-        low = body.lower()
+        self.assertLessEqual(body.count("\n"), 200, "body stays lean; detail goes in references/")
+        refs = ROOT / "skills" / "stack-python-pytorch" / "references"
+        low = (body + "".join(p.read_text() for p in sorted(refs.glob("*.md")))).lower()
         for topic in ("cuda", "mps", "seed", "deterministic", "dataloader", "autocast", "checkpoint",
                       "overfit", "torch.compile", "profiler", "distributeddataparallel", "weights_only",
                       "torch.export", "onnx"):

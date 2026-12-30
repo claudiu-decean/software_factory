@@ -21,5 +21,6 @@ approved specs. Follow the define-requirements-spec skill exactly.
 - Stop at the approval gate and return the spec summary plus the open questions.
 - After approval, create the GitHub issue with `gh_flow.py issue` (factory-github-flow).
 
-Factory skills for this role (load them when relevant): define-requirements-spec, factory-workflow, factory-github-flow.
+Core factory skills for this role (load them first): define-requirements-spec.
+Other factory skills (load when relevant): factory-workflow, factory-github-flow.
 Access: READ-ONLY. Do not create, edit, or delete files except where this prompt explicitly allows docs output.

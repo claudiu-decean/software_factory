@@ -157,3 +157,20 @@ class CoverageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CompactOutputTest(unittest.TestCase):
+    """AC2.4: script output is one compact JSON line without derivable paths."""
+
+    def test_stack_coverage_output_is_compact(self):
+        res = subprocess.run([sys.executable, str(SCRIPT), "--stack", "python"], capture_output=True, text=True)
+        self.assertEqual(res.stdout.count("\n"), 1, res.stdout)
+        self.assertNotIn('": ', res.stdout)                       # compact separators
+        out = json.loads(res.stdout)
+        self.assertNotIn("path", out["language_skill"])
+        self.assertNotIn("path", out["scaffold_pack"])
+
+    def test_gh_flow_output_is_compact(self):
+        flow = ROOT / "skills" / "factory-github-flow" / "scripts" / "gh_flow.py"
+        text = flow.read_text()
+        self.assertNotIn("print(json.dumps(result, indent=2))", text)

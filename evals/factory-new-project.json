@@ -1,0 +1,44 @@
+{
+  "skill_name": "factory-new-project",
+  "trigger_queries": [
+    {
+      "query": "Create a new Python API project called billing-api.",
+      "should_trigger": true
+    },
+    {
+      "query": "Start a new TypeScript library from scratch with CI.",
+      "should_trigger": true
+    },
+    {
+      "query": "Scaffold a Go CLI with GitHub Actions and security scanning.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a GitHub Actions workflow to my existing repo.",
+      "should_trigger": false
+    },
+    {
+      "query": "Set up this existing repo for coding agents with an AGENTS.md.",
+      "should_trigger": false,
+      "near_miss_for": "factory-bootstrap"
+    },
+    {
+      "query": "Create a new Go service repo from scratch with CI and security scanning.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a new Python API project called billing-api.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Interviews for name, type, stack, license, GitHub, Docker in one batch",
+        "Runs scaffold.py with --dry-run before writing",
+        "Generated repo includes ci, codeql, semgrep, dependency-review, secrets, scorecard, sbom, release, pr-title workflows",
+        "Runs make setup lint typecheck test build and reports results",
+        "Asks before creating the GitHub repo; github_setup.sh applies ruleset + security features"
+      ]
+    }
+  ]
+}

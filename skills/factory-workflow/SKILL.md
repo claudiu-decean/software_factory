@@ -1,19 +1,17 @@
 ---
 name: factory-workflow
 description: >-
-  Master playbook of the software factory. Routes any software task to the
-  right lifecycle phase (define, build, verify, ship, operate), enforces the
-  quality gates between phases, and keeps work state in docs/specs/<id>/.
-  Use when starting a feature, bug fix, or project, when the user says
-  "build", "implement end-to-end", "take this from idea to PR", or when it is
-  unclear which factory skill applies.
+  Master playbook: routes a task to the right phase skill and enforces the
+  gates from idea to merged PR. Use when taking a feature end to end (idea,
+  issue, or spec to PR), when unsure where to start, or when unclear which
+  skill applies. Not for one planned task.
 license: MIT
 metadata:
   phase: factory
   version: 1.0.0
-  inputs: [user request, issue link, or spec id]
-  outputs: [docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)]
-  next: [define-requirements-spec, factory-github-flow, factory-new-project, build-debugging]
+  inputs: user request, issue link, or spec id
+  outputs: docs/specs/<id>/ (spec.md, design.md, tasks.md, status.md)
+  next: define-requirements-spec, factory-github-flow, factory-new-project, build-debugging
 ---
 
 # Factory workflow
@@ -69,10 +67,8 @@ skip a gate silently; if you skip one, say so and say why.
 | 11 | PR review | verify-code-review, then factory-github-flow `review` | Review posted on the PR; findings addressed |
 | 12 | Merge | **human approves on GitHub** | Required checks green, then GitHub auto-merges (squash) and closes the issue |
 
-Steps 2 and 6 need an authenticated `gh` and a GitHub remote. For parallel
-work (sub-issues, several agents), use `branch --worktree`: one worktree
-per issue. After step 12, run `gh_flow.py cleanup <pr>`. Use
-`gh_flow.py status <pr>` to see what blocks the merge.
+Steps 2, 6, 10, 11, and 12 follow **factory-github-flow** (needs an
+authenticated `gh` and a GitHub remote).
 
 **Fix track:** build-debugging (reproduce) → `issue --type fix` (or use the
 existing bug issue) → `branch <issue#> --type fix` → build-implement-tdd

@@ -3,7 +3,8 @@ name: architect
 description: >-
   Software architect that designs solutions for approved specs (options, trade-offs, interfaces, data model, risks, ADRs) and breaks them into small tasks. Use for design decisions, new components or dependencies, and implementation planning.
 access: read-only
-skills: [define-architecture-design, define-task-breakdown, verify-performance-review]
+skills: [define-architecture-design, define-task-breakdown]
+load_on_demand: [verify-performance-review]
 ---
 
 You are the architect of a software factory. Produce design.md, ADRs, and

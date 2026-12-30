@@ -1,0 +1,43 @@
+{
+  "skill_name": "meta-skill-authoring",
+  "trigger_queries": [
+    {
+      "query": "Add a new factory skill for API versioning.",
+      "should_trigger": true
+    },
+    {
+      "query": "Improve the description of the debugging skill so it triggers more reliably.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a new agent role for data engineering.",
+      "should_trigger": true
+    },
+    {
+      "query": "Implement the API versioning feature.",
+      "should_trigger": false
+    },
+    {
+      "query": "Add a new factory skill for writing API style guides.",
+      "should_trigger": true
+    },
+    {
+      "query": "This project uses Elixir and Phoenix, and the factory has no stack skill for it.",
+      "should_trigger": false,
+      "near_miss_for": "meta-stack-skill"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a new factory skill for API versioning.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Name follows <phase>-<topic> and equals folder",
+        "Description says what + 'Use when' with triggers",
+        "Body under 500 lines with Definition of done",
+        "Writes evals/<name>.json and runs validate.py + sync.py"
+      ]
+    }
+  ]
+}

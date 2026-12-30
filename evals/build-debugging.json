@@ -1,0 +1,43 @@
+{
+  "skill_name": "build-debugging",
+  "trigger_queries": [
+    {
+      "query": "The login test fails intermittently on CI, find out why.",
+      "should_trigger": true
+    },
+    {
+      "query": "Why does /orders return 500 for some users?",
+      "should_trigger": true
+    },
+    {
+      "query": "This function returns the wrong total, debug it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a new endpoint for invoices.",
+      "should_trigger": false
+    },
+    {
+      "query": "This endpoint got 3x slower after yesterday's deploy; profile it and find the hotspot.",
+      "should_trigger": false,
+      "near_miss_for": "verify-performance-review"
+    },
+    {
+      "query": "The checkout test crashes with a NullPointerException, find the root cause.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The login test fails intermittently on CI, find out why.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Builds a minimal reproduction (ideally a failing test)",
+        "States hypotheses one at a time with evidence",
+        "Identifies root cause, not just trigger",
+        "Regression test fails before and passes after the fix"
+      ]
+    }
+  ]
+}

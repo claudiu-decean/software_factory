@@ -1,0 +1,43 @@
+{
+  "skill_name": "define-architecture-design",
+  "trigger_queries": [
+    {
+      "query": "Design how we add multi-tenancy to the API.",
+      "should_trigger": true
+    },
+    {
+      "query": "Should we use Kafka or SQS for order events? Write an ADR.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a technical design for spec 0007.",
+      "should_trigger": true
+    },
+    {
+      "query": "Rename this variable.",
+      "should_trigger": false
+    },
+    {
+      "query": "Plan the implementation of the approved spec as small ordered tasks.",
+      "should_trigger": false,
+      "near_miss_for": "define-task-breakdown"
+    },
+    {
+      "query": "Should we use Kafka or a Postgres-backed queue for this? Write an ADR.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design how we add multi-tenancy to the API.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Compares at least two options with trade-offs",
+        "Specifies interfaces, data model, security, observability, test approach",
+        "Writes an ADR for the significant decision",
+        "Includes rollout and rollback"
+      ]
+    }
+  ]
+}

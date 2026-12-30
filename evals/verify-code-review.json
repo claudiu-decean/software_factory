@@ -1,0 +1,43 @@
+{
+  "skill_name": "verify-code-review",
+  "trigger_queries": [
+    {
+      "query": "Review PR #128.",
+      "should_trigger": true
+    },
+    {
+      "query": "Check my changes on this branch before I merge.",
+      "should_trigger": true
+    },
+    {
+      "query": "Is this diff LGTM?",
+      "should_trigger": true
+    },
+    {
+      "query": "Write the code for feature X.",
+      "should_trigger": false
+    },
+    {
+      "query": "Review this PR for correctness bugs and missing tests.",
+      "should_trigger": true
+    },
+    {
+      "query": "Threat-model the new OAuth login flow and check it against OWASP.",
+      "should_trigger": false,
+      "near_miss_for": "verify-security-review"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review PR #128.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Reads intent (PR/spec) and surrounding code",
+        "Findings have file:line, severity, scenario, fix",
+        "Unverified concerns phrased as questions",
+        "Read-only; ends with a verdict"
+      ]
+    }
+  ]
+}

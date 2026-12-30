@@ -1,18 +1,17 @@
 ---
 name: build-implement-tdd
 description: >-
-  Implements code changes with test-driven development: write a failing test,
-  make it pass with the simplest code, refactor, run all checks, and commit in
-  small steps. Works through tasks.md one task at a time. Use when writing or
-  changing production code, implementing a planned task, or when the user says
-  "implement", "build", "code this", or "TDD".
+  Writes or changes production code test-first (red, green, refactor), one
+  task at a time. Use when implementing a task from tasks.md, coding a
+  change, or asked for TDD. Not for end-to-end delivery (use factory-
+  workflow).
 license: MIT
 metadata:
   phase: build
   version: 1.0.0
-  inputs: [docs/specs/<id>/tasks.md or a clear small request]
-  outputs: [code + tests, small commits, updated tasks.md]
-  next: [verify-security-review, ship-git-workflow]
+  inputs: docs/specs/<id>/tasks.md or a clear small request
+  outputs: code + tests, small commits, updated tasks.md
+  next: verify-security-review, ship-git-workflow
 ---
 
 # Implement with TDD
@@ -22,12 +21,9 @@ metadata:
    relevant ACs.
 2. Run the verify command once on a clean tree. If it is already red, stop
    and report it. Do not build on a broken baseline.
-3. Create the branch **linked to the issue**:
-   `gh_flow.py branch docs/specs/<n>-<slug>` (from **factory-github-flow**).
-   It creates `feat/<n>-<slug>` with `gh issue develop` and checks it out.
-   Add `--worktree` to work in a separate folder (parallel agents, or when the
-   main checkout is in use), then run everything from that folder.
-   Offline: `git switch -c feat/<id>-<slug>`.
+3. Create the branch linked to the issue with **factory-github-flow**
+   (`gh_flow.py branch`, optionally `--worktree`). Offline:
+   `git switch -c feat/<id>-<slug>`.
 
 ## The loop (per task)
 1. **Red.** Write the test cases the task names in `test-plan.md`, starting

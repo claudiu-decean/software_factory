@@ -1,0 +1,44 @@
+{
+  "skill_name": "factory-github-flow",
+  "trigger_queries": [
+    {
+      "query": "The spec is approved, create the GitHub issue for it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Start work on issue #57 with a linked branch.",
+      "should_trigger": true
+    },
+    {
+      "query": "Open the PR for spec 57 and turn on auto-merge.",
+      "should_trigger": true
+    },
+    {
+      "query": "Explain what a pull request is.",
+      "should_trigger": false
+    },
+    {
+      "query": "Open the PR for issue #42 with auto-merge enabled.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a good Conventional Commit message for these staged changes.",
+      "should_trigger": false,
+      "near_miss_for": "ship-git-workflow"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The spec is approved, create the GitHub issue for it.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Checks `gh auth status` and the remote before acting; previews with --dry-run when unsure",
+        "Issue has AC checkboxes; uses sub-issues for more than 5 tasks or any [P] task",
+        "Spec folder renamed to <issue#>-<slug>, with the issue link in spec.md and status.md",
+        "Branch created with `gh issue develop` (linked to the issue)",
+        "PR body has Closes #n and the test plan; auto-merge enabled; never approves or merges manually"
+      ]
+    }
+  ]
+}

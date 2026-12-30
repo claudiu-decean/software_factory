@@ -1,0 +1,34 @@
+{
+  "skill_name": "stack-rust",
+  "trigger_queries": [
+    {
+      "query": "Add an axum route with tests to this Rust service.",
+      "should_trigger": true
+    },
+    {
+      "query": "Set up clippy, rustfmt and cargo-deny for this crate.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write integration tests for our sqlx repository.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a Django model.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add an axum route with tests to this Rust service.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "No `unwrap` in library code; typed errors with thiserror/anyhow context",
+        "Integration tests in `tests/` (oneshot, testcontainers, wiremock)",
+        "Cargo.lock committed; cargo-deny clean; `unsafe_code = \"forbid\"` or SAFETY notes",
+        "tracing spans and JSON logs for services"
+      ]
+    }
+  ]
+}

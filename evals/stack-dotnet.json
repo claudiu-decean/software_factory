@@ -1,0 +1,34 @@
+{
+  "skill_name": "stack-dotnet",
+  "trigger_queries": [
+    {
+      "query": "Add a minimal API endpoint in ASP.NET Core with tests.",
+      "should_trigger": true
+    },
+    {
+      "query": "Set up central package management and lock files for this solution.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write integration tests with WebApplicationFactory and Postgres.",
+      "should_trigger": true
+    },
+    {
+      "query": "Optimize this SQL query in a Go service.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a minimal API endpoint in ASP.NET Core with tests.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Nullable on, warnings as errors, async with CancellationToken",
+        "xUnit v3 on Microsoft.Testing.Platform; WebApplicationFactory + Testcontainers integration tests",
+        "Central package versions and committed lock files; NuGet audit clean",
+        "IHttpClientFactory, TimeProvider, structured ILogger templates"
+      ]
+    }
+  ]
+}

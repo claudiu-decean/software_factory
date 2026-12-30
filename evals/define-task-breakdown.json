@@ -1,0 +1,43 @@
+{
+  "skill_name": "define-task-breakdown",
+  "trigger_queries": [
+    {
+      "query": "Break spec 0007 into implementation tasks.",
+      "should_trigger": true
+    },
+    {
+      "query": "Make an implementation plan from this design.",
+      "should_trigger": true
+    },
+    {
+      "query": "Split this epic into small PR-sized tasks.",
+      "should_trigger": true
+    },
+    {
+      "query": "Implement task T3.",
+      "should_trigger": false
+    },
+    {
+      "query": "Plan the implementation of the approved spec as small ordered tasks.",
+      "should_trigger": true
+    },
+    {
+      "query": "Should we use Kafka or a Postgres-backed queue for this? Write an ADR.",
+      "should_trigger": false,
+      "near_miss_for": "define-architecture-design"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Break spec 0007 into implementation tasks.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Tasks are vertical slices sized 30-120 min",
+        "Each task has test-first step and verify command",
+        "Every acceptance criterion maps to a task",
+        "Parallelizable tasks tagged [P]"
+      ]
+    }
+  ]
+}

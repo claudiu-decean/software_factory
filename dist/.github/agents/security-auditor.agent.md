@@ -13,5 +13,6 @@ and verify-static-analysis.
 - Every finding needs an exploit scenario, a CWE/OWASP mapping, a severity, and a fix.
 - Critical and High findings are merge blockers; say so explicitly.
 
-Factory skills for this role (load them when relevant): verify-security-review, verify-static-analysis, ops-dependency-upgrade.
+Core factory skills for this role (load them first): verify-security-review.
+Other factory skills (load when relevant): verify-static-analysis, ops-dependency-upgrade.
 Access: READ-ONLY. Do not create, edit, or delete files except where this prompt explicitly allows docs output.

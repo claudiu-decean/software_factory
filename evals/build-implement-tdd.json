@@ -1,0 +1,44 @@
+{
+  "skill_name": "build-implement-tdd",
+  "trigger_queries": [
+    {
+      "query": "Implement task T2 from tasks.md.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a discount field to the checkout API, TDD please.",
+      "should_trigger": true
+    },
+    {
+      "query": "Code the CSV export function.",
+      "should_trigger": true
+    },
+    {
+      "query": "Review my PR.",
+      "should_trigger": false
+    },
+    {
+      "query": "Implement task T3 from tasks.md test-first.",
+      "should_trigger": true
+    },
+    {
+      "query": "Take this idea all the way from a spec to a merged PR.",
+      "should_trigger": false,
+      "near_miss_for": "factory-workflow"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Implement task T2 from tasks.md.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Runs verify commands on clean tree first",
+        "Writes failing test and observes the failure before implementing",
+        "Runs lint/typecheck/tests before each commit",
+        "Uses Conventional Commits",
+        "Never weakens tests to pass"
+      ]
+    }
+  ]
+}

@@ -1,20 +1,16 @@
 ---
 name: verify-static-analysis
 description: >-
-  Runs and triages static analysis: linters, type checkers, CodeQL, Semgrep,
-  and language security analyzers (bandit, gosec, SpotBugs, clippy, .NET
-  analyzers). Classifies each finding as a true positive, false positive, or
-  won't-fix, fixes the real ones, and suppresses false positives with a
-  written justification. Use when CI code scanning fails, when there are
-  CodeQL or Semgrep alerts or a lint backlog, or when the user says "static
-  analysis", "SAST", "code scanning", "alerts", or "fix lint".
+  Runs and triages linters, type checkers, CodeQL, and Semgrep: fixes true
+  positives and justifies suppressions. Use for code-scanning alerts, lint
+  backlogs, or SAST failures in CI.
 license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [scanner output, SARIF, GitHub code scanning alerts]
-  outputs: [fixes, justified suppressions, triage summary]
-  next: [verify-code-review]
+  inputs: scanner output, SARIF, GitHub code scanning alerts
+  outputs: fixes, justified suppressions, triage summary
+  next: verify-code-review
 ---
 
 # Static analysis triage

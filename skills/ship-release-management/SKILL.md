@@ -1,19 +1,16 @@
 ---
 name: ship-release-management
 description: >-
-  Plans and executes releases: semantic versioning, changelog and release
-  notes from Conventional Commits (release-please), tagging, artifact build
-  and signing, SBOM, staged rollout, and the rollback plan. Use when cutting a
-  release, bumping a version, preparing release notes, hotfixing, or when the
-  user says "release", "version", "tag", "changelog", "deploy to prod", or
-  "hotfix".
+  Cuts releases: semantic version, changelog and release notes from
+  Conventional Commits, tags, signed artifacts, rollout, rollback. Use when
+  releasing, bumping a version, writing a changelog, or shipping a hotfix.
 license: MIT
 metadata:
   phase: ship
   version: 1.0.0
-  inputs: [main branch state, merged PRs]
-  outputs: [version tag, GitHub release, release notes, deployed artifact]
-  next: [ops-observability]
+  inputs: main branch state, merged PRs
+  outputs: version tag, GitHub release, release notes, deployed artifact
+  next: ops-observability
 ---
 
 # Release management

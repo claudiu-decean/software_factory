@@ -87,6 +87,13 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
     return data, body
 
 
+def meta_list(meta: dict, key: str) -> list[str]:
+    """A metadata value as a list. Values are comma-separated strings (the spec allows only strings)."""
+    raw = meta.get(key) or ""
+    items = raw if isinstance(raw, list) else str(raw).split(",")
+    return [str(x).strip() for x in items if str(x).strip()]
+
+
 def read_md(path: Path) -> tuple[dict, str]:
     return parse_frontmatter(path.read_text(encoding="utf-8"))
 

@@ -1,0 +1,39 @@
+{
+  "skill_name": "ops-incident-response",
+  "trigger_queries": [
+    {
+      "query": "Prod is down, 500s everywhere!",
+      "should_trigger": true
+    },
+    {
+      "query": "We got paged for high latency on checkout.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write the postmortem for yesterday's outage.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add logging to the new feature.",
+      "should_trigger": false
+    },
+    {
+      "query": "Triage the open CodeQL code scanning alerts on this repo.",
+      "should_trigger": false,
+      "near_miss_for": "verify-static-analysis"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Prod is down, 500s everywhere!",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Sets severity and starts a UTC timeline",
+        "Prioritizes mitigation (rollback/flag) over root cause",
+        "Requires human approval for prod changes",
+        "Blameless postmortem with owned action items"
+      ]
+    }
+  ]
+}

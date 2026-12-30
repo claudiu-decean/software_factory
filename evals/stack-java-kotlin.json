@@ -1,0 +1,34 @@
+{
+  "skill_name": "stack-java-kotlin",
+  "trigger_queries": [
+    {
+      "query": "Add a Spring Boot endpoint with integration tests using Testcontainers.",
+      "should_trigger": true
+    },
+    {
+      "query": "Set up Gradle with a version catalog and SpotBugs.",
+      "should_trigger": true
+    },
+    {
+      "query": "Convert this Java module to Kotlin with detekt.",
+      "should_trigger": true
+    },
+    {
+      "query": "Write a Python script to parse logs.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a Spring Boot endpoint with integration tests using Testcontainers.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Gradle toolchains, version catalog, dependency locking, wrapper committed",
+        "JUnit unit tests plus Testcontainers/Spring slices/WireMock integration tests",
+        "No Java deserialization of untrusted input; XML parsers hardened",
+        "Micrometer/OTel agent and Actuator health for services"
+      ]
+    }
+  ]
+}

@@ -1,19 +1,16 @@
 ---
 name: ops-incident-response
 description: >-
-  Guides production incident handling: declare and set severity, assign
-  roles, mitigate first (rollback, flag off, scale), communicate status,
-  investigate the root cause, and write a blameless postmortem with action
-  items. Use during outages, alerts, error spikes, data issues, or security
-  incidents, or when the user says "incident", "outage", "prod is down",
-  "pager", "SEV", or "postmortem".
+  Guides a production incident: severity, roles, mitigation first, status
+  updates, root cause, and a blameless postmortem. Use for outages, error
+  spikes, pages, prod down, or postmortems. Not for code-scanning alerts.
 license: MIT
 metadata:
   phase: ops
   version: 1.0.0
-  inputs: [alert, error reports, dashboards, logs]
-  outputs: [mitigation, incident timeline, postmortem]
-  next: [build-debugging, ops-runbook-authoring]
+  inputs: alert, error reports, dashboards, logs
+  outputs: mitigation, incident timeline, postmortem
+  next: build-debugging, ops-runbook-authoring
 ---
 
 # Incident response

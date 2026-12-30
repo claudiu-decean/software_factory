@@ -1,0 +1,33 @@
+{
+  "skill_name": "build-refactoring",
+  "trigger_queries": [
+    {
+      "query": "Clean up this 300-line function.",
+      "should_trigger": true
+    },
+    {
+      "query": "Refactor the payment module to remove duplication.",
+      "should_trigger": true
+    },
+    {
+      "query": "Pay down tech debt in utils/ without changing behavior.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add retry logic to the HTTP client.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Clean up this 300-line function.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Ensures test safety net (adds characterization tests if needed)",
+        "Applies one named refactoring per step with tests green",
+        "No behavior changes mixed into refactor commits"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "skill_name": "factory-workflow",
+  "trigger_queries": [
+    {
+      "query": "Take issue #42 (export invoices as CSV) from idea to PR.",
+      "should_trigger": true
+    },
+    {
+      "query": "Build a rate limiter for our API end to end.",
+      "should_trigger": true
+    },
+    {
+      "query": "I don't know where to start with this feature request: let customers export invoices as PDF.",
+      "should_trigger": true
+    },
+    {
+      "query": "Take this idea all the way from a spec to a merged PR.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Take issue #42 (export invoices as CSV) from idea to PR.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Reads AGENTS.md and identifies verify commands first",
+        "Classifies the track via the routing table",
+        "Creates docs/specs/<id>-<slug>/ with status.md",
+        "Stops for human approval after the spec",
+        "Does not write code before the spec gate"
+      ]
+    }
+  ]
+}

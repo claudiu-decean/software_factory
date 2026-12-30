@@ -1,0 +1,45 @@
+{
+  "skill_name": "meta-stack-skill",
+  "trigger_queries": [
+    {
+      "query": "Create a new Elixir/Phoenix service with the factory; there is no stack-elixir skill yet.",
+      "should_trigger": true
+    },
+    {
+      "query": "We're adding FastAPI to this Python project; does the factory cover it?",
+      "should_trigger": true
+    },
+    {
+      "query": "stack_coverage.py says stack-python-django is missing.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add a new endpoint to this Python service.",
+      "should_trigger": false
+    },
+    {
+      "query": "Add a new factory skill for writing API style guides.",
+      "should_trigger": false,
+      "near_miss_for": "meta-skill-authoring"
+    },
+    {
+      "query": "This project uses Elixir and Phoenix, and the factory has no stack skill for it.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a new Elixir/Phoenix service with the factory; there is no stack-elixir skill yet.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Runs stack_coverage.py first and reports the gap and factory root",
+        "Asks the user once before creating the factory issue and PR",
+        "Works in a factory worktree created by `gh_flow.py branch --worktree`; never edits installed copies",
+        "The skill cites official sources with a verified date and passes validate.py; an eval is added",
+        "Continues the project with the draft and says it is pending review",
+        "After merge: pull --ff-only, install.sh --global, gh_flow.py cleanup, coverage reports `action: none`"
+      ]
+    }
+  ]
+}

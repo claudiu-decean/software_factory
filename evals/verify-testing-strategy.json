@@ -1,0 +1,43 @@
+{
+  "skill_name": "verify-testing-strategy",
+  "trigger_queries": [
+    {
+      "query": "Our coverage is 40%, where should we add tests?",
+      "should_trigger": true
+    },
+    {
+      "query": "Create a test strategy for the payments service.",
+      "should_trigger": true
+    },
+    {
+      "query": "We have flaky e2e tests, help.",
+      "should_trigger": true
+    },
+    {
+      "query": "Deploy to production.",
+      "should_trigger": false
+    },
+    {
+      "query": "Write the test plan for spec 12's acceptance criteria, with unit and integration cases.",
+      "should_trigger": false,
+      "near_miss_for": "define-test-plan"
+    },
+    {
+      "query": "Our test suite is slow and flaky; audit the overall test strategy and pyramid.",
+      "should_trigger": true
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Our coverage is 40%, where should we add tests?",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Inventories tests by level and runtime",
+        "Maps acceptance criteria/critical paths to tests",
+        "Recommends coverage ratchet rather than arbitrary target",
+        "Addresses flaky tests by root cause"
+      ]
+    }
+  ]
+}

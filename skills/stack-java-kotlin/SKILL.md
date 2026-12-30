@@ -1,22 +1,17 @@
 ---
 name: stack-java-kotlin
 description: >-
-  Java and Kotlin on the JVM for this factory: JDK LTS through Gradle
-  toolchains, Gradle Kotlin DSL with version catalogs and the wrapper,
-  Spotless, javac -Werror, SpotBugs, detekt and ktlint for Kotlin, JUnit
-  unit tests, integration tests (Testcontainers, Spring Boot test slices,
-  WireMock), security pitfalls, OWASP dependency-check, dependency locking,
-  packaging, Docker, CI, and Micrometer and OpenTelemetry. Use when writing,
-  testing, reviewing, or setting up Java or Kotlin code, or when a project
-  picks the java-kotlin stack.
+  Java and Kotlin on Gradle: JDK toolchains, Spotless, SpotBugs, JUnit 6,
+  Testcontainers, and security. Use when writing, testing, or setting up
+  Java, Kotlin, or Spring Boot code.
 license: MIT
 metadata:
   phase: stack
   version: 1.0.0
   stack: java-kotlin
-  sources: [https://www.oracle.com/java/technologies/java-se-support-roadmap.html, https://adoptium.net/support/, https://docs.gradle.org/current/userguide/toolchains.html, https://docs.gradle.org/current/userguide/version_catalogs.html, https://docs.gradle.org/current/userguide/dependency_locking.html, https://docs.junit.org/current/user-guide/, https://java.testcontainers.org/, https://spotbugs.readthedocs.io/, https://detekt.dev/docs/intro, https://owasp.org/www-project-dependency-check/, https://opentelemetry.io/docs/zero-code/java/agent/]
-  verified: 2026-12-30
-  next: [build-implement-tdd]
+  sources: https://www.oracle.com/java/technologies/java-se-support-roadmap.html, https://adoptium.net/support/, https://docs.gradle.org/current/userguide/toolchains.html, https://docs.gradle.org/current/userguide/version_catalogs.html, https://docs.gradle.org/current/userguide/dependency_locking.html, https://docs.junit.org/current/user-guide/, https://java.testcontainers.org/, https://spotbugs.readthedocs.io/, https://detekt.dev/docs/intro, https://owasp.org/www-project-dependency-check/, https://opentelemetry.io/docs/zero-code/java/agent/
+  verified: "2026-12-30"
+  next: build-implement-tdd
 ---
 
 # Java / Kotlin stack

@@ -1,0 +1,11 @@
+{
+  "issue": 10,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/10",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "feat",
+  "complete": true,
+  "branch": "feat/10-token-budget-review",
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/10-token-budget-review"
+}

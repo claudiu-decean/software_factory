@@ -1,19 +1,17 @@
 ---
 name: verify-testing-strategy
 description: >-
-  Designs or audits a project's test strategy: test pyramid balance, coverage
-  gaps against requirements, test data and fixtures, contract, integration,
-  and end-to-end tests, flaky-test elimination, and mutation testing. Use when
-  setting up tests for a project, when coverage is low or tests are slow or
-  flaky, before a major release, or when the user says "test plan", "test
-  strategy", "coverage", "e2e", or "QA".
+  Audits a project's test suite: pyramid balance, coverage gaps, fixtures,
+  flaky tests, and mutation testing. Use when coverage is low, tests are
+  slow or flaky, or testing is being set up. Not for one feature's test plan
+  (use define-test-plan).
 license: MIT
 metadata:
   phase: verify
   version: 1.0.0
-  inputs: [codebase, spec acceptance criteria, coverage report]
-  outputs: [test plan, new tests, CI test config]
-  next: [build-implement-tdd]
+  inputs: codebase, spec acceptance criteria, coverage report
+  outputs: test plan, new tests, CI test config
+  next: build-implement-tdd
 ---
 
 # Testing strategy

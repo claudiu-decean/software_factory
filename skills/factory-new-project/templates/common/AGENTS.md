@@ -34,3 +34,4 @@ CI runs the same targets (`.github/workflows/ci.yml`).
 
 ## Software factory
 Use the `factory-workflow` skill for non-trivial work. Specs: `docs/specs/<id>/`.
+Skills: `factory-workflow` (start here), `stack-{{stack}}` (this stack's practices).

@@ -1,0 +1,34 @@
+{
+  "skill_name": "ops-runbook-authoring",
+  "trigger_queries": [
+    {
+      "query": "Write a runbook for the HighErrorRate alert.",
+      "should_trigger": true
+    },
+    {
+      "query": "Document how to rotate the database credentials.",
+      "should_trigger": true
+    },
+    {
+      "query": "Create on-call docs for the queue workers.",
+      "should_trigger": true
+    },
+    {
+      "query": "Fix the alert threshold bug.",
+      "should_trigger": false
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a runbook for the HighErrorRate alert.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "One runbook per alert/task, linked from the alert",
+        "Diagnosis steps are read-only and come first",
+        "Risky steps marked as requiring approval",
+        "Has escalation and Last verified date"
+      ]
+    }
+  ]
+}

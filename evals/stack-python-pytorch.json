@@ -1,0 +1,44 @@
+{
+  "skill_name": "stack-python-pytorch",
+  "trigger_queries": [
+    {
+      "query": "Write a training loop for this ResNet with mixed precision and checkpoints.",
+      "should_trigger": true
+    },
+    {
+      "query": "Our PyTorch model is slow on GPU, help optimize it.",
+      "should_trigger": true
+    },
+    {
+      "query": "Add tests for this model so CI (CPU only) catches regressions.",
+      "should_trigger": true
+    },
+    {
+      "query": "Train a random forest on this CSV with scikit-learn.",
+      "should_trigger": false
+    },
+    {
+      "query": "Train an image classifier with PyTorch and DistributedDataParallel on 4 GPUs.",
+      "should_trigger": true
+    },
+    {
+      "query": "Configure ruff, mypy and pytest for my Python library.",
+      "should_trigger": false,
+      "near_miss_for": "stack-python"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a training loop for this ResNet with mixed precision and checkpoints.",
+      "expected_output": "Follows the skill's procedure.",
+      "assertions": [
+        "Explicit wheel index per platform (CPU wheels in CI) and matching torch/torchvision versions",
+        "Seeds and logs config; deterministic flags in tests",
+        "Tests include shape checks, overfit-one-batch, gradient flow, checkpoint round-trip; GPU tests marked",
+        "Checkpoints are state dicts saved atomically and loaded with `weights_only=True`",
+        "Profiles before optimizing; uses torch.export/ONNX (not TorchScript) for export"
+      ]
+    }
+  ]
+}
