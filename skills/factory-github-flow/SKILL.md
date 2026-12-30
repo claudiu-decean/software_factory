@@ -51,8 +51,11 @@ python3 scripts/gh_flow.py issue docs/specs/<id>-<slug> [--type fix] [--mode aut
 - **Mode `auto`** (the default) uses one issue with a checklist. It switches
   to **sub-issues** (a parent issue plus one sub-issue per task, linked
   through the sub-issues API) when there are **more than 5 tasks** or any
-  task is marked `[P]`. Use `issue` again only for a new spec; it refuses to
-  create a duplicate.
+  task is marked `[P]`.
+- **Safe to re-run.** The state is saved after every GitHub write. If a run
+  fails halfway (network, rate limit), run the same command again: it
+  resumes the missing sub-issues and links without creating duplicates. Once
+  the issue is complete, it refuses to create another one.
 - Renames the spec folder to `docs/specs/<issue#>-<slug>/` and writes the
   issue URL into `spec.md` and `status.md`. From then on, the issue number is
   the spec id.
@@ -90,6 +93,10 @@ python3 scripts/gh_flow.py review <pr> --file review.md --event comment|request-
   otherwise.
 - **Agents never approve.** The script refuses `approve`. Approval is the
   human gate (and GitHub blocks approving your own PR).
+- **Solo repos:** GitHub also refuses `request-changes` from the PR author.
+  When the agent uses the owner's token, the script then posts a comment
+  that starts with a **Verdict: request changes** banner (`"fallback": true`
+  in the output). Treat it as blocking.
 
 ### 5. Watch until merged
 ```bash

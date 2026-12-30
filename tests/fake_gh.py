@@ -26,6 +26,12 @@ cmd = args[:2]
 if cmd == ["repo", "view"]:
     print("acme/demo")
 elif cmd == ["issue", "create"]:
+    creates = Path(os.environ["FAKE_GH_LOG"] + ".creates")
+    count = int(creates.read_text()) + 1 if creates.exists() else 1
+    creates.write_text(str(count))
+    if os.environ.get("FAKE_GH_FAIL_CREATE_AT") == str(count):
+        print("HTTP 502: Bad Gateway", file=sys.stderr)
+        sys.exit(1)
     print(f"https://github.com/acme/demo/issues/{next_number()}")
 elif cmd == ["issue", "view"]:
     print("Export invoices as CSV")
@@ -42,7 +48,10 @@ elif cmd == ["pr", "merge"]:
         print("auto-merge is not allowed for this repository", file=sys.stderr)
         sys.exit(1)
 elif cmd == ["pr", "review"]:
-    pass
+    if os.environ.get("FAKE_GH_OWN_PR") and "--comment" not in args:
+        print("GraphQL: Review Can not request changes on your own pull request (addPullRequestReview)",
+              file=sys.stderr)
+        sys.exit(1)
 elif cmd == ["pr", "view"]:
     print(json.dumps({
         "number": 7, "url": "https://github.com/acme/demo/pull/7", "state": "OPEN", "isDraft": False,

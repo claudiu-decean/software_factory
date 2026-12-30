@@ -18,6 +18,9 @@ Spec: ./spec.md · Command: `python3 -m unittest discover -s tests` (fake `gh`, 
 | TC12 | AC4.3 | integration | test_status_next_step | tests/test_gh_flow.py | green |
 | TC13 | AC4.4 | integration | test_dry_run_calls_nothing | tests/test_gh_flow.py | green |
 | TC15 | AC4.1 | integration | test_pr_title_keeps_proper_noun_casing (found while dogfooding) | tests/test_gh_flow.py | green |
+| TC16 | AC1.2 | integration | test_issue_resumes_after_partial_failure_without_duplicates (PR #3 review, Major) | tests/test_gh_flow.py | green |
+| TC17 | AC1.1 | integration | test_issue_refuses_when_already_complete | tests/test_gh_flow.py | green |
+| TC18 | AC4.2 | integration | test_review_falls_back_to_comment_on_own_pr (PR #3 review, Minor) | tests/test_gh_flow.py | green |
 | TC14 | all | e2e | This PR itself: issue, linked branch, PR, review, auto-merge on claudiu-decean/software_factory | n/a | red until merged |
 
 The "integration" level here means the real `gh_flow.py` process runs

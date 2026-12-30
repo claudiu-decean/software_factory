@@ -5,5 +5,8 @@
   "sub_issues": [],
   "repo": "claudiu-decean/software_factory",
   "type": "feat",
-  "branch": "feat/2-github-native-feature-flow"
+  "branch": "feat/2-github-native-feature-flow",
+  "pr": 3,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/3",
+  "auto_merge": false
 }

@@ -119,6 +119,30 @@ class GhFlowTest(unittest.TestCase):
         out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
         self.assertEqual(out["mode"], "sub")
 
+    def test_issue_resumes_after_partial_failure_without_duplicates(self):
+        (self.spec / "tasks.md").write_text(tasks_md(6))
+        # 1st create = parent #100, 2nd = T1 #101, 3rd (T2) fails
+        res = self.run_flow("issue", "docs/specs/0001-export-csv", env={"FAKE_GH_FAIL_CREATE_AT": "3"}, ok=False)
+        self.assertNotEqual(res.returncode, 0)
+        state = json.loads((self.spec / ".github-flow.json").read_text())
+        self.assertEqual(state["issue"], 100)
+        self.assertEqual([s["task"] for s in state["sub_issues"]], ["T1"])
+        # rerun resumes: no second parent, remaining sub-issues created and linked
+        out = json.loads(self.run_flow("issue", "docs/specs/0001-export-csv").stdout)
+        self.assertEqual(out["issue"], 100)
+        self.assertEqual([s["task"] for s in out["sub_issues"]], [f"T{i}" for i in range(1, 7)])
+        titles = [c["argv"][3] for c in self.calls() if c["argv"][:2] == ["issue", "create"]]
+        self.assertEqual(sum(1 for x in titles if x == "Export invoices as CSV"), 1)
+        links = [c for c in self.calls() if "sub_issues" in " ".join(c["argv"])]
+        self.assertEqual(len(links), 6)
+        self.assertTrue((self.repo / "docs/specs/100-export-csv").is_dir())
+
+    def test_issue_refuses_when_already_complete(self):
+        self.run_flow("issue", "docs/specs/0001-export-csv")
+        res = self.run_flow("issue", "docs/specs/100-export-csv", ok=False)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("already exists", res.stderr)
+
     def test_issue_refuses_spec_without_acs(self):
         (self.spec / "spec.md").write_text("# Spec 1: Nothing\n\n## Problem\nx\n")
         res = self.run_flow("issue", "docs/specs/0001-export-csv", ok=False)
@@ -185,6 +209,19 @@ class GhFlowTest(unittest.TestCase):
         rv = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][0]
         self.assertIn("--request-changes", rv["argv"])
         self.assertEqual(rv["body"], "Verdict: request changes")
+
+    def test_review_falls_back_to_comment_on_own_pr(self):
+        report = self.repo / "review.md"
+        report.write_text("Major: something")
+        res = self.run_flow("review", "7", "--file", str(report), "--event", "request-changes",
+                            env={"FAKE_GH_OWN_PR": "1"})
+        out = json.loads(res.stdout)
+        self.assertEqual(out["event"], "comment")
+        self.assertTrue(out["fallback"])
+        posted = [c for c in self.calls() if c["argv"][:2] == ["pr", "review"]][-1]
+        self.assertIn("--comment", posted["argv"])
+        self.assertTrue(posted["body"].startswith("> **Verdict: request changes**"))
+        self.assertIn("Major: something", posted["body"])
 
     def test_status_next_step(self):
         out = json.loads(self.run_flow("status", "7").stdout)

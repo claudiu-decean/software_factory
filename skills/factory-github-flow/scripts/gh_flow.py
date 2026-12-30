@@ -205,62 +205,84 @@ def set_field(md_path: Path, field: str, value: str) -> None:
 
 # ---------------------------------------------------------------- commands
 def cmd_issue(args, gh: GH) -> dict:
+    """Create the issue (and sub-issues). State is saved after every GitHub write, so a
+    failed run can simply be re-run: it resumes instead of creating duplicates."""
     spec_dir = Path(args.spec_dir).resolve()
     state = load_state(spec_dir)
-    if state.get("issue"):
+    if state.get("complete") or (state.get("issue") and state.get("mode") != "sub"):
         raise FlowError(f"issue #{state['issue']} already exists for this spec ({state.get('issue_url')})")
+    resuming = bool(state.get("issue"))
     spec = parse_spec(spec_dir)
     tasks = parse_tasks(spec_dir)
-    mode = args.mode
+    mode = state.get("mode") or args.mode
     if mode == "auto":
         mode = "sub" if (len(tasks) > SUB_ISSUE_TASK_THRESHOLD or any(t["parallel"] for t in tasks)) else "checklist"
-    repo = gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner", fake="OWNER/REPO")
-
-    stories_md = "\n".join(
-        f"- **{s['id']} {s['name']}**" + (f": {s['story']}" if s["story"] else "") for s in spec["stories"])
-    acs_md = "\n".join(f"- [ ] **{ac}**: {text}" for s in spec["stories"] for ac, text in s["acs"])
-    if mode == "checklist":
-        tasks_md = "\n".join(
-            f"- [ ] {t['id']}: {t['goal']}" + (f" (covers {', '.join(t['covers'])})" if t["covers"] else "")
-            for t in tasks) or "_Tasks will be added by define-task-breakdown._"
-    else:
-        tasks_md = "_Tracked as sub-issues (see below)._"
-    rel_spec = os.path.relpath(spec_dir / "spec.md")
-    body = render("issue-body.md", problem=spec["problem"] or "_See spec._", stories=stories_md,
-                  acceptance_criteria=acs_md, tasks=tasks_md, spec_path=rel_spec)
+    repo = state.get("repo") or gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner",
+                                   fake="OWNER/REPO")
     label = ["--label", args.label] if args.label else []
-    prefix = "fix: " if args.type == "fix" else ""
-    url = gh("issue", "create", "--title", prefix + spec["title"], *label, body=body,
-             fake="https://github.com/OWNER/REPO/issues/0")
-    number = number_from_url(url)
 
-    subs = []
+    def persist() -> None:
+        if not args.dry_run:
+            save_state(spec_dir, state)
+
+    if resuming:
+        number, url = int(state["issue"]), state["issue_url"]
+        print(f"resuming: issue #{number} exists; completing sub-issues", file=sys.stderr)
+    else:
+        stories_md = "\n".join(
+            f"- **{s['id']} {s['name']}**" + (f": {s['story']}" if s["story"] else "") for s in spec["stories"])
+        acs_md = "\n".join(f"- [ ] **{ac}**: {text}" for s in spec["stories"] for ac, text in s["acs"])
+        if mode == "checklist":
+            tasks_md = "\n".join(
+                f"- [ ] {t['id']}: {t['goal']}" + (f" (covers {', '.join(t['covers'])})" if t["covers"] else "")
+                for t in tasks) or "_Tasks will be added by define-task-breakdown._"
+        else:
+            tasks_md = "_Tracked as sub-issues (see below)._"
+        rel_spec = os.path.relpath(spec_dir / "spec.md")
+        body = render("issue-body.md", problem=spec["problem"] or "_See spec._", stories=stories_md,
+                      acceptance_criteria=acs_md, tasks=tasks_md, spec_path=rel_spec)
+        prefix = "fix: " if args.type == "fix" else ""
+        url = gh("issue", "create", "--title", prefix + spec["title"], *label, body=body,
+                 fake="https://github.com/OWNER/REPO/issues/0")
+        number = number_from_url(url)
+        state = {"issue": number, "issue_url": url, "mode": mode, "sub_issues": [], "repo": repo,
+                 "type": args.type, "complete": False}
+        persist()
+
     if mode == "sub":
+        done = {s["task"]: s for s in state.get("sub_issues", [])}
         for t in tasks:
-            sub_body = render("sub-issue-body.md", parent=f"#{number}", goal=t["goal"],
-                              covers=", ".join(t["covers"]) or "n/a", details=t["body"] or "_See tasks.md._")
-            sub_url = gh("issue", "create", "--title", f"{spec['title']}: {t['id']} {t['goal']}", *label,
-                         body=sub_body, fake=f"https://github.com/OWNER/REPO/issues/0{t['id'][1:]}")
-            sub_no = number_from_url(sub_url)
-            sub_id = gh("api", f"repos/{repo}/issues/{sub_no}", "--jq", ".id", fake="0")
+            entry = done.get(t["id"])
+            if entry and entry.get("linked"):
+                continue
+            if not entry:
+                sub_body = render("sub-issue-body.md", parent=f"#{number}", goal=t["goal"],
+                                  covers=", ".join(t["covers"]) or "n/a", details=t["body"] or "_See tasks.md._")
+                sub_url = gh("issue", "create", "--title", f"{spec['title']}: {t['id']} {t['goal']}", *label,
+                             body=sub_body, fake=f"https://github.com/OWNER/REPO/issues/0{t['id'][1:]}")
+                entry = {"task": t["id"], "number": number_from_url(sub_url), "url": sub_url, "linked": False}
+                state["sub_issues"].append(entry)
+                persist()
+            sub_id = gh("api", f"repos/{repo}/issues/{entry['number']}", "--jq", ".id", fake="0")
             gh("api", "-X", "POST", f"repos/{repo}/issues/{number}/sub_issues", "-F", f"sub_issue_id={sub_id}",
                fake="{}")
-            subs.append({"task": t["id"], "number": sub_no, "url": sub_url})
+            entry["linked"] = True
+            persist()
 
     new_dir = spec_dir.parent / f"{number}-{slug_of(spec_dir)}"
-    result = {"issue": number, "issue_url": url, "mode": mode, "sub_issues": subs,
+    result = {"issue": number, "issue_url": url, "mode": mode,
+              "sub_issues": [{k: v for k, v in s.items() if k != "linked"} for s in state.get("sub_issues", [])],
               "spec_dir": os.path.relpath(new_dir), "repo": repo}
     if args.dry_run:
         result["spec_dir"] = os.path.relpath(spec_dir.parent / f"<issue>-{slug_of(spec_dir)}")
         return result
     if new_dir != spec_dir:
         if new_dir.exists():
-            raise FlowError(f"cannot rename spec dir: {new_dir} exists")
+            raise FlowError(f"cannot rename spec dir: {new_dir} exists (state kept in {spec_dir})")
         spec_dir.rename(new_dir)
     set_field(new_dir / "spec.md", "Issue", url)
     set_field(new_dir / "status.md", "Issue", url)
-    state = {k: v for k, v in result.items() if k != "spec_dir"}
-    state["type"] = args.type
+    state["complete"] = True
     save_state(new_dir, state)
     return result
 
@@ -352,9 +374,21 @@ def cmd_review(args, gh: GH) -> dict:
         raise FlowError("agents never approve PRs: approval is the human gate "
                         "(and GitHub blocks approving your own PR). Use comment or request-changes.")
     body = Path(args.file).read_text(encoding="utf-8")
-    flag = "--comment" if args.event == "comment" else "--request-changes"
-    gh("pr", "review", args.pr, flag, body=body)
-    return {"pr": int(args.pr), "event": args.event}
+    if args.event == "comment":
+        gh("pr", "review", args.pr, "--comment", body=body)
+        return {"pr": int(args.pr), "event": "comment", "fallback": False}
+    try:
+        gh("pr", "review", args.pr, "--request-changes", body=body)
+        return {"pr": int(args.pr), "event": "request-changes", "fallback": False}
+    except FlowError as e:
+        if "own pull request" not in str(e):
+            raise
+    # GitHub forbids request-changes by the PR author (common when the agent uses the owner's token).
+    banner = ("> **Verdict: request changes**. Posted as a comment because GitHub does not allow "
+              "request-changes on your own pull request. Treat the findings below as blocking.\n\n")
+    gh("pr", "review", args.pr, "--comment", body=banner + body)
+    print("note: posted as a comment (author cannot request changes on own PR)", file=sys.stderr)
+    return {"pr": int(args.pr), "event": "comment", "fallback": True}
 
 
 def cmd_status(args, gh: GH) -> dict:
