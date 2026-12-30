@@ -37,8 +37,10 @@ class CoverageTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_cov(self, *args, env=None, script=SCRIPT):
+        # The script also searches the cwd's parents for installs; run from the temp dir so a
+        # checkout under the real home does not find the developer's own skills.
         res = subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True,
-                             env=dict(self.env, **(env or {})))
+                             env=dict(self.env, **(env or {})), cwd=self.base)
         self.assertEqual(res.returncode, 0, res.stderr)
         return json.loads(res.stdout)
 
