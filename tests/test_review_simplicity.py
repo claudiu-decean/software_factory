@@ -28,7 +28,7 @@ class ReviewSimplicityTest(unittest.TestCase):
         self.assertIn("Prefer simple", self.skill)
         self.assertIn("Scope checked", self.skill)
 
-    def test_template_has_scope_line(self):
+    def test_template_has_intent_fit_line(self):
         self.assertIn("**Intent fit:**", (REVIEW / "templates" / "review.md").read_text())
 
     def test_implementer_rule(self):
@@ -38,7 +38,7 @@ class ReviewSimplicityTest(unittest.TestCase):
     def test_evals(self):
         ev = json.loads((ROOT / "evals" / "verify-code-review.json").read_text())
         self.assertIn("Is this PR over-engineered?", ev["should_trigger"])
-        near = {(c["prompt"], c["expect"]) for c in ev["should_not_trigger"]}
+        near = {(c["prompt"], c.get("expect")) for c in ev["should_not_trigger"]}
         self.assertIn(("Simplify this module's code.", "build-refactoring"), near)
 
 
