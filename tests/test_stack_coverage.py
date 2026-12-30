@@ -52,6 +52,7 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(out["reinstall_needed"], ["stack-python"])
         self.assertIn("install.sh --global", out["action"])
         (self.home / ".claude/skills/stack-python").mkdir(parents=True)
+        (self.home / ".claude/skills/stack-python/SKILL.md").write_text("---\nname: stack-python\n---\n")
         out = self.run_cov("--stack", "python", env={"SOFTWARE_FACTORY_ROOT": str(ROOT)})
         self.assertEqual(out["action"], "none")
 
@@ -80,6 +81,29 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(out["stack"], want, raw)
         out = self.run_cov("--stack", "python", "--framework", "Next.js", env={"SOFTWARE_FACTORY_ROOT": str(f)})
         self.assertEqual(out["framework"], "nextjs")
+
+    # TC21 (PR #7 review, Major)
+    def test_project_level_install_counts_as_installed(self):
+        project = self.base / "proj"
+        (project / ".claude/skills/stack-python").mkdir(parents=True)
+        (project / ".claude/skills/stack-python/SKILL.md").write_text("---\nname: stack-python\n---\n")
+        (project / "src").mkdir()
+        res = subprocess.run([sys.executable, str(SCRIPT), "--stack", "python"], capture_output=True, text=True,
+                             cwd=project / "src", env=dict(self.env, SOFTWARE_FACTORY_ROOT=str(ROOT)))
+        out = json.loads(res.stdout)
+        self.assertTrue(out["language_skill"]["installed"])
+        self.assertEqual(Path(out["language_skill"]["installed_at"][0]).resolve(),
+                         (project / ".claude/skills/stack-python").resolve())
+        self.assertEqual(out["reinstall_needed"], [])
+        self.assertEqual(out["action"], "none")
+
+    # TC22 (PR #7 review, Minor)
+    def test_framework_slug_is_a_valid_skill_name(self):
+        f = fake_factory(self.base)
+        out = self.run_cov("--stack", "python", "--framework", "F#", env={"SOFTWARE_FACTORY_ROOT": str(f)})
+        self.assertRegex(out["framework_skill"]["name"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
+        out = self.run_cov("--stack", "C#", env={"SOFTWARE_FACTORY_ROOT": str(f)})
+        self.assertEqual(out["stack"], "dotnet")
 
     # TC12
     def test_root_from_env_wins(self):

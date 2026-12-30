@@ -24,6 +24,8 @@ Spec: ./spec.md · Issue: #5 · Command: `python3 -m unittest discover -s tests`
 | TC17 | AC3.1, AC3.2 | integration | test_meta_stack_skill_procedure_covers_flow (issue, worktree, sources, eval, PR, continue with draft, pull, reinstall, cleanup) | tests/test_stack_skills.py | green |
 | TC19 | AC1.4 | integration | test_pytorch_framework_skill_exists_and_is_detailed | tests/test_stack_skills.py | green |
 | TC20 | AC2.2 | integration | test_install_writes_and_uninstall_removes_pointer also asserts the pointer names the main clone, not a linked worktree (found during build) | tests/test_stack_coverage.py | green |
+| TC21 | AC2.1 | integration | test_project_level_install_counts_as_installed (PR #7 review) | tests/test_stack_coverage.py | green |
+| TC22 | AC2.1 | integration | test_framework_slug_is_a_valid_skill_name (PR #7 review) | tests/test_stack_coverage.py | green |
 | TC18 | all | e2e | Scratch python project: install (temp HOME) → pointer = main clone; fastapi reports `stack-python-fastapi` missing; pytorch covered; `install --global --dry-run` lists all stack-* links; `claude -p` lists the 7 stack skills and meta-stack-skill | n/a | green |
 
 ## Manual checks

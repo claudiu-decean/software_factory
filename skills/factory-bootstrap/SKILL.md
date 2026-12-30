@@ -30,7 +30,7 @@ metadata:
 2. **Discover commands.** For each of setup, lint, format, typecheck, test,
    build, run: find the real command and **run it once** to confirm it works.
    Record failures; do not paper over them.
-2b. **Stack coverage.** For the detected language and main framework, run
+   Then check **stack coverage** for the detected language and main framework:
    `python3 ../meta-stack-skill/scripts/stack_coverage.py --stack <lang> --framework <fw>`.
    Load the matching **stack-*** skills and reference them in `AGENTS.md`.
    If something is `missing`, offer **meta-stack-skill**, which extends the

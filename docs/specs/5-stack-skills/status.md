@@ -1,5 +1,7 @@
 # Status: 0003-stack-skills
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/7
+
 - **Worktree:** `/Users/claudiudecean/work/repos/software_factory.worktrees/5-stack-skills`
 
 - **Branch:** `feat/5-stack-skills`

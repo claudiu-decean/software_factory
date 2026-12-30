@@ -36,8 +36,9 @@ ALIASES = {
 
 
 def slug(raw: str) -> str:
-    s = raw.strip().lower().replace(".", "")
-    return re.sub(r"[^a-z0-9#]+", "-", s).strip("-")
+    """Valid skill-name part: lowercase letters, digits, single hyphens ("F#" -> "fsharp")."""
+    s = raw.strip().lower().replace(".", "").replace("#", "sharp").replace("+", "plus")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
 def norm_stack(raw: str) -> str:
@@ -68,15 +69,25 @@ def find_root() -> tuple[Path, str]:
     raise SystemExit("error: cannot find the software factory; set SOFTWARE_FACTORY_ROOT")
 
 
-def installed(name: str) -> bool:
-    home = Path.home()
-    return any((home / d / name).exists() for d in (".claude/skills", ".agents/skills"))
+def install_locations(name: str) -> list[str]:
+    """Where the skill is installed: the user's global dirs, or the project (cwd and its parents)."""
+    bases = [Path.home()]
+    cwd = Path.cwd().resolve()
+    bases += [cwd, *cwd.parents]
+    found: list[str] = []
+    for base in dict.fromkeys(bases):            # de-duplicate, keep order
+        for d in (".claude/skills", ".agents/skills"):
+            p = base / d / name
+            if (p / "SKILL.md").exists() and str(p) not in found:
+                found.append(str(p))
+    return found
 
 
 def skill_info(root: Path, name: str) -> dict:
     path = root / "skills" / name
-    return {"name": name, "exists": (path / "SKILL.md").exists(), "installed": installed(name),
-            "path": str(path)}
+    where = install_locations(name)
+    return {"name": name, "exists": (path / "SKILL.md").exists(), "installed": bool(where),
+            "installed_at": where, "path": str(path)}
 
 
 def main(argv=None) -> int:
