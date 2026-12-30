@@ -407,6 +407,9 @@ def cmd_cleanup(args, gh: GH) -> dict:
         result["worktree"] = str(wt)
         if here == wt.resolve() or wt.resolve() in here.parents:
             print(f"note: your current directory was inside the removed worktree; cd {root}", file=sys.stderr)
+    elif not args.dry_run and not wt:
+        # Branch still here but no worktree: a plain checkout. Both gone: gh removed them on an instant merge.
+        result["worktree"] = "none" if git("branch", "--list", branch, cwd=root) else "already removed"
     current = git("branch", "--show-current", cwd=root) if not args.dry_run else ""
     if current == branch:
         git("switch", "-q", "main", cwd=root, dry_run=args.dry_run)
@@ -419,6 +422,10 @@ def cmd_cleanup(args, gh: GH) -> dict:
         git("merge", "-q", "--ff-only", "origin/main", cwd=root, dry_run=args.dry_run)
         result["main_updated"] = True
     git("worktree", "prune", cwd=root, dry_run=args.dry_run)
+    parent = root.parent / f"{root.name}.worktrees"   # default home of --worktree checkouts
+    if not args.dry_run and parent.is_dir() and not any(parent.iterdir()):
+        parent.rmdir()
+        result["removed_empty_dir"] = str(parent)
     return result
 
 
