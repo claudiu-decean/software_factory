@@ -1,0 +1,10 @@
+{
+  "issue": 15,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/15",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "feat",
+  "complete": true,
+  "branch": "feat/15-trigger-eval-gate"
+}
