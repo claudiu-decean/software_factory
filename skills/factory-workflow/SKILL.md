@@ -34,6 +34,8 @@ skip a gate silently; if you skip one, say so and say why.
    `python3 ../factory-bootstrap/scripts/stack_tailor.py check`. On drift
    (exit 1: a stack skill missing, unneeded or stale), run `apply`, tell the
    user what was added or removed, and note it under Decisions in `status.md`.
+   Copies listed as `modified` (edited in the repo) are never changed: ask
+   the user whether to send the edit to the factory or `exclude` the skill.
    Repeat it whenever the work adds or removes a language, framework or
    dependency manifest (a stack change).
 4. Classify the request with the routing table below.

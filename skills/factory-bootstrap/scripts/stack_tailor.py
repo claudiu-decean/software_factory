@@ -32,7 +32,8 @@ from pathlib import Path
 MANIFEST = ".factory-stacks.json"
 TOOL_DIRS = {"claude": ".claude/skills", "agents": ".agents/skills"}
 NAME_RE = re.compile(r"^stack-[a-z0-9]+(-[a-z0-9]+)*$")
-SKIP_DIRS = {"node_modules", "venv", "vendor", "dist", "build", "target", "__pycache__", "site-packages"}
+SKIP_DIRS = {"node_modules", "venv", "vendor", "dist", "build", "target", "__pycache__", "site-packages",
+             "fixtures", "__fixtures__", "testdata"}
 MAX_DEPTH = 4                       # marker files deeper than this are ignored
 HASH_SKIP = {"__pycache__", ".DS_Store"}
 
@@ -128,16 +129,28 @@ def detect(repo: Path, table: dict) -> dict[str, list[str]]:
 
 def read_manifest(repo: Path) -> dict:
     path = repo / MANIFEST
-    if not path.exists():
-        return {"version": 1, "include": [], "exclude": [], "skills": {}}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError as e:
-        raise UsageError(f"{MANIFEST}: invalid JSON: {e}")
-    data.setdefault("include", [])
-    data.setdefault("exclude", [])
+    data: object = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as e:
+            raise UsageError(f"{MANIFEST}: invalid JSON: {e}")
+    if not isinstance(data, dict):
+        raise UsageError(f"{MANIFEST}: must be a JSON object")
+    data.setdefault("version", 1)
+    for key in ("include", "exclude"):
+        data.setdefault(key, [])
+        if not isinstance(data[key], list) or not all(isinstance(n, str) for n in data[key]):
+            raise UsageError(f"{MANIFEST}: {key} must be a list of skill names")
+    tools = data.get("tools", [])
+    if not isinstance(tools, list) or any(t not in TOOL_DIRS for t in tools):
+        raise UsageError(f"{MANIFEST}: tools must be a list of {sorted(TOOL_DIRS)}")
     data.setdefault("skills", {})
-    for n in [*data["include"], *data["exclude"], *data["skills"]]:
+    skills = data["skills"]
+    if not isinstance(skills, dict) or not all(isinstance(r, dict) and isinstance(r.get("source_hash"), str)
+                                               for r in skills.values()):
+        raise UsageError(f"{MANIFEST}: skills must map each name to {{\"source_hash\": ..., \"evidence\": [...]}}")
+    for n in [*data["include"], *data["exclude"], *skills]:
         check_name(n)
     return data
 
@@ -184,46 +197,67 @@ class State:
         present = [t for t, d in TOOL_DIRS.items() if (self.repo / d).is_dir()]
         return present or list(TOOL_DIRS)
 
-    def source_hash(self, name: str) -> str:
-        return tree_hash(self.factory / "skills" / name)
+    def factory_skill(self, name: str) -> Path:
+        return self.factory / "skills" / name
 
-    def copies(self, name: str) -> list[Path]:
-        return [d / name for d in self.dirs if (d / name).is_dir()]
+    def source_hash(self, name: str) -> str:
+        return tree_hash(self.factory_skill(name))
+
+    def copy_states(self, name: str) -> dict[Path, str]:
+        """State of each copy present: recorded (as copied), factory (equals the factory's current
+        version), link (a symlink to the factory skill), edited, or foreign (a symlink elsewhere)."""
+        rec = self.manifest["skills"].get(name)
+        states = {}
+        for d in self.dirs:
+            path = d / name
+            if path.is_symlink():
+                ok = path.resolve() == self.factory_skill(name).resolve()
+                states[path] = "link" if ok else "foreign"
+            elif path.is_dir():
+                h = tree_hash(path)
+                if rec and h == rec["source_hash"]:
+                    states[path] = "recorded"
+                else:
+                    states[path] = "factory" if h == self.source_hash(name) else "edited"
+        return states
 
     def classify(self) -> dict:
-        tracked = self.manifest["skills"]
-        out = {"missing": [], "unneeded": [], "stale": [], "modified": [], "untracked": []}
-        for name in self.wanted:
-            have = len(self.copies(name))
-            # tracked: every tool folder needs a copy; untracked copies are reported below instead
-            if have < len(self.dirs) if name in tracked else have == 0:
-                out["missing"].append(name)
-        for name, rec in sorted(tracked.items()):
-            copies = self.copies(name)
-            if any(tree_hash(c) != rec.get("source_hash") for c in copies):
-                out["modified"].append(name)
-            elif name in self.wanted and copies and self.source_hash(name) != rec.get("source_hash"):
-                out["stale"].append(name)
-            if name not in self.wanted and copies:
-                out["unneeded"].append(name)
-        seen = set()
+        """Drift that apply fixes (missing, stale, unneeded, untracked), plus copies only a person
+        can sort out (modified: edited locally, or a symlink elsewhere). Skills the factory does not
+        have, and excluded skills the tailoring never copied, are left alone."""
+        tracked, excluded = self.manifest["skills"], set(self.manifest["exclude"])
+        names = set(self.wanted) | set(tracked)
         for d in self.dirs:
-            for c in sorted(d.glob("stack-*")) if d.is_dir() else []:
-                if c.is_dir() and c.name not in tracked and c.name not in seen:
-                    seen.add(c.name)
-                    out["untracked"].append(c.name)
-        return {k: sorted(set(v)) for k, v in out.items()}
+            names |= {c.name for c in d.glob("stack-*")} if d.is_dir() else set()
+        out = {"missing": [], "unneeded": [], "stale": [], "modified": [], "untracked": []}
+        for name in sorted(names):
+            if not NAME_RE.match(name) or not (self.factory_skill(name) / "SKILL.md").exists():
+                continue                                    # a repo's own skill, not the factory's
+            if name not in tracked and name in excluded:
+                continue                                    # excluded and never copied: hands off
+            states = self.copy_states(name)
+            if {"edited", "foreign"} & set(states.values()):
+                out["modified"].append(name)
+            elif name not in self.wanted:
+                if states:
+                    out["unneeded"].append(name)
+            elif name not in tracked or "link" in states.values():
+                out["untracked" if states else "missing"].append(name)
+            elif len(states) < len(self.dirs):
+                out["missing"].append(name)
+            elif self.source_hash(name) != tracked[name]["source_hash"]:
+                out["stale"].append(name)
+        return out
 
 
 def action_text(c: dict) -> str:
-    parts = []
-    for key, verb in (("missing", "add"), ("stale", "refresh"), ("unneeded", "remove"), ("untracked", "adopt or review")):
-        if c[key]:
-            parts.append(f"{verb} {', '.join(c[key])}")
-    if not parts:
-        return "none" if not c["modified"] else ("modified copies (send fixes to the factory): "
-                                                 + ", ".join(c["modified"]))
-    return "run stack_tailor.py apply: " + "; ".join(parts)
+    parts = [f"{verb} {', '.join(c[key])}" for key, verb in (
+        ("missing", "add"), ("stale", "refresh"), ("unneeded", "remove"), ("untracked", "adopt")) if c[key]]
+    text = "run stack_tailor.py apply: " + "; ".join(parts) if parts else "none"
+    if c["modified"]:
+        text += "; ask the user about edited copies (send fixes to the factory, or exclude them): " \
+                + ", ".join(c["modified"])
+    return text
 
 
 def cmd_check(st: State) -> tuple[dict, int]:
@@ -232,11 +266,16 @@ def cmd_check(st: State) -> tuple[dict, int]:
     return {"in_sync": not drift, "wanted": st.wanted, **c, "tools": st.tools, "action": action_text(c)}, int(drift)
 
 
-def copy_skill(src: Path, dest: Path, dry: bool) -> None:
-    if dry:
-        return
-    if dest.exists():
-        shutil.rmtree(dest)
+def remove_copy(path: Path) -> None:
+    if path.is_symlink():
+        path.unlink()
+    else:
+        shutil.rmtree(path)
+
+
+def copy_skill(src: Path, dest: Path) -> None:
+    if os.path.lexists(dest):
+        remove_copy(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, dest, ignore=shutil.ignore_patterns(*HASH_SKIP))
 
@@ -244,46 +283,35 @@ def copy_skill(src: Path, dest: Path, dry: bool) -> None:
 def cmd_apply(st: State, prune: bool, dry: bool) -> tuple[dict, int]:
     c = st.classify()
     tracked = st.manifest["skills"]
-    out = {"added": [], "updated": [], "removed": [], "adopted": [], "kept_modified": list(c["modified"]),
-           "kept_untracked": []}
-    for name in c["untracked"]:
-        src_hash = st.source_hash(name)
-        if all(tree_hash(cp) == src_hash for cp in st.copies(name)) and name in st.wanted:
-            tracked[name] = {"source_hash": src_hash, "evidence": st.evidence[name]}
-            out["adopted"].append(name)
-        else:
-            out["kept_untracked"].append(name)
-    for name in st.wanted:
-        if name in c["modified"] or name in out["kept_untracked"]:
-            continue
-        src = st.factory / "skills" / name
-        src_hash = st.source_hash(name)
-        stale = name in c["stale"]
-        placed = False
+    out = {"added": [], "updated": [], "removed": [], "adopted": [], "kept_modified": c["modified"]}
+    jobs = [(n, "adopted") for n in c["untracked"]] + [(n, "updated") for n in c["stale"]] \
+        + [(n, "added") for n in c["missing"]]
+    for name, verb in jobs:
+        states = st.copy_states(name)
         for d in st.dirs:
-            if stale or not (d / name).is_dir():
-                copy_skill(src, d / name, dry)
-                placed = True
-        if placed:
-            out["updated" if stale else "added"].append(name)
-        if placed or name in tracked:
-            tracked[name] = {"source_hash": src_hash if placed else tracked[name]["source_hash"],
-                             "evidence": st.evidence[name]}
-    for name in c["unneeded"]:
-        if name in c["modified"] or not prune:
-            continue
-        for cp in st.copies(name):
-            if not dry:
-                shutil.rmtree(cp)
-        tracked.pop(name, None)
-        out["removed"].append(name)
-    for name in [n for n in tracked if n not in st.wanted and not st.copies(n)]:
-        tracked.pop(name)                     # removed by hand: forget it
+            dest = d / name
+            if verb != "added" or dest not in states:      # adopt and refresh rewrite every copy
+                if not dry:
+                    copy_skill(st.factory_skill(name), dest)
+        tracked[name] = {"source_hash": st.source_hash(name), "evidence": st.evidence[name]}
+        out[verb].append(name)
+    if prune:
+        for name in c["unneeded"]:
+            for path in st.copy_states(name):
+                if not dry:
+                    remove_copy(path)
+            tracked.pop(name, None)
+            out["removed"].append(name)
+    for name in list(tracked):
+        if name in st.wanted:
+            tracked[name]["evidence"] = st.evidence[name]
+        elif not st.copy_states(name):
+            tracked.pop(name)                                # removed by hand: forget it
     st.manifest.update(version=1, tools=st.tools, skills=dict(sorted(tracked.items())))
     if not dry:
         (st.repo / MANIFEST).write_text(json.dumps(st.manifest, indent=2) + "\n", encoding="utf-8")
-    out = {k: sorted(v) for k, v in out.items()}
-    return {**out, "tools": st.tools, "manifest": str(st.repo / MANIFEST), "dry_run": dry}, 0
+    return {**{k: sorted(v) for k, v in out.items()}, "tools": st.tools,
+            "manifest": str(st.repo / MANIFEST), "dry_run": dry}, 0
 
 
 def main(argv=None) -> int:

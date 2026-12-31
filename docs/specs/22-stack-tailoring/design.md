@@ -118,11 +118,15 @@ stack_tailor.py apply  [--project DIR] [--tools auto|claude,agents] [--prune/--n
 ```
 - `source_hash`: sha256 over the sorted relative paths and bytes of the skill
   folder at copy time.
-- States: **missing** = wanted, not present · **unneeded** = in `skills`, not
-  wanted · **stale** = present, unmodified, and the factory's current hash
-  differs · **modified** = present copy hash differs from `source_hash` ·
-  **untracked** = a `stack-*` folder not in the manifest (an older
-  `--project` install; adopted when it matches the factory copy, else reported).
+- States (revised after the PR #23 review, so `check` exits 1 only for drift
+  `apply` can fix): **missing** = wanted, a tool folder lacks it · **stale** =
+  tracked, unedited, the factory's hash differs · **unneeded** = not wanted,
+  every copy unedited (tracked, or identical to the factory, e.g. an older
+  `--project` install) · **untracked** = wanted, not in the manifest (or a
+  symlink to the factory), every copy identical to the factory: adopted as
+  a real copy. **modified** = some copy edited, or a symlink elsewhere: never
+  touched, reported for a person, not drift. Skills the factory does not have,
+  and excluded skills the tailoring never copied, are ignored.
 - `wanted = (detected ∪ include ∪ requires-closure) − exclude`.
 - No migration of existing data: a repo without the file is treated as empty.
 
@@ -132,8 +136,15 @@ stack_tailor.py apply  [--project DIR] [--tools auto|claude,agents] [--prune/--n
   not reported here; bootstrap still runs `stack_coverage.py` for the declared
   stack, which routes gaps to meta-stack-skill.
 - Monorepo: markers are searched to depth 4 below the repo root, skipping
-  `.git`, `node_modules`, `.venv`, `venv`, `vendor`, `dist`, `build`, `target`,
-  `.tox`, and the tailored skill folders; every stack found is wanted.
+  hidden folders (`.git`, `.venv`, the tailored skill folders), `node_modules`,
+  `venv`, `vendor`, `dist`, `build`, `target`, and test data (`fixtures`,
+  `__fixtures__`, `testdata`); every stack found is wanted. An `examples/`
+  project still counts; `exclude` handles it.
+- `.factory-stacks.json` of the wrong shape (tools outside `claude`/`agents`,
+  non-object skill records, non-list include/exclude) is a usage error (exit 2).
+- `install.sh --project` records in its uninstall manifest only the copies the
+  tailoring manages, and `.factory-stacks.json` only if it created it; a
+  tailoring failure makes the install exit 1.
 - A `package.json` used only for tooling (e.g. husky in a Python repo) gives a
   false positive: `exclude` handles it, and `evidence` makes it visible.
 - Symlinked markers that point outside the repo are ignored.

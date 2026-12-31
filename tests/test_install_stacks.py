@@ -72,6 +72,43 @@ class InstallStacksTest(unittest.TestCase):
         self.assertFalse((repo / ".factory-stacks.json").exists())
         self.assertTrue((repo / "pyproject.toml").exists())
 
+    def test_project_uninstall_keeps_files_tailoring_did_not_create(self):
+        repo = self.base / "repo"
+        (repo / ".claude/skills/stack-mine").mkdir(parents=True)
+        (repo / ".claude/skills/stack-mine/SKILL.md").write_text("mine\n")
+        (repo / "go.mod").write_text("module x\n")
+        (repo / ".factory-stacks.json").write_text(json.dumps({"version": 1, "exclude": ["stack-rust"]}))
+        self.sh("install.sh", "--project", str(repo), "--tools", "claude")
+        self.assertTrue((repo / ".claude/skills/stack-go").is_dir())
+        self.sh("uninstall.sh", "--project", str(repo), "--force")
+        self.assertFalse((repo / ".claude/skills/stack-go").exists())
+        self.assertEqual((repo / ".claude/skills/stack-mine/SKILL.md").read_text(), "mine\n")
+        self.assertIn("stack-rust", (repo / ".factory-stacks.json").read_text())
+
+    def test_project_install_fails_when_tailoring_fails(self):
+        repo = self.base / "repo"
+        repo.mkdir()
+        (repo / ".factory-stacks.json").write_text("{not json")
+        res = subprocess.run(["bash", str(ROOT / "scripts/install.sh"), "--project", str(repo), "--tools", "claude"],
+                             capture_output=True, text=True, env=self.env, cwd=self.base)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("stack tailoring failed", res.stdout + res.stderr)
+
+    def test_global_prune_reports_a_differing_copy_it_keeps(self):
+        self.sh("install.sh", "--global", "--tools", "claude", "--with-stacks", "--copy")
+        (self.home / ".claude/skills/stack-go/SKILL.md").write_text("edited\n")
+        out = self.sh("install.sh", "--global", "--tools", "claude", "--copy")
+        self.assertIn(f"kept   {self.home}/.claude/skills/stack-go", out)
+        self.assertTrue((self.home / ".claude/skills/stack-go").is_dir())
+        self.assertFalse((self.home / ".claude/skills/stack-rust").exists())
+
+    def test_global_prune_dry_run_writes_nothing(self):
+        self.sh("install.sh", "--global", "--tools", "claude", "--with-stacks")
+        before = sorted(p.name for p in (self.home / ".software-factory").iterdir())
+        self.sh("install.sh", "--global", "--tools", "claude", "--dry-run")
+        self.assertEqual(sorted(p.name for p in (self.home / ".software-factory").iterdir()), before)
+        self.assertEqual(self.linked(".claude/skills"), STACKS)
+
 
 if __name__ == "__main__":
     unittest.main()

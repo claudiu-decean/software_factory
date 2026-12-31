@@ -17,7 +17,7 @@
 set -euo pipefail
 
 FACTORY="$(cd "$(dirname "$0")/.." && pwd)"
-MODE="" TARGET="" TOOLS="all" METHOD="" BACKUP=0 DRY_RUN=0 WITH_STACKS=0
+MODE="" TARGET="" TOOLS="all" METHOD="" BACKUP=0 DRY_RUN=0 WITH_STACKS=0 TAILOR_FAILED=0
 
 usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 while [[ $# -gt 0 ]]; do
@@ -108,7 +108,9 @@ echo "software factory -> $MODE ($BASE) tools=$TOOLS method=$METHOD$([[ $DRY_RUN
 
 # An older global install linked every stack skill; take back the ones it recorded (#22).
 if [[ $MODE == global && $WITH_STACKS -eq 0 && -f "$MANIFEST" ]]; then
-  : > "$MANIFEST.keep"
+  KEEP="$MANIFEST.keep"
+  [[ $DRY_RUN -eq 1 ]] && KEEP=/dev/null
+  [[ $DRY_RUN -eq 1 ]] || : > "$KEEP"
   while IFS=$'\t' read -r path src; do
     [[ -n "$path" ]] || continue
     case "$path" in
@@ -117,11 +119,12 @@ if [[ $MODE == global && $WITH_STACKS -eq 0 && -f "$MANIFEST" ]]; then
           echo "  pruned $path"
           [[ $DRY_RUN -eq 1 ]] || rm -rf "$path"
           continue
-        fi ;;
+        fi
+        [[ -e "$path" ]] && echo "  kept   $path (differs from the factory copy; remove it by hand if unused)" ;;
     esac
-    printf '%s\t%s\n' "$path" "$src" >> "$MANIFEST.keep"
+    printf '%s\t%s\n' "$path" "$src" >> "$KEEP"
   done < "$MANIFEST"
-  if [[ $DRY_RUN -eq 1 ]]; then rm -f "$MANIFEST.keep"; else mv "$MANIFEST.keep" "$MANIFEST"; fi
+  [[ $DRY_RUN -eq 1 ]] || mv "$KEEP" "$MANIFEST"
 fi
 
 # Skills: Claude reads .claude/skills; Codex, Copilot and Gemini share .agents/skills.
@@ -146,12 +149,22 @@ if [[ $MODE == project && $WITH_STACKS -eq 0 ]]; then
   if has_tool codex || has_tool copilot || has_tool gemini; then tailor_tools="${tailor_tools:+$tailor_tools,}agents"; fi
   tailor_args=(apply --project "$BASE" --tools "$tailor_tools")
   [[ $DRY_RUN -eq 1 ]] && tailor_args+=(--dry-run)
-  echo "  tailored $(SOFTWARE_FACTORY_ROOT="$FACTORY" python3 "$FACTORY/skills/factory-bootstrap/scripts/stack_tailor.py" "${tailor_args[@]}")"
-  if [[ $DRY_RUN -eq 0 ]]; then
-    for copy in "$BASE"/.claude/skills/stack-* "$BASE"/.agents/skills/stack-*; do
-      [[ -d "$copy" ]] && INSTALLED+=("$copy	$FACTORY/skills/$(basename "$copy")")
+  had_tailoring=0
+  [[ -f "$BASE/.factory-stacks.json" ]] && had_tailoring=1
+  if tailored="$(SOFTWARE_FACTORY_ROOT="$FACTORY" python3 "$FACTORY/skills/factory-bootstrap/scripts/stack_tailor.py" "${tailor_args[@]}" 2>&1)"; then
+    echo "  tailored $tailored"
+  else
+    echo "error: stack tailoring failed: $tailored" >&2
+    TAILOR_FAILED=1
+  fi
+  if [[ $DRY_RUN -eq 0 && $TAILOR_FAILED -eq 0 ]]; then
+    # Record only what the tailoring manages, so uninstall never removes a repo's own files.
+    for name in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("skills", {})))' "$BASE/.factory-stacks.json"); do
+      for d in .claude/skills .agents/skills; do
+        [[ -d "$BASE/$d/$name" ]] && INSTALLED+=("$BASE/$d/$name	$FACTORY/skills/$name")
+      done
     done
-    INSTALLED+=("$BASE/.factory-stacks.json	")
+    [[ $had_tailoring -eq 0 ]] && INSTALLED+=("$BASE/.factory-stacks.json	")
   fi
 fi
 
@@ -169,6 +182,10 @@ if [[ $DRY_RUN -eq 0 ]]; then
 fi
 
 echo "done: ${#INSTALLED[@]} installed/up to date, $SKIPPED skipped. Manifest: $MANIFEST"
+if [[ $TAILOR_FAILED -eq 1 ]]; then
+  echo "stack tailoring failed (see above); fix it, then run stack_tailor.py apply --project $BASE" >&2
+  exit 1
+fi
 if [[ $MODE == project ]]; then
   echo "next: commit the new folders, then run the factory-bootstrap skill to create AGENTS.md."
 fi

@@ -204,8 +204,14 @@ class CheckTest(TailorCase):
                 (d / f"f{j}.py").write_text("")
         self.run_tailor("apply")
         start = time.monotonic()
+        empty = self.base / "empty"
+        empty.mkdir()
+        subprocess.run([sys.executable, str(TAILOR), "detect", "--project", str(empty)], env=self.env,
+                       capture_output=True, check=True)
+        baseline = time.monotonic() - start
+        start = time.monotonic()
         self.run_tailor("check")
-        self.assertLess(time.monotonic() - start, 1.0)
+        self.assertLess(time.monotonic() - start - baseline, 1.0)
 
 
 class DriftApplyTest(TailorCase):
@@ -235,7 +241,8 @@ class DriftApplyTest(TailorCase):
         edited.write_text("local notes\n")
         self.factory_edit("stack-python-pytorch")
         self.write("requirements.txt", "numpy\n")
-        self.assertEqual(self.run_tailor("check", code=1)["modified"], ["stack-python-pytorch"])
+        # an edited copy needs a person, not apply, so it is not drift (PR #23 review)
+        self.assertEqual(self.run_tailor("check")["modified"], ["stack-python-pytorch"])
         out = self.run_tailor("apply")
         self.assertEqual(out["kept_modified"], ["stack-python-pytorch"])
         self.assertEqual(edited.read_text(), "local notes\n")
@@ -255,10 +262,12 @@ class DriftApplyTest(TailorCase):
             shutil.copytree(self.factory / "skills/stack-typescript-node", self.repo / d / "stack-typescript-node")
             (self.repo / d / "stack-typescript-node/SKILL.md").write_text("old copy\n")
         out = self.run_tailor("check", code=1)
-        self.assertEqual(out["untracked"], ["stack-go", "stack-typescript-node"])
+        self.assertEqual(out["untracked"], ["stack-go"])
+        self.assertEqual(out["modified"], ["stack-typescript-node"])
         out = self.run_tailor("apply")
         self.assertEqual(out["adopted"], ["stack-go"])
-        self.assertEqual(out["kept_untracked"], ["stack-typescript-node"])
+        self.assertEqual(out["kept_modified"], ["stack-typescript-node"])
+        self.assertEqual(self.run_tailor("check")["action"].split(";")[0], "none")
         self.assertEqual((self.repo / ".claude/skills/stack-typescript-node/SKILL.md").read_text(), "old copy\n")
         self.assertIn("stack-go", self.manifest()["skills"])
 
@@ -288,6 +297,81 @@ class MarkersTableTest(unittest.TestCase):
         names = {d.name for d in (ROOT / "skills").iterdir() if d.name.startswith("stack-")}
         self.assertEqual(validate.marker_errors(names, json.loads(MARKERS.read_text())), [])
 
+
+class ReviewRegressionTest(TailorCase):
+    """Findings from the PR #23 review: check must only report drift that apply can fix."""
+
+    def old_project_install(self, skills=STACKS):
+        for d in (".claude/skills", ".agents/skills"):
+            for s in skills:
+                shutil.copytree(self.factory / "skills" / s, self.repo / d / s)
+
+    def test_unwanted_untracked_factory_copies_are_pruned(self):
+        self.write("go.mod")
+        self.old_project_install()
+        out = self.run_tailor("check", code=1)
+        self.assertEqual(out["unneeded"], ["stack-python", "stack-python-pytorch", "stack-typescript-node"])
+        self.assertEqual(out["untracked"], ["stack-go"])
+        out = self.run_tailor("apply")
+        self.assertEqual(out["removed"], ["stack-python", "stack-python-pytorch", "stack-typescript-node"])
+        self.assertTrue(self.run_tailor("check")["in_sync"])
+
+    def test_edited_unneeded_copy_needs_a_human_not_apply(self):
+        self.write("requirements.txt", "torch\n")
+        self.run_tailor("apply")
+        (self.repo / ".claude/skills/stack-python-pytorch/SKILL.md").write_text("notes\n")
+        self.write("requirements.txt", "numpy\n")
+        out = self.run_tailor("check")                         # exit 0: nothing apply can fix
+        self.assertEqual((out["modified"], out["unneeded"]), (["stack-python-pytorch"], []))
+        self.assertIn("stack-python-pytorch", out["action"])
+        self.run_tailor("apply")
+        self.assertEqual(self.run_tailor("check")["modified"], ["stack-python-pytorch"])
+
+    def test_edited_copy_missing_from_second_folder_is_not_drift(self):
+        self.write("go.mod")
+        self.run_tailor("apply")
+        (self.repo / ".claude/skills/stack-go/SKILL.md").write_text("notes\n")
+        shutil.rmtree(self.repo / ".agents/skills/stack-go")
+        out = self.run_tailor("check")
+        self.assertEqual((out["modified"], out["missing"]), (["stack-go"], []))
+
+    def test_exclude_silences_a_name_and_foreign_skills_are_ignored(self):
+        self.write("package.json", "{}")
+        self.write(".factory-stacks.json", json.dumps({"version": 1, "exclude": ["stack-typescript-node"]}))
+        self.write(".claude/skills/stack-typescript-node/SKILL.md", "our own version\n")
+        self.write(".claude/skills/stack-mine/SKILL.md", "mine\n")
+        out = self.run_tailor("check")
+        self.assertEqual(out["action"], "none")
+        self.run_tailor("apply")
+        self.assertTrue((self.repo / ".claude/skills/stack-mine").is_dir())
+        self.assertTrue((self.repo / ".claude/skills/stack-typescript-node").is_dir())
+
+    def test_symlinked_copies_are_replaced_or_removed(self):
+        self.write("go.mod")
+        for d in (".claude/skills", ".agents/skills"):
+            (self.repo / d).mkdir(parents=True)
+            for s in ("stack-go", "stack-python"):
+                (self.repo / d / s).symlink_to(self.factory / "skills" / s)
+        out = self.run_tailor("apply")
+        self.assertEqual((out["adopted"], out["removed"]), (["stack-go"], ["stack-python"]))
+        go = self.repo / ".claude/skills/stack-go"
+        self.assertTrue(go.is_dir() and not go.is_symlink())
+        self.assertFalse(os.path.lexists(self.repo / ".claude/skills/stack-python"))
+        self.assertTrue((self.factory / "skills/stack-python/SKILL.md").exists())
+        self.assertTrue(self.run_tailor("check")["in_sync"])
+
+    def test_malformed_manifest_is_a_usage_error(self):
+        for bad in ({"tools": ["../x"]}, {"skills": {"stack-go": "x"}}, {"include": "stack-go"}, []):
+            self.write(".factory-stacks.json", json.dumps(bad))
+            res = subprocess.run([sys.executable, str(TAILOR), "check", "--project", str(self.repo)],
+                                 capture_output=True, text=True, env=self.env, cwd=self.base)
+            self.assertEqual(res.returncode, 2, (bad, res.stderr))
+            self.assertNotIn("Traceback", res.stderr)
+
+    def test_fixture_folders_are_not_markers(self):
+        self.write("tests/fixtures/app/package.json", "{}")
+        self.write("pkg/testdata/go.mod")
+        self.assertEqual(self.skills(), {})
 
 
 def text(rel):

@@ -6,7 +6,7 @@
 - **Spec:** ./spec.md · **Design:** ./design.md · **Test plan:** ./test-plan.md · **Tasks:** ./tasks.md
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/22
 - **Branch:** `feat/22-stack-tailoring`
-- **PR:**
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/23
 
 ## Gate log
 | Date | Phase | Result | Evidence |
@@ -28,6 +28,8 @@
 
 - 2026-12-31: Issue in checklist mode (one PR), not sub-issues, although tasks have [P]: one implementer.
 - 2026-12-31: The spec's ACs were joined onto single lines so gh_flow.py's issue parser keeps them whole.
+
+- 2026-12-31: PR #23 review (request changes, 2 Major): `check` now exits 1 only for drift `apply` can fix; edited copies are reported for a person. The installer records only tailoring-managed copies, and `.factory-stacks.json` only if it created it. Minors fixed: install fails on a tailoring error, malformed manifest exits 2, symlinked copies handled, global prune reports kept copies, dry run writes nothing, TC25 subtracts interpreter startup. Reviewer's question: `fixtures`, `__fixtures__` and `testdata` are skipped; `examples/` still counts (use `exclude`).
 
 ## Open questions / risks
 - Upgrading users lose global stack links until a repo is tailored; the workflow's start-of-task check covers repos that use the factory workflow.

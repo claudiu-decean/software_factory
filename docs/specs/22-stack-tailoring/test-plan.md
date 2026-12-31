@@ -31,6 +31,17 @@ Commands: `python3 -m unittest discover -s tests` (unit and integration) · `pyt
 | TC24 | AC3.6, AC4.1 | unit | test_change_making_skills_have_recheck_rule_and_meta_adds_marker | tests/test_stack_tailor.py | green |
 | TC25 | NFR-cost | integration | test_check_on_10k_file_repo_under_one_second | tests/test_stack_tailor.py | green |
 | TC26 | NFR-portability | unit | test_stack_tailor_works_through_symlinked_install | tests/test_stack_tailor.py | green |
+| TC27 | AC3.1, AC3.3 (review #23) | integration | test_unwanted_untracked_factory_copies_are_pruned | tests/test_stack_tailor.py | green |
+| TC28 | AC3.1 (review #23) | integration | test_edited_unneeded_copy_needs_a_human_not_apply | tests/test_stack_tailor.py | green |
+| TC29 | AC3.1 (review #23) | integration | test_edited_copy_missing_from_second_folder_is_not_drift | tests/test_stack_tailor.py | green |
+| TC30 | AC2.4 (review #23) | integration | test_exclude_silences_a_name_and_foreign_skills_are_ignored | tests/test_stack_tailor.py | green |
+| TC31 | AC3.3 (review #23) | integration | test_symlinked_copies_are_replaced_or_removed | tests/test_stack_tailor.py | green |
+| TC32 | NFR-safety (review #23) | integration | test_malformed_manifest_is_a_usage_error | tests/test_stack_tailor.py | green |
+| TC33 | AC2.1 (review #23) | integration | test_fixture_folders_are_not_markers | tests/test_stack_tailor.py | green |
+| TC34 | NFR-safety (review #23) | integration | test_project_uninstall_keeps_files_tailoring_did_not_create | tests/test_install_stacks.py | green |
+| TC35 | AC1.3 (review #23) | integration | test_project_install_fails_when_tailoring_fails | tests/test_install_stacks.py | green |
+| TC36 | AC1.2 (review #23) | integration | test_global_prune_reports_a_differing_copy_it_keeps | tests/test_install_stacks.py | green |
+| TC37 | AC1.2 (review #23) | integration | test_global_prune_dry_run_writes_nothing | tests/test_install_stacks.py | green |
 
 ## Fixtures and test data
 - `fake_factory()` as in tests/test_stack_coverage.py, extended with `stack-markers.json` and skill folders with a file each.
