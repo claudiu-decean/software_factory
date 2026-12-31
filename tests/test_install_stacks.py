@@ -175,6 +175,12 @@ class InstallStacksTest(unittest.TestCase):
         self.assertIn("warning: the skill listing", out)
         self.assertIn("--project", out)
         self.assertIn("skillListingBudgetFraction", out)
+        repo = self.base / "repo"
+        repo.mkdir()
+        out = self.sh("install.sh", "--project", str(repo), "--tools", "claude")
+        self.assertIn("warning: the skill listing", out)
+        self.assertIn("Move a pack out of ~/.claude", out)
+        self.assertNotIn("install.sh --project <repo>", out)
 
 
 if __name__ == "__main__":

@@ -145,7 +145,7 @@ def not_for_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
     """A 'Not for ...' clause costs listing space; keep it only where evals record a real overlap."""
     paired = {o["owner"] for o in overlaps} | {o["other"] for o in overlaps}
     return [f"{n}: 'Not for' clause, but the skill is in no evals/overlaps.json pair; drop it"
-            for n, d in sorted(descs.items()) if "not for" in d.lower() and n not in paired]
+            for n, d in sorted(descs.items()) if re.search(r"\bnot for\b", d, re.I) and n not in paired]
 
 
 def body_warnings(body: str) -> list[str]:
@@ -421,6 +421,17 @@ def agent_errors(fm: dict, skills: set[str]) -> list[str]:
     return out
 
 
+def skill_descs() -> dict[str, str]:
+    """name -> description of every readable SKILL.md (broken ones are reported by validate_skills)."""
+    out = {}
+    for d in skill_dirs():
+        try:
+            out[d.name] = str(read_md(d / "SKILL.md")[0].get("description", ""))
+        except (OSError, FrontmatterError):
+            continue
+    return out
+
+
 def front_descs(folder: Path) -> dict[str, str]:
     """name -> description of the agents or commands in a folder (unreadable files are skipped)."""
     out = {}
@@ -513,8 +524,7 @@ def main() -> int:
         print(f"WARN  {w}")
     print(f"\n{len(skills)} skills, {len(md_files(AGENTS))} agents, {len(md_files(COMMANDS))} commands: "
           f"{len(errors)} errors, {len(warnings)} warnings")
-    totals = listing_totals({d.name: read_md(d / "SKILL.md")[0].get("description", "") for d in skill_dirs()
-                             if (d / "SKILL.md").exists()}, front_descs(COMMANDS))
+    totals = listing_totals(skill_descs(), front_descs(COMMANDS))
     agents = sum(len(n) + len(d) for n, d in front_descs(AGENTS).items())
     print(f"listing: global {totals['global']} chars incl. {totals['commands']} of commands (max {MAX_GLOBAL}), "
           f"worst project {totals['worst_project']} (max {MAX_LISTING}); agents {agents}")

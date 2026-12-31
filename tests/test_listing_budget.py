@@ -130,6 +130,8 @@ class ListingDietTest(unittest.TestCase):
         self.assertEqual(validate.not_for_errors(ok, overlaps), [])
         bad = {"ship-documentation": "Docs. Use for docs. Not for release notes (use ship-release-management)."}
         self.assertTrue(validate.not_for_errors(bad, overlaps))
+        self.assertTrue(validate.not_for_errors({"ship-x": "Docs. Use for docs. not for notes (use y)."}, overlaps))
+        self.assertEqual(validate.not_for_errors({"ship-x": "Cannot format logs. Use for logs."}, overlaps), [])
 
     # #24 TC5
     def test_agent_and_command_description_limits(self):
@@ -178,6 +180,19 @@ class InstalledListingTest(unittest.TestCase):
             expected = (len("shared") + 3) + (len("extra") + len("d ww")) + len("broken") + (len("go") + 3)
             self.assertEqual(installed_listing(user, proj), expected)
             self.assertEqual(installed_listing(Path(tmp) / "missing"), 0)
+
+
+class ValidatorRobustnessTest(unittest.TestCase):
+    def test_summary_survives_a_skill_without_frontmatter(self):   # #24 review 2
+        import shutil, subprocess, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "repo"
+            shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "dist", ".claude"))
+            (copy / "skills/build-debugging/SKILL.md").write_text("no frontmatter\n")
+            res = subprocess.run([sys.executable, str(copy / "scripts/validate.py")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 1)
+            self.assertNotIn("Traceback", res.stderr)
+            self.assertIn("listing:", res.stdout)
 
 
 class RepoListingTest(unittest.TestCase):
