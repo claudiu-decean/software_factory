@@ -25,11 +25,12 @@ flowchart TD
 ```mermaid
 flowchart LR
   P[project: stack chosen] --> C{stack_coverage.py}
-  C -- covered --> L[load stack-lang + stack-lang-framework] --> W[continue the project]
+  C -- covered --> T[stack_tailor.py apply: copy into the repo] --> L[load stack-lang + stack-lang-framework] --> W[continue the project]
+  W -. stack changes: check at task start and Self-verify .-> T
   C -- missing --> M[meta-stack-skill]
   M --> I[factory issue + worktree] --> D[draft skill, sources, eval] --> PR[factory PR, agent review, auto-merge]
   D -. draft used immediately .-> W
-  PR -->|human approves, CI green| MG[merged] --> R[git pull + install.sh --global + cleanup]
+  PR -->|human approves, CI green| MG[merged] --> R[git pull + stack_tailor.py apply + cleanup]
 ```
 Installed copies are never edited. Factory changes always arrive as
 reviewed PRs.

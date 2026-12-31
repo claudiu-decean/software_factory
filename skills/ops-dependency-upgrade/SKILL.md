@@ -41,6 +41,7 @@ the branch, fix the breakage, and push. Close the PRs that newer ones
 supersede.
 
 ## Rules
+- If this change adds or removes a language, framework or dependency manifest, re-run `python3 ../factory-bootstrap/scripts/stack_tailor.py check` (and `apply` on drift).
 - Do not add new dependencies here; upgrades only.
 - Do not suppress an audit finding without proof that it is not reachable,
   and record the justification.

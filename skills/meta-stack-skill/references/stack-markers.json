@@ -1,0 +1,11 @@
+{
+  "_doc": "Which files show that a repo uses a stack skill. stack_tailor.py reads it; validate.py keeps it in step with skills/stack-*. files: globs matched by file name. dependency: a package name looked for in dependency_files. requires: a skill this one always brings.",
+  "stack-python": {"files": ["pyproject.toml", "setup.py", "setup.cfg", "Pipfile", "requirements*.txt"]},
+  "stack-python-pytorch": {"requires": "stack-python", "dependency": "torch",
+                           "dependency_files": ["pyproject.toml", "requirements*.txt", "setup.cfg", "setup.py", "Pipfile", "environment.yml"]},
+  "stack-typescript-node": {"files": ["package.json"]},
+  "stack-go": {"files": ["go.mod"]},
+  "stack-java-kotlin": {"files": ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]},
+  "stack-dotnet": {"files": ["*.csproj", "*.fsproj", "*.sln"]},
+  "stack-rust": {"files": ["Cargo.toml"]}
+}

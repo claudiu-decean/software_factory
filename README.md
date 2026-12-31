@@ -41,6 +41,9 @@ scripts/install.sh --global
 # Into one project, for your team (copies you commit)
 scripts/install.sh --project ../my-service --tools claude,copilot
 
+# Stack skills (stack-*) are tailored per repo, not installed globally;
+# --with-stacks installs all of them as before
+
 # Remove
 scripts/uninstall.sh --global
 ```
@@ -109,9 +112,28 @@ python3 skills/meta-stack-skill/scripts/stack_coverage.py --stack python --frame
 If a `stack-*` skill is missing, **meta-stack-skill** drafts it in a
 worktree of this repo, cites official docs, and opens a PR through the
 GitHub flow. The project continues on the draft. Once you approve and the
-PR merges, the agent runs `git pull` and `scripts/install.sh --global`.
+PR merges, the agent runs `git pull` and tailors the project again.
 `install.sh` records where this repo lives in
 `~/.software-factory/factory-root`, so skills can find it.
+
+### Stack skills are tailored to each repo
+A global install leaves the `stack-*` skills out, so sessions only list the
+ones a repo uses. `factory-bootstrap` and `factory-new-project` copy the
+matching ones into the repo and record them in `.factory-stacks.json`
+(commit both):
+```bash
+python3 skills/factory-bootstrap/scripts/stack_tailor.py detect --project ../my-service
+python3 skills/factory-bootstrap/scripts/stack_tailor.py apply  --project ../my-service
+python3 skills/factory-bootstrap/scripts/stack_tailor.py check  --project ../my-service   # exit 1 on drift
+```
+Detection reads marker files (`pyproject.toml`, `go.mod`, `package.json`,
+`Cargo.toml`, `*.csproj`, `pom.xml`, …; `torch` in the dependencies adds the
+PyTorch skill), from [stack-markers.json](skills/meta-stack-skill/references/stack-markers.json).
+`include` and `exclude` in `.factory-stacks.json` override it. When the
+stack changes, `factory-workflow` (at the start of every task and in
+Self-verify) and the repo's `AGENTS.md` have the agent run `check`, then
+`apply`: missing skills are added, stale ones refreshed, unneeded ones
+removed. Copies edited locally are never touched.
 
 ## New projects: what you get
 

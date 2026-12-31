@@ -81,6 +81,11 @@ Always also `phase: stack`, `sources` (official https docs), and
      generic.
    - Include a description with "Use when …" triggers (what it is, when to
      load it).
+   - Add its detection entry to
+     [references/stack-markers.json](references/stack-markers.json): the
+     marker files (`files`), or for a framework the package name
+     (`dependency`, `dependency_files`) and `requires: stack-<lang>`. The
+     validator rejects a stack skill without one.
 6. **New language only: add a scaffold pack**
    `skills/factory-new-project/templates/stacks/<lang>/` with:
    - `stack.json`
@@ -114,8 +119,8 @@ Always also `phase: stack`, `sources` (official https docs), and
     (`gh_flow.py status <pr>` shows MERGED):
     ```bash
     git -C <factory_root> pull --ff-only
-    <factory_root>/scripts/install.sh --global      # links any new skills
-    <factory_root>/scripts/install.sh --project <project> --backup   # only if the project vendors the factory
+    <factory_root>/scripts/install.sh --global      # links any new non-stack skills
+    python3 <factory_root>/skills/factory-bootstrap/scripts/stack_tailor.py apply --project <project>
     cd <factory_root> && python3 <factory_root>/skills/factory-github-flow/scripts/gh_flow.py cleanup <pr>
     ```
     Start a new agent session (some tools only load skills at startup), and

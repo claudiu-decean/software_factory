@@ -54,8 +54,11 @@ fast, so re-check this page when a tool releases a major version, and update
   these limits ([Claude Code docs][claude-listing]).
 - **Listing budgets.** The listing is loaded in every session, so
   `scripts/validate.py` caps descriptions at 500 characters (warning above
-  350, or 250 for stack skills) and the whole listing at 8,000, the Codex
-  fallback above.
+  350, or 250 for stack skills) and the listing at 8,000, the Codex
+  fallback above. Stack skills are tailored into each repo instead of
+  installed globally, so the validator checks two totals: the global
+  listing (every non-stack skill) and the worst repo (a monorepo with every
+  stack skill).
 - **Gemini subagents** are enabled by default (disable with
   `experimental.enableAgents: false`).
 - **Copilot custom agents on GitHub.com** ignore `model`, `argument-hint`,

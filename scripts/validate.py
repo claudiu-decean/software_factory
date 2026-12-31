@@ -44,6 +44,7 @@ WARN_DESC, WARN_STACK_DESC = 350, 250
 REF_TOC_LINES = 100
 MAX_LISTING = 8000
 OVERLAPS = EVALS / "overlaps.json"
+MARKERS = SKILLS / "meta-stack-skill" / "references" / "stack-markers.json"
 # A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
 # or rooted at a placeholder for the factory checkout (<factory_root>/..., <worktree>/..., <skills-dir>/...).
 SCRIPT_PATH_RE = re.compile(r"(?<![\w:/.<>-])((?:<[a-z_-]+>/)?(?:[\w.-]+/)*scripts/[\w-]+\.(?:py|sh))\b")
@@ -133,11 +134,23 @@ def reference_errors(text: str) -> list[str]:
     return []
 
 
+def listing_totals(descs: dict[str, str]) -> dict[str, int]:
+    """Stack skills are tailored per repo (#22): a global install lists every other skill,
+    and the worst repo (a monorepo using every stack) adds all of them."""
+    size = {name: len(name) + len(desc) for name, desc in descs.items()}
+    glob = sum(v for n, v in size.items() if not n.startswith("stack-"))
+    return {"global": glob, "worst_project": sum(size.values())}
+
+
 def listing_errors(descs: dict[str, str]) -> list[str]:
-    total = sum(len(name) + len(desc) for name, desc in descs.items())
-    if total > MAX_LISTING:
-        return [f"skill listing is {total} chars of names plus descriptions (max {MAX_LISTING})"]
-    return []
+    totals = listing_totals(descs)
+    out = []
+    if totals["global"] > MAX_LISTING:
+        out.append(f"global listing is {totals['global']} chars of names plus descriptions (max {MAX_LISTING})")
+    if totals["worst_project"] > MAX_LISTING:
+        out.append(f"worst project listing (every stack skill tailored in) is {totals['worst_project']} chars"
+                   f" (max {MAX_LISTING})")
+    return out
 
 
 def load_overlaps() -> list[dict]:
@@ -239,6 +252,22 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
     return out
 
 
+def marker_errors(stack_skills: set[str], table: dict) -> list[str]:
+    """stack-markers.json must have exactly one detection entry per stack-* skill (issue #22)."""
+    entries = {k: v for k, v in table.items() if not k.startswith("_")}
+    out = [f"{s}: no entry in stack-markers.json (stack_tailor.py could never detect it)"
+           for s in sorted(stack_skills - set(entries))]
+    for name, e in sorted(entries.items()):
+        if name not in stack_skills:
+            out.append(f"stack-markers.json: {name} has no skill skills/{name}")
+        req = e.get("requires")
+        if req and req not in stack_skills:
+            out.append(f"stack-markers.json: {name} requires unknown skill {req}")
+        if not e.get("files") and not (e.get("dependency") and e.get("dependency_files")):
+            out.append(f"stack-markers.json: {name} needs files, or dependency with dependency_files")
+    return out
+
+
 def validate_skills() -> set[str]:
     names = {d.name for d in skill_dirs()}
     descs: dict[str, str] = {}
@@ -321,6 +350,13 @@ def validate_skills() -> set[str]:
                     err(eval_json, e)
     for e in listing_errors(descs):
         err(SKILLS, e)
+    try:
+        table = json.loads(MARKERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        err(MARKERS, f"cannot read: {e}")
+    else:
+        for e in marker_errors({n for n in names if n.startswith("stack-")}, table):
+            err(MARKERS, e)
     for e in overlap_errors(descs, load_overlaps()):
         err(OVERLAPS, e)
     for e in overlap_eval_errors(evals, load_overlaps()):
@@ -423,6 +459,9 @@ def main() -> int:
         print(f"WARN  {w}")
     print(f"\n{len(skills)} skills, {len(md_files(AGENTS))} agents, {len(md_files(COMMANDS))} commands: "
           f"{len(errors)} errors, {len(warnings)} warnings")
+    totals = listing_totals({d.name: read_md(d / "SKILL.md")[0].get("description", "") for d in skill_dirs()
+                             if (d / "SKILL.md").exists()})
+    print(f"listing: global {totals['global']} chars, worst project {totals['worst_project']} (max {MAX_LISTING})")
     return 1 if errors else 0
 
 

@@ -40,3 +40,8 @@ Before every commit: `make lint typecheck test` must pass.
 ## Software factory
 This repo uses the software factory skills. Start non-trivial work with the
 `factory-workflow` skill; specs live in `docs/specs/<id>/`.
+- Stack skills tailored to this repo (`.factory-stacks.json`): <stack-* skills>.
+- After a stack change (a language, framework or dependency manifest added
+  or removed), run `python3 <skills-dir>/factory-bootstrap/scripts/stack_tailor.py check`
+  (`<skills-dir>` is `.claude/skills` here, or `~/.claude/skills`) and, on
+  drift, `apply`, so no stack skill is missing or left over.

@@ -52,7 +52,7 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(out["missing"], [])
         # HOME is an empty temp dir here, so the skill exists but is not installed
         self.assertEqual(out["reinstall_needed"], ["stack-python"])
-        self.assertIn("install.sh --global", out["action"])
+        self.assertIn("stack_tailor.py apply", out["action"])
         (self.home / ".claude/skills/stack-python").mkdir(parents=True)
         (self.home / ".claude/skills/stack-python/SKILL.md").write_text("---\nname: stack-python\n---\n")
         out = self.run_cov("--stack", "python", env={"SOFTWARE_FACTORY_ROOT": str(ROOT)})
@@ -150,11 +150,27 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(Path(pointer.read_text().strip()).resolve(), main_checkout.resolve())
         out = self.run_cov("--stack", "python")
         self.assertEqual(out["root_source"], "pointer")
-        self.assertTrue(out["language_skill"]["installed"])
+        # #22: a global install leaves stack skills out; they are tailored into each repo
+        self.assertFalse(out["language_skill"]["installed"])
+        self.assertIn("stack_tailor.py apply", out["action"])
         res = subprocess.run(["bash", str(ROOT / "scripts/uninstall.sh"), "--global"],
                              capture_output=True, text=True, env=env)
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
         self.assertFalse(pointer.exists())
+
+    # TC19 (#22)
+    def test_coverage_counts_project_copies_and_advises_apply(self):
+        out = self.run_cov("--stack", "go", env={"SOFTWARE_FACTORY_ROOT": str(ROOT)})
+        self.assertEqual(out["reinstall_needed"], ["stack-go"])
+        self.assertIn(str(ROOT / "skills/factory-bootstrap/scripts/stack_tailor.py") + " apply", out["action"])
+        self.assertNotIn("install.sh", out["action"])
+        keys = set(out)
+        copy = self.base / ".claude/skills/stack-go"          # a tailored copy in the project (the cwd)
+        copy.mkdir(parents=True)
+        (copy / "SKILL.md").write_text("---\nname: stack-go\n---\n")
+        out = self.run_cov("--stack", "go", env={"SOFTWARE_FACTORY_ROOT": str(ROOT)})
+        self.assertEqual([Path(p).resolve() for p in out["language_skill"]["installed_at"]], [copy.resolve()])
+        self.assertEqual((out["action"], set(out)), ("none", keys))
 
 
 if __name__ == "__main__":

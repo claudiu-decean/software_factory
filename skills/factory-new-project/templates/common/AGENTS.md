@@ -36,4 +36,9 @@ CI runs the same targets (`.github/workflows/ci.yml`).
 Some tools list skills by name only, so load these by name:
 - `factory-workflow` for any non-trivial change: it routes to the right
   phase skill. Specs live in `docs/specs/<id>/`.
-- `stack-{{stack}}` before writing, testing, or reviewing code in this repo.
+- `stack-{{stack}}` before writing, testing, or reviewing code in this repo
+  (tailored into the repo; see `.factory-stacks.json`).
+- After a stack change (a language, framework or dependency manifest added
+  or removed), run `python3 <skills-dir>/factory-bootstrap/scripts/stack_tailor.py check`
+  (`<skills-dir>` is `.claude/skills` here, or `~/.claude/skills`) and, on
+  drift, `apply`, so no stack skill is missing or left over.
