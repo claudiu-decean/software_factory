@@ -29,10 +29,20 @@ removed=0 kept=0
 while IFS=$'\t' read -r path src; do
   [[ -n "$path" ]] || continue
   case "$path" in "$BASE"/*) ;; *) echo "  refuse $path (outside $BASE)"; continue ;; esac
-  if [[ $path == */.factory-stacks.json && -f "$path" ]] &&
-     ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(1 if d.get("include") or d.get("exclude") else 0)' "$path" 2>/dev/null; then
-    echo "  keep   $path (has include/exclude settings; delete it by hand if unused)"
-    kept=$((kept + 1)); continue
+  if [[ $path == */.factory-stacks.json && -f "$path" ]]; then
+    # 0: plain tailoring record (remove); 1: user settings; 2: unreadable. Never removed by --force.
+    rc=0
+    python3 -c 'import json,sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(2)
+sys.exit(1 if isinstance(d, dict) and (d.get("include") or d.get("exclude")) else 0)' "$path" 2>/dev/null || rc=$?
+    if [[ $rc -ne 0 ]]; then
+      why="has include/exclude settings"; [[ $rc -eq 2 ]] && why="cannot be read as JSON"
+      echo "  keep   $path ($why; --force does not remove it: delete it by hand if unused, then run uninstall again)"
+      kept=$((kept + 1)); continue
+    fi
   fi
   if [[ -e "$path" || -L "$path" ]]; then
     if [[ $FORCE -eq 0 && -n "${src:-}" && ! -L "$path" ]] && ! diff -rq "$src" "$path" >/dev/null 2>&1; then
