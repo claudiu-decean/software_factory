@@ -17,7 +17,7 @@
 | 2026-12-31 | Test plan | 26 test cases, every AC covered | test-plan.md |
 | 2026-12-31 | Plan | 10 tasks, each naming its test cases | tasks.md |
 | 2026-12-31 | Issue + branch | #22 (checklist mode), `feat/22-stack-tailoring` via gh issue develop | gh_flow.py |
-| 2026-12-31 | Build | green | validate 0 errors; sync --check up to date; unittest 172 tests OK |
+| 2026-12-31 | Build | green | validate 0 errors; sync --check up to date; unittest 173 tests OK |
 | 2026-12-31 | Listing | global 7,049 → 5,717 chars; worst project (every stack) 7,049 | validate.py listing line |
 | 2026-12-31 | E2E | temp HOME: global install links 0 stack skills; Python+torch repo tailored 2; +go.mod → stack-go added; torch dropped → pytorch removed; edited copy kept | scratchpad run |
 | 2026-12-31 | E2E agent | `claude -p` in a repo with a new go.mod: factory-workflow Step 0 ran check (exit 1), apply (+stack-go), check (exit 0); AGENTS.md got the re-check rule | e2e22b.log |
