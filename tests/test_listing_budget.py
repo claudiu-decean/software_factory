@@ -40,6 +40,20 @@ class DescriptionRulesTest(unittest.TestCase):
         self.assertEqual(validate.listing_errors({"a": OK}), [])
 
 
+class TailoredListingTest(unittest.TestCase):
+    # TC20 (#22)
+    def test_global_and_worst_project_listing_within_budget(self):
+        descs = descriptions()
+        totals = validate.listing_totals(descs)
+        stack = sum(len(n) + len(d) for n, d in descs.items() if n.startswith("stack-"))
+        self.assertEqual(totals["global"] + stack, totals["worst_project"])
+        self.assertEqual(validate.listing_errors(descs), [])
+        big = {"build-x": "x" * 3000 + " Use when.", **{f"stack-s{i}": "y" * 900 + " Use when." for i in range(6)}}
+        errs = validate.listing_errors(big)
+        self.assertTrue(any("worst project" in e for e in errs), errs)
+        self.assertFalse(any("global listing" in e for e in errs), errs)
+
+
 class DescriptionLimitTest(unittest.TestCase):
     # TC58
     def test_description_warning_and_error_limits(self):

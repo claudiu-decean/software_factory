@@ -134,11 +134,23 @@ def reference_errors(text: str) -> list[str]:
     return []
 
 
+def listing_totals(descs: dict[str, str]) -> dict[str, int]:
+    """Stack skills are tailored per repo (#22): a global install lists every other skill,
+    and the worst repo (a monorepo using every stack) adds all of them."""
+    size = {name: len(name) + len(desc) for name, desc in descs.items()}
+    glob = sum(v for n, v in size.items() if not n.startswith("stack-"))
+    return {"global": glob, "worst_project": sum(size.values())}
+
+
 def listing_errors(descs: dict[str, str]) -> list[str]:
-    total = sum(len(name) + len(desc) for name, desc in descs.items())
-    if total > MAX_LISTING:
-        return [f"skill listing is {total} chars of names plus descriptions (max {MAX_LISTING})"]
-    return []
+    totals = listing_totals(descs)
+    out = []
+    if totals["global"] > MAX_LISTING:
+        out.append(f"global listing is {totals['global']} chars of names plus descriptions (max {MAX_LISTING})")
+    if totals["worst_project"] > MAX_LISTING:
+        out.append(f"worst project listing (every stack skill tailored in) is {totals['worst_project']} chars"
+                   f" (max {MAX_LISTING})")
+    return out
 
 
 def load_overlaps() -> list[dict]:
@@ -447,6 +459,9 @@ def main() -> int:
         print(f"WARN  {w}")
     print(f"\n{len(skills)} skills, {len(md_files(AGENTS))} agents, {len(md_files(COMMANDS))} commands: "
           f"{len(errors)} errors, {len(warnings)} warnings")
+    totals = listing_totals({d.name: read_md(d / "SKILL.md")[0].get("description", "") for d in skill_dirs()
+                             if (d / "SKILL.md").exists()})
+    print(f"listing: global {totals['global']} chars, worst project {totals['worst_project']} (max {MAX_LISTING})")
     return 1 if errors else 0
 
 
