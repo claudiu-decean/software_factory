@@ -373,6 +373,30 @@ class ReviewRegressionTest(TailorCase):
         self.write("pkg/testdata/go.mod")
         self.assertEqual(self.skills(), {})
 
+    def test_stale_copy_with_a_missing_folder_is_refreshed_everywhere(self):
+        self.write("go.mod")
+        self.run_tailor("apply", "--tools", "claude")
+        (self.factory / "skills/stack-go/SKILL.md").write_text("new version\n")
+        out = self.run_tailor("apply", "--tools", "claude,agents")
+        self.assertEqual(out["updated"], ["stack-go"])
+        for d in (".claude/skills", ".agents/skills"):
+            self.assertEqual((self.repo / d / "stack-go/SKILL.md").read_text(), "new version\n")
+        self.assertTrue(self.run_tailor("check")["in_sync"])
+
+    def test_tracked_skill_removed_from_the_factory_is_pruned(self):
+        self.write("go.mod")
+        self.run_tailor("apply")
+        shutil.rmtree(self.factory / "skills/stack-go")
+        (self.repo / "go.mod").unlink()
+        self.assertEqual(self.run_tailor("check", code=1)["unneeded"], ["stack-go"])
+        self.assertEqual(self.run_tailor("apply")["removed"], ["stack-go"])
+        self.assertFalse((self.repo / ".claude/skills/stack-go").exists())
+
+    def test_differing_copy_action_says_it_may_be_an_older_version(self):
+        self.write("go.mod")
+        self.write(".claude/skills/stack-go/SKILL.md", "from an older factory\n")
+        self.assertIn("older factory version", self.run_tailor("check")["action"])
+
 
 def text(rel):
     return (ROOT / rel).read_text()

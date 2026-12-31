@@ -42,6 +42,10 @@ Commands: `python3 -m unittest discover -s tests` (unit and integration) · `pyt
 | TC35 | AC1.3 (review #23) | integration | test_project_install_fails_when_tailoring_fails | tests/test_install_stacks.py | green |
 | TC36 | AC1.2 (review #23) | integration | test_global_prune_reports_a_differing_copy_it_keeps | tests/test_install_stacks.py | green |
 | TC37 | AC1.2 (review #23) | integration | test_global_prune_dry_run_writes_nothing | tests/test_install_stacks.py | green |
+| TC38 | AC3.3 (review 2, #23) | integration | test_stale_copy_with_a_missing_folder_is_refreshed_everywhere | tests/test_stack_tailor.py | green |
+| TC39 | AC3.2 (review 2, #23) | integration | test_tracked_skill_removed_from_the_factory_is_pruned | tests/test_stack_tailor.py | green |
+| TC40 | AC3.1 (review 2, #23) | integration | test_differing_copy_action_says_it_may_be_an_older_version | tests/test_stack_tailor.py | green |
+| TC41 | NFR-safety (review 2, #23) | integration | test_uninstall_keeps_a_tailoring_file_the_user_customised | tests/test_install_stacks.py | green |
 
 ## Fixtures and test data
 - `fake_factory()` as in tests/test_stack_coverage.py, extended with `stack-markers.json` and skill folders with a file each.

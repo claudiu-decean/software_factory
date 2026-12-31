@@ -217,8 +217,10 @@ class State:
                 h = tree_hash(path)
                 if rec and h == rec["source_hash"]:
                     states[path] = "recorded"
+                elif self.factory_skill(name).is_dir() and h == self.source_hash(name):
+                    states[path] = "factory"
                 else:
-                    states[path] = "factory" if h == self.source_hash(name) else "edited"
+                    states[path] = "edited"
         return states
 
     def classify(self) -> dict:
@@ -231,7 +233,8 @@ class State:
             names |= {c.name for c in d.glob("stack-*")} if d.is_dir() else set()
         out = {"missing": [], "unneeded": [], "stale": [], "modified": [], "untracked": []}
         for name in sorted(names):
-            if not NAME_RE.match(name) or not (self.factory_skill(name) / "SKILL.md").exists():
+            in_factory = (self.factory_skill(name) / "SKILL.md").exists()
+            if not NAME_RE.match(name) or not (in_factory or name in tracked):
                 continue                                    # a repo's own skill, not the factory's
             if name not in tracked and name in excluded:
                 continue                                    # excluded and never copied: hands off
@@ -243,10 +246,10 @@ class State:
                     out["unneeded"].append(name)
             elif name not in tracked or "link" in states.values():
                 out["untracked" if states else "missing"].append(name)
+            elif states and self.source_hash(name) != tracked[name]["source_hash"]:
+                out["stale"].append(name)                    # apply rewrites every folder, empty ones too
             elif len(states) < len(self.dirs):
                 out["missing"].append(name)
-            elif self.source_hash(name) != tracked[name]["source_hash"]:
-                out["stale"].append(name)
         return out
 
 
@@ -255,8 +258,8 @@ def action_text(c: dict) -> str:
         ("missing", "add"), ("stale", "refresh"), ("unneeded", "remove"), ("untracked", "adopt")) if c[key]]
     text = "run stack_tailor.py apply: " + "; ".join(parts) if parts else "none"
     if c["modified"]:
-        text += "; ask the user about edited copies (send fixes to the factory, or exclude them): " \
-                + ", ".join(c["modified"])
+        text += ("; ask the user about copies that differ from the factory (edited, or an older factory "
+                 "version; send edits to the factory, or delete the copy if unused): " + ", ".join(c["modified"]))
     return text
 
 

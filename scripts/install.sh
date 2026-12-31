@@ -159,7 +159,11 @@ if [[ $MODE == project && $WITH_STACKS -eq 0 ]]; then
   fi
   if [[ $DRY_RUN -eq 0 && $TAILOR_FAILED -eq 0 ]]; then
     # Record only what the tailoring manages, so uninstall never removes a repo's own files.
-    for name in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("skills", {})))' "$BASE/.factory-stacks.json"); do
+    if ! managed="$(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1])).get("skills", {})))' "$BASE/.factory-stacks.json")"; then
+      echo "error: stack tailoring failed: cannot read $BASE/.factory-stacks.json" >&2
+      TAILOR_FAILED=1
+    fi
+    for name in $managed; do
       for d in .claude/skills .agents/skills; do
         [[ -d "$BASE/$d/$name" ]] && INSTALLED+=("$BASE/$d/$name	$FACTORY/skills/$name")
       done

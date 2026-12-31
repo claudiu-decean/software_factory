@@ -30,6 +30,7 @@
 - 2026-12-31: The spec's ACs were joined onto single lines so gh_flow.py's issue parser keeps them whole.
 
 - 2026-12-31: PR #23 review (request changes, 2 Major): `check` now exits 1 only for drift `apply` can fix; edited copies are reported for a person. The installer records only tailoring-managed copies, and `.factory-stacks.json` only if it created it. Minors fixed: install fails on a tailoring error, malformed manifest exits 2, symlinked copies handled, global prune reports kept copies, dry run writes nothing, TC25 subtracts interpreter startup. Reviewer's question: `fixtures`, `__fixtures__` and `testdata` are skipped; `examples/` still counts (use `exclude`).
+- 2026-12-31: PR #23 review 2 (request changes, 1 Major from the fix commit): stale is now checked before missing, so a refresh rewrites every tool folder. Also: a tracked skill removed from the factory is pruned; copies that differ say they may be an older factory version; uninstall keeps a `.factory-stacks.json` with include/exclude settings; install checks the manifest read.
 
 ## Open questions / risks
 - Upgrading users lose global stack links until a repo is tailored; the workflow's start-of-task check covers repos that use the factory workflow.

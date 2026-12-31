@@ -85,6 +85,18 @@ class InstallStacksTest(unittest.TestCase):
         self.assertEqual((repo / ".claude/skills/stack-mine/SKILL.md").read_text(), "mine\n")
         self.assertIn("stack-rust", (repo / ".factory-stacks.json").read_text())
 
+    def test_uninstall_keeps_a_tailoring_file_the_user_customised(self):
+        repo = self.base / "repo"
+        repo.mkdir()
+        (repo / "go.mod").write_text("module x\n")
+        self.sh("install.sh", "--project", str(repo), "--tools", "claude")
+        cfg = json.loads((repo / ".factory-stacks.json").read_text())
+        cfg["exclude"] = ["stack-rust"]
+        (repo / ".factory-stacks.json").write_text(json.dumps(cfg))
+        out = self.sh("uninstall.sh", "--project", str(repo))
+        self.assertIn("stack-rust", (repo / ".factory-stacks.json").read_text())
+        self.assertIn("keep", out)
+
     def test_project_install_fails_when_tailoring_fails(self):
         repo = self.base / "repo"
         repo.mkdir()
