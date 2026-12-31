@@ -60,6 +60,15 @@ Then, in any of the four tools:
 - Or just describe the task. The skill descriptions are written so that
   agents pick the right skill automatically.
 
+**Listing budget.** Every session lists each installed skill and command
+with its description. A global install of the factory uses about 4,700
+characters (skills plus commands), leaving room for a second pack such as
+researcher (about 2,400) under Claude Code's ~8,000-character budget on a
+200k context window. `install.sh` prints the combined total of every pack
+it finds and warns above 8,000. If you see the warning, install some packs
+per project (`--project`), or raise `skillListingBudgetFraction` in Claude
+Code's settings, which costs context in every session.
+
 ## Skills
 
 | Phase | Skill | Purpose |

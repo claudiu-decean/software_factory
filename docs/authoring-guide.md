@@ -30,11 +30,17 @@ The agent sees only `name` and `description` until it loads the skill.
 - Third person. Say *what* the skill does in one clause, then *when* to use
   it ("Use when ..." or "Use for ..."), with concrete trigger words users
   actually type. Leave content lists to the body.
-- Aim for about 200 characters; the validator warns above 350 (250 for
-  `stack-*`) and fails above 500. No `<` or `>`. Every tool
-  lists all descriptions in every session, so together the names and
-  descriptions must stay within 8,000 characters (Claude Code drops
-  descriptions past its listing budget; Codex falls back to names only).
+- Aim for 140 characters or less; the validator warns above 140 and fails
+  above 200 (agents: 120/160, commands: 60/90). No `<` or `>`. Every tool
+  lists all descriptions in every session, next to other packs, so a global
+  install's skills and commands stay within 5,200 characters (Claude Code
+  drops descriptions past its ~8,000 budget; Codex falls back to names
+  only). Short descriptions route as well as long ones: keep the words the
+  eval prompts use, and check with paired trigger evals.
+- Keep a "Not for" clause only for pairs in `evals/overlaps.json`; anywhere
+  else it costs listing space for nothing.
+- Bodies: aim for 900 words or less (warning above); move rarely needed
+  detail into `references/`, linked from the step that needs it.
 - One owner per trigger. When two skills could claim a phrase, record it in
   `evals/overlaps.json`; only the owner uses it, and the other description
   ends with "Not for ... (use owner)". The validator enforces all of this.
