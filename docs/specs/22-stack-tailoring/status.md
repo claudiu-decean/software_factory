@@ -1,0 +1,29 @@
+# Status: 0000 tailor stack skills to each project
+
+- **Track:** Full
+- **Current phase:** Issue
+- **Owner:** claudiu-decean / agent: Claude Code
+- **Spec:** ./spec.md · **Design:** ./design.md · **Test plan:** ./test-plan.md · **Tasks:** ./tasks.md
+- **Issue:** https://github.com/claudiu-decean/software_factory/issues/22
+- **Branch:** `feat/22-stack-tailoring`
+- **PR:**
+
+## Gate log
+| Date | Phase | Result | Evidence |
+|---|---|---|---|
+| 2026-12-31 | Specify | approved by claudiu-decean with the design | spec.md |
+| 2026-12-31 | Design | draft; risky (changes every user's global install), approval needed | design.md, ADR-0001 |
+| 2026-12-31 | Design | approved by claudiu-decean | chat approval |
+| 2026-12-31 | Test plan | 26 test cases, every AC covered | test-plan.md |
+| 2026-12-31 | Plan | 10 tasks, each naming its test cases | tasks.md |
+
+## Decisions
+- 2026-12-31: Option B, tailoring script, over a merged router skill, a manual `--stacks` flag, or `paths:` globs (ADR-0001).
+- 2026-12-31: Point 2 (`disable-model-invocation`) is out of scope: 4 of the 5 skills are reached by ordinary requests.
+
+## Open questions / risks
+- Upgrading users lose global stack links until a repo is tailored; the workflow's start-of-task check covers repos that use the factory workflow.
+- Skills copied mid-session may only be listed from the next session.
+
+## Follow-ups (out of scope)
+- Shorten the remaining descriptions (point 3).

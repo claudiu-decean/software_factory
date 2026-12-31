@@ -1,0 +1,10 @@
+{
+  "issue": 22,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/22",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "feat",
+  "complete": true,
+  "branch": "feat/22-stack-tailoring"
+}
