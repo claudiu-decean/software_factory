@@ -1,7 +1,8 @@
 ---
 name: implementer
 description: >-
-  Implementer that writes production code test-first from tasks.md, keeps every commit green, and fixes bugs with regression tests. Use to execute planned tasks, fix bugs, or refactor safely.
+  Writes code test-first from tasks.md with green commits. Use to implement
+  tasks, fix bugs or refactor.
 access: read-write
 skills: [build-implement-tdd, build-debugging]
 skills_on_demand: [build-refactoring, ship-git-workflow, factory-github-flow, define-test-plan]

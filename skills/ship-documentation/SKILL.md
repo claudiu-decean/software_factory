@@ -1,9 +1,8 @@
 ---
 name: ship-documentation
 description: >-
-  Writes docs as code with Diátaxis: README, API reference, how-tos,
-  docstrings. Use when behavior changes or docs are stale. Not for release
-  notes (use ship-release-management) or AGENTS.md (use factory-bootstrap).
+  Writes README, API docs, how-tos. Use for stale docs. Not for changelog (use
+  ship-release-management) or AGENTS.md (use factory-bootstrap).
 license: MIT
 metadata:
   phase: ship

@@ -1,9 +1,9 @@
 ---
 name: stack-go
 description: >-
-  Go practices: toolchain pinning, layout, golangci-lint, race tests,
-  testcontainers-go, govulncheck, slog. Use when writing, testing, reviewing,
-  or setting up Go code.
+  Go practice: toolchain, layout, golangci-lint, race tests,
+  testcontainers-go, govulncheck. Use when writing, testing or setting up Go
+  code.
 license: MIT
 metadata:
   phase: stack

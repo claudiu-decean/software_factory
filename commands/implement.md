@@ -1,5 +1,5 @@
 ---
-description: Implement tasks test-first with verified, conventional commits
+description: Implement planned tasks test-first
 argument-hint: "<spec id | task id | small request>"
 ---
 

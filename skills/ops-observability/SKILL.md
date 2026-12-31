@@ -1,9 +1,8 @@
 ---
 name: ops-observability
 description: >-
-  Adds structured logs, metrics, OpenTelemetry tracing, health checks, SLOs,
-  dashboards, and alerts. Use for "logging", "metrics", "tracing",
-  "monitoring", "alerts", or "SLO".
+  Adds structured logs, metrics, tracing, SLOs, dashboards and alerts. Use for
+  logging, monitoring, OpenTelemetry, or SLOs.
 license: MIT
 metadata:
   phase: ops

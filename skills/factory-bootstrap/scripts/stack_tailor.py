@@ -256,11 +256,11 @@ class State:
 def action_text(c: dict) -> str:
     parts = [f"{verb} {', '.join(c[key])}" for key, verb in (
         ("missing", "add"), ("stale", "refresh"), ("unneeded", "remove"), ("untracked", "adopt")) if c[key]]
-    text = "run stack_tailor.py apply: " + "; ".join(parts) if parts else "none"
+    texts = ["run stack_tailor.py apply: " + "; ".join(parts)] if parts else []
     if c["modified"]:
-        text += ("; ask the user about copies that differ from the factory (edited, or an older factory "
-                 "version; send edits to the factory, or delete the copy if unused): " + ", ".join(c["modified"]))
-    return text
+        texts.append("ask the user about copies that differ from the factory (edited, or an older factory "
+                     "version; send edits to the factory, or delete the copy if unused): " + ", ".join(c["modified"]))
+    return "; ".join(texts) or "none"
 
 
 def cmd_check(st: State) -> tuple[dict, int]:

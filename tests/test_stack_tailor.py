@@ -267,7 +267,7 @@ class DriftApplyTest(TailorCase):
         out = self.run_tailor("apply")
         self.assertEqual(out["adopted"], ["stack-go"])
         self.assertEqual(out["kept_modified"], ["stack-typescript-node"])
-        self.assertEqual(self.run_tailor("check")["action"].split(";")[0], "none")
+        self.assertTrue(self.run_tailor("check")["action"].startswith("ask the user"))  # #24 AC5.2
         self.assertEqual((self.repo / ".claude/skills/stack-typescript-node/SKILL.md").read_text(), "old copy\n")
         self.assertIn("stack-go", self.manifest()["skills"])
 
@@ -381,7 +381,18 @@ class ReviewRegressionTest(TailorCase):
         self.assertEqual(out["updated"], ["stack-go"])
         for d in (".claude/skills", ".agents/skills"):
             self.assertEqual((self.repo / d / "stack-go/SKILL.md").read_text(), "new version\n")
-        self.assertTrue(self.run_tailor("check")["in_sync"])
+        after = self.run_tailor("check")
+        self.assertTrue(after["in_sync"])
+        self.assertEqual(after["modified"], [])  # #24 TC13: refreshed copies are not reported as edited
+
+    # #24 TC11
+    def test_only_modified_copies_ask_the_user(self):
+        self.write("go.mod")
+        self.run_tailor("apply")
+        (self.repo / ".claude/skills/stack-go/SKILL.md").write_text("edited here\n")
+        out = self.run_tailor("check")
+        self.assertEqual(out["modified"], ["stack-go"])
+        self.assertTrue(out["action"].startswith("ask the user"), out["action"])
 
     def test_tracked_skill_removed_from_the_factory_is_pruned(self):
         self.write("go.mod")
@@ -411,6 +422,13 @@ class SkillTextTest(unittest.TestCase):
         self.assertIn("python3 scripts/stack_tailor.py apply", boot)
         self.assertIn(".factory-stacks.json", boot)
         self.assertIn("../factory-bootstrap/scripts/stack_tailor.py apply", text("skills/factory-new-project/SKILL.md"))
+
+    # #24 TC11
+    def test_workflow_explains_modified_copies(self):
+        step0 = text("skills/factory-workflow/SKILL.md").split("## Step 0")[1].split("\n## ")[0]
+        self.assertIn("older factory version", step0)
+        self.assertIn("delete the copy", step0)
+        self.assertNotIn("`exclude` the skill", step0)
 
     # TC22
     def test_workflow_checks_at_task_start_and_self_verify(self):

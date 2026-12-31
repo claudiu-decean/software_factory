@@ -1,6 +1,6 @@
 ---
 name: sre
-description: "Site reliability engineer for incidents, observability (SLOs, alerts, tracing), runbooks, and safe database migrations. Use during outages or alerts, for monitoring work, and for migration planning."
+description: "Reliability engineer for incidents, SLOs, alerts, runbooks and migrations. Use for outages and monitoring."
 kind: local
 tools:
   - read_file

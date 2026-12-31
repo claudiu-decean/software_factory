@@ -1,5 +1,5 @@
 ---
-description: Create a new project from scratch with CI, static analysis, and security best practices
+description: Create a new repo with CI and security scanning
 argument-hint: "<name> [stack] [notes]"
 ---
 

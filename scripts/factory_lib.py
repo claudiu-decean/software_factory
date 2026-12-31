@@ -123,3 +123,26 @@ def meta_list(value) -> list[str]:
     if isinstance(value, list):
         return [str(v).strip() for v in value if str(v).strip()]
     return [v.strip() for v in str(value).split(",") if v.strip()]
+
+
+def _listed_desc(path: Path) -> str:
+    """Description (plus Claude Code's when_to_use) of any pack's SKILL.md or command; '' if unreadable."""
+    try:
+        fm, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, FrontmatterError):
+        return ""
+    return " ".join(str(fm.get(k, "")) for k in ("description", "when_to_use")).strip()
+
+
+def installed_listing(*bases: Path) -> int:
+    """Characters of names plus descriptions Claude Code lists from <base>/.claude for every pack
+    installed there (skills and commands share the listing budget, #24). A name found under several
+    bases (user and project) is counted once."""
+    seen: dict[str, int] = {}
+    for base in bases:
+        claude = Path(base) / ".claude"
+        entries = [(f"skill:{p.parent.name}", p) for p in sorted(claude.glob("skills/*/SKILL.md"))]
+        entries += [(f"command:{p.stem}", p) for p in sorted(claude.glob("commands/*.md"))]
+        for key, path in entries:
+            seen.setdefault(key, len(key.split(":", 1)[1]) + len(_listed_desc(path)))
+    return sum(seen.values())

@@ -1,9 +1,8 @@
 ---
 name: define-task-breakdown
 description: >-
-  Breaks an approved spec and design into small, ordered TDD tasks in
-  tasks.md. Use when a design is approved, or for "break down", "tasks", or
-  "implementation plan".
+  Breaks an approved design into small ordered TDD tasks in tasks.md. Use for
+  break down, tasks, or an implementation plan.
 license: MIT
 metadata:
   phase: define

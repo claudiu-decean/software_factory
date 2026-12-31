@@ -1,5 +1,5 @@
 ---
-description: "Finish the change: docs, conventional commits, rebase, open the PR, get the agent review, turn on auto-merge"
+description: "Finish a change: docs, commits, PR, review, auto-merge"
 argument-hint: "[spec dir or id]"
 ---
 

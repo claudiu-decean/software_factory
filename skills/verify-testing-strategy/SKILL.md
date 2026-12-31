@@ -1,10 +1,8 @@
 ---
 name: verify-testing-strategy
 description: >-
-  Designs or audits a test strategy: pyramid, coverage gaps, fixtures, e2e,
-  mutation testing. Use for "test strategy", low coverage, or "QA". Not for a
-  feature's test plan (use define-test-plan) or a flaky test (use
-  build-debugging).
+  Designs a test strategy: pyramid, coverage gaps, e2e. Use for QA. Not for a
+  test plan (use define-test-plan) or flaky (use build-debugging).
 license: MIT
 metadata:
   phase: verify

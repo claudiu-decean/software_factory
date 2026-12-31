@@ -1,9 +1,8 @@
 ---
 name: define-architecture-design
 description: >-
-  Designs a solution for an approved spec: options, trade-offs, interfaces,
-  data model, risks, ADRs. Use when choosing an approach or adding a
-  component, or for "design", "architecture", or "RFC".
+  Designs a solution for an approved spec: options, interfaces, data model,
+  ADRs. Use for design, architecture, or RFC.
 license: MIT
 metadata:
   phase: define

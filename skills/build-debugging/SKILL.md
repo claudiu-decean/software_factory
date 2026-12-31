@@ -1,10 +1,8 @@
 ---
 name: build-debugging
 description: >-
-  Finds a bug's root cause by reproducing, isolating, and testing hypotheses,
-  then fixes it with a regression test. Use for bugs, crashes, wrong output,
-  or a failing or flaky test. Not for slowness (use
-  verify-performance-review).
+  Fixes bugs at the root with a regression test. Use for crashes, wrong
+  output, flaky tests. Not for slowness (use verify-performance-review).
 license: MIT
 metadata:
   phase: build

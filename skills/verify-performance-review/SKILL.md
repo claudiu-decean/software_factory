@@ -1,9 +1,8 @@
 ---
 name: verify-performance-review
 description: >-
-  Finds and fixes performance problems by measuring: profiling, benchmarks,
-  N+1 queries, memory, caching. Use when something is slow, or for
-  "performance", "optimize", or "latency".
+  Finds and fixes slowness by measuring: profiling, benchmarks, N+1, memory.
+  Use when something is slow, or for performance or latency.
 license: MIT
 metadata:
   phase: verify

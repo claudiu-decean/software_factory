@@ -1,8 +1,8 @@
 ---
 name: ops-dependency-upgrade
 description: >-
-  Upgrades dependencies in risk-ordered batches and handles Dependabot or
-  Renovate PRs. Use for "upgrade", "bump", outdated packages, or a CVE.
+  Upgrades dependencies in risk-ordered batches, including Dependabot PRs. Use
+  for upgrade, bump, outdated packages, or a CVE.
 license: MIT
 metadata:
   phase: ops

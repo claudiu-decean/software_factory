@@ -1,6 +1,6 @@
 ---
 name: product-analyst
-description: "Product analyst that turns ideas and issues into clear, testable specs with user stories and Given/When/Then acceptance criteria. Use for requirements, scoping, and clarifying ambiguous requests before any design or code."
+description: "Turns ideas and issues into testable specs with acceptance criteria. Use before any design or code."
 kind: local
 tools:
   - read_file

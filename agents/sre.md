@@ -1,7 +1,8 @@
 ---
 name: sre
 description: >-
-  Site reliability engineer for incidents, observability (SLOs, alerts, tracing), runbooks, and safe database migrations. Use during outages or alerts, for monitoring work, and for migration planning.
+  Reliability engineer for incidents, SLOs, alerts, runbooks and migrations.
+  Use for outages and monitoring.
 access: read-only
 skills: [ops-incident-response, ops-observability]
 skills_on_demand: [ops-runbook-authoring, ops-database-migration]

@@ -1,9 +1,8 @@
 ---
 name: ops-runbook-authoring
 description: >-
-  Writes runbooks an on-call engineer or agent can follow under stress. Use
-  for a new alert or service, or "runbook" or "SOP". Not for a live incident
-  (use ops-incident-response).
+  Writes runbooks on-call can follow under stress. Use for a new alert or
+  service. Not for a live incident (use ops-incident-response).
 license: MIT
 metadata:
   phase: ops

@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: "Security auditor that threat-models changes, runs and triages SAST, secret, and dependency scanners, and reports exploitable vulnerabilities mapped to OWASP and CWE. Use for security reviews, code scanning alerts, auth or data changes, and pre-release audits."
+description: "Read-only security auditor: threat models, scanner triage, OWASP mapping. Use for security reviews."
 kind: local
 tools:
   - read_file

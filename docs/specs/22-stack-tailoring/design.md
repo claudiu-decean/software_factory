@@ -124,8 +124,10 @@ stack_tailor.py apply  [--project DIR] [--tools auto|claude,agents] [--prune/--n
   every copy unedited (tracked, or identical to the factory, e.g. an older
   `--project` install) · **untracked** = wanted, not in the manifest (or a
   symlink to the factory), every copy identical to the factory: adopted as
-  a real copy. **modified** = some copy edited, or a symlink elsewhere: never
-  touched, reported for a person, not drift. Skills the factory does not have,
+  a real copy. **modified** = some copy edited (or from an older factory
+  version), or a symlink elsewhere: never touched, reported for a person, not
+  drift. The person sends the edits to the factory, or deletes an unused copy
+  (`exclude` alone does not remove it; #24). Skills the factory does not have,
   and excluded skills the tailoring never copied, are ignored.
 - `wanted = (detected ∪ include ∪ requires-closure) − exclude`.
 - No migration of existing data: a repo without the file is treated as empty.

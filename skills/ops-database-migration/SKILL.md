@@ -1,9 +1,8 @@
 ---
 name: ops-database-migration
 description: >-
-  Plans zero-downtime schema and data migrations with expand/contract, each
-  step reversible. Use for "migration", "schema change", "alter table", or
-  backfills.
+  Plans zero-downtime, reversible schema and data migrations. Use for a
+  migration, schema change, alter table, or backfill.
 license: MIT
 metadata:
   phase: ops

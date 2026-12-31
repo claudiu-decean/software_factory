@@ -1,10 +1,8 @@
 ---
 name: verify-code-review
 description: >-
-  Reviews a diff or PR for bugs, missing tests, over-engineering, design, and
-  readability, ranked by severity with file:line evidence. Use for "review",
-  "code review", "LGTM?", or "is this over-engineered?". Not for a security
-  review (use verify-security-review).
+  Reviews a PR for bugs, missing tests and over-engineering. Use for a code
+  review or LGTM. Not for security (use verify-security-review).
 license: MIT
 metadata:
   phase: verify

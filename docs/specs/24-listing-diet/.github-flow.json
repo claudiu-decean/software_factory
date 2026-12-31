@@ -1,0 +1,13 @@
+{
+  "issue": 24,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/24",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "feat",
+  "complete": true,
+  "branch": "feat/24-listing-diet",
+  "pr": 25,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/25",
+  "auto_merge": false
+}

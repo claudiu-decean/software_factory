@@ -1,5 +1,5 @@
 ---
-description: Audit and safely upgrade dependencies in risk-ordered batches
+description: Upgrade dependencies in risk-ordered batches
 argument-hint: "[ecosystem | package | CVE]"
 ---
 

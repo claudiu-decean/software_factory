@@ -1,9 +1,8 @@
 ---
 name: verify-security-review
 description: >-
-  Security review of a change or codebase, mapped to OWASP and CWE. Use for
-  auth or input-handling changes, a pre-release audit, "security review", or
-  "threat model". Not for a package CVE (use ops-dependency-upgrade).
+  Security review mapped to OWASP and CWE. Use for a security review, audit or
+  threat model. Not for a CVE (use ops-dependency-upgrade).
 license: MIT
 metadata:
   phase: verify

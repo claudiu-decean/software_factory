@@ -1,6 +1,6 @@
 ---
 name: tech-writer
-description: "Technical writer that keeps README, AGENTS.md, API docs, how-to guides, runbooks, and changelogs accurate after changes. Use after features ship, when docs are stale, or for runbooks."
+description: "Keeps README, AGENTS.md, API docs and runbooks accurate. Use after a feature ships or when docs are stale."
 skills:
   - ship-documentation
 ---

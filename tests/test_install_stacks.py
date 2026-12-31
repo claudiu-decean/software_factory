@@ -121,6 +121,67 @@ class InstallStacksTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (self.home / ".software-factory").iterdir()), before)
         self.assertEqual(self.linked(".claude/skills"), STACKS)
 
+    # #24 TC12
+    def test_uninstall_keep_messages(self):
+        repo = self.base / "repo"
+        repo.mkdir()
+        (repo / "go.mod").write_text("module x\n")
+        self.sh("install.sh", "--project", str(repo), "--tools", "claude")
+        cfg = json.loads((repo / ".factory-stacks.json").read_text())
+        (repo / ".factory-stacks.json").write_text(json.dumps(dict(cfg, exclude=["stack-rust"])))
+        out = self.sh("uninstall.sh", "--project", str(repo), "--force")
+        self.assertIn("has include/exclude settings", out)
+        self.assertIn("--force does not remove it", out)
+        self.assertIn("run uninstall again", out)
+        (repo / ".factory-stacks.json").write_text("{broken")
+        out = self.sh("uninstall.sh", "--project", str(repo))
+        self.assertIn("cannot be read", out)
+        self.assertNotIn("include/exclude", out)
+
+    # #24 TC13
+    def test_install_fails_when_manifest_read_fails(self):
+        repo = self.base / "repo"
+        repo.mkdir()
+        (repo / "go.mod").write_text("module x\n")
+        real = subprocess.run(["bash", "-c", "command -v python3"], capture_output=True, text=True).stdout.strip()
+        # The fake python3 fails only the manifest read in install.sh's project block
+        # (the `-c '... .get("skills", {}) ...'` line); keep the two in step.
+        fake = self.base / "bin"
+        fake.mkdir()
+        (fake / "python3").write_text(
+            "#!/bin/bash\n"
+            'if [[ "$1" == -c && "$2" == *\'get("skills"\'* ]]; then exit 1; fi\n'
+            f'exec "{real}" "$@"\n')
+        (fake / "python3").chmod(0o755)
+        env = dict(self.env, PATH=f"{fake}:{self.env['PATH']}")
+        res = subprocess.run(["bash", str(ROOT / "scripts/install.sh"), "--project", str(repo), "--tools", "claude"],
+                             capture_output=True, text=True, env=env, cwd=self.base)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("cannot read", res.stderr)
+
+    # #24 TC9
+    def test_install_prints_combined_listing_and_warns_over_budget(self):
+        other = self.home / ".claude/skills/other-pack-skill"
+        other.mkdir(parents=True)
+        (other / "SKILL.md").write_text("---\nname: other-pack-skill\ndescription: Other pack. Use for x.\n---\nbody\n")
+        out = self.sh("install.sh", "--global", "--tools", "claude")
+        line = next(l for l in out.splitlines() if l.startswith("listing:"))
+        total = int(line.split()[1])
+        self.assertIn("all packs", line)
+        self.assertGreater(total, len("other-pack-skill") + len("Other pack. Use for x."))
+        self.assertNotIn("warning: the skill listing", out)
+        (other / "SKILL.md").write_text("---\nname: other-pack-skill\ndescription: " + "y" * 9000 + "\n---\n")
+        out = self.sh("install.sh", "--global", "--tools", "claude")
+        self.assertIn("warning: the skill listing", out)
+        self.assertIn("--project", out)
+        self.assertIn("skillListingBudgetFraction", out)
+        repo = self.base / "repo"
+        repo.mkdir()
+        out = self.sh("install.sh", "--project", str(repo), "--tools", "claude")
+        self.assertIn("warning: the skill listing", out)
+        self.assertIn("Move a pack out of ~/.claude", out)
+        self.assertNotIn("install.sh --project <repo>", out)
+
 
 if __name__ == "__main__":
     unittest.main()
