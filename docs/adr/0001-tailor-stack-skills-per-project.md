@@ -1,6 +1,6 @@
 # ADR-0001: Tailor stack skills to each project instead of installing them globally
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Deciders:** claudiu-decean
 
