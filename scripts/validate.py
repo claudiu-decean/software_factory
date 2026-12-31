@@ -44,6 +44,7 @@ WARN_DESC, WARN_STACK_DESC = 350, 250
 REF_TOC_LINES = 100
 MAX_LISTING = 8000
 OVERLAPS = EVALS / "overlaps.json"
+MARKERS = SKILLS / "meta-stack-skill" / "references" / "stack-markers.json"
 # A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
 # or rooted at a placeholder for the factory checkout (<factory_root>/..., <worktree>/..., <skills-dir>/...).
 SCRIPT_PATH_RE = re.compile(r"(?<![\w:/.<>-])((?:<[a-z_-]+>/)?(?:[\w.-]+/)*scripts/[\w-]+\.(?:py|sh))\b")
@@ -239,6 +240,22 @@ def stack_meta_errors(name: str, meta: dict) -> list[str]:
     return out
 
 
+def marker_errors(stack_skills: set[str], table: dict) -> list[str]:
+    """stack-markers.json must have exactly one detection entry per stack-* skill (issue #22)."""
+    entries = {k: v for k, v in table.items() if not k.startswith("_")}
+    out = [f"{s}: no entry in stack-markers.json (stack_tailor.py could never detect it)"
+           for s in sorted(stack_skills - set(entries))]
+    for name, e in sorted(entries.items()):
+        if name not in stack_skills:
+            out.append(f"stack-markers.json: {name} has no skill skills/{name}")
+        req = e.get("requires")
+        if req and req not in stack_skills:
+            out.append(f"stack-markers.json: {name} requires unknown skill {req}")
+        if not e.get("files") and not (e.get("dependency") and e.get("dependency_files")):
+            out.append(f"stack-markers.json: {name} needs files, or dependency with dependency_files")
+    return out
+
+
 def validate_skills() -> set[str]:
     names = {d.name for d in skill_dirs()}
     descs: dict[str, str] = {}
@@ -321,6 +338,13 @@ def validate_skills() -> set[str]:
                     err(eval_json, e)
     for e in listing_errors(descs):
         err(SKILLS, e)
+    try:
+        table = json.loads(MARKERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        err(MARKERS, f"cannot read: {e}")
+    else:
+        for e in marker_errors({n for n in names if n.startswith("stack-")}, table):
+            err(MARKERS, e)
     for e in overlap_errors(descs, load_overlaps()):
         err(OVERLAPS, e)
     for e in overlap_eval_errors(evals, load_overlaps()):
