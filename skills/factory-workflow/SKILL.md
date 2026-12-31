@@ -94,8 +94,8 @@ Keep progress in `docs/specs/<id>-<slug>/` (spec, design, test plan, tasks,
 - **Delegate with narrow roles.** With subagents, use the factory agents
   (`architect`, `implementer`, `reviewer`, ...); reviewers do not edit code.
 - **Context hygiene.** Summarize finished phases into `status.md`; reload
-  details from files when needed.
-- **Be honest.** Report failing checks, skips and unknowns.
+  details from files.
+- **Be honest.** Report failures, skips and unknowns.
 
 ## Definition of done
 - [ ] Every gate on the chosen track passed, or was skipped with a stated reason
@@ -103,4 +103,4 @@ Keep progress in `docs/specs/<id>-<slug>/` (spec, design, test plan, tasks,
 - [ ] Verify commands green on the final commit
 - [ ] Issue, branch and PR in `status.md` (or offline noted)
 - [ ] A separate agent's review of the final commit is on the PR
-- [ ] PR merged by auto-merge, or waiting with `status` reported
+- [ ] PR merged by auto-merge after human approval, or waiting with `status` reported

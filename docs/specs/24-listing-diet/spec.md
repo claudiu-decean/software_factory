@@ -1,4 +1,4 @@
-# Spec 0000: listing diet for the factory and the researcher pack
+# Spec 24: listing diet for the factory and the researcher pack
 
 - **Status:** Approved
 - **Author:** Claude (/plan) · **Approver:** claudiu-decean · **Date:** 2026-12-31

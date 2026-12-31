@@ -1,4 +1,4 @@
-# Tasks 0000: listing diet
+# Tasks 24: listing diet
 
 Spec: ./spec.md · Design: ./design.md
 Verify command (all tasks): `python3 scripts/validate.py && python3 scripts/sync.py --check && python3 -m unittest discover -s tests`

@@ -3,7 +3,8 @@
   "should_trigger": [
     "The spec is approved, create the GitHub issue for it.",
     "Start work on issue #57 with a linked branch.",
-    "Open the PR for spec 57 and turn on auto-merge."
+    "Open the PR for spec 57 and turn on auto-merge.",
+    "PR #31 has been open for two days and still has not merged; what is blocking it?"
   ],
   "should_not_trigger": [
     {

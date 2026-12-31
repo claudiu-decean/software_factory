@@ -39,7 +39,9 @@ except Exception:
     sys.exit(2)
 sys.exit(1 if isinstance(d, dict) and (d.get("include") or d.get("exclude")) else 0)' "$path" 2>/dev/null || rc=$?
     if [[ $rc -ne 0 ]]; then
-      why="has include/exclude settings"; [[ $rc -eq 2 ]] && why="cannot be read as JSON"
+      why="could not be checked"
+      [[ $rc -eq 1 ]] && why="has include/exclude settings"
+      [[ $rc -eq 2 ]] && why="cannot be read as JSON"
       echo "  keep   $path ($why; --force does not remove it: delete it by hand if unused, then run uninstall again)"
       kept=$((kept + 1)); continue
     fi

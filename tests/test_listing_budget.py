@@ -156,6 +156,30 @@ class ListingDietTest(unittest.TestCase):
                 self.assertIn(f"references/{ref}", body, f"{skill} must link {ref}")
 
 
+class InstalledListingTest(unittest.TestCase):
+    """#24 review: what install.sh reports, across a user and a project install."""
+
+    def skill(self, base, name, front):
+        d = base / ".claude/skills" / name
+        d.mkdir(parents=True)
+        (d / "SKILL.md").write_bytes(front)
+
+    def test_dedupes_across_bases_counts_when_to_use_and_survives_bad_files(self):
+        import tempfile
+        from factory_lib import installed_listing
+        with tempfile.TemporaryDirectory() as tmp:
+            user, proj = Path(tmp) / "u", Path(tmp) / "p"
+            self.skill(user, "shared", b"---\nname: shared\ndescription: abc\n---\n")
+            self.skill(proj, "shared", b"---\nname: shared\ndescription: abcdefgh\n---\n")
+            self.skill(proj, "extra", b"---\nname: extra\ndescription: d\nwhen_to_use: ww\n---\n")
+            self.skill(proj, "broken", b"\xff\xfe not utf-8")
+            (proj / ".claude/commands").mkdir(parents=True)
+            (proj / ".claude/commands/go.md").write_text("---\ndescription: run\n---\nbody\n")
+            expected = (len("shared") + 3) + (len("extra") + len("d ww")) + len("broken") + (len("go") + 3)
+            self.assertEqual(installed_listing(user, proj), expected)
+            self.assertEqual(installed_listing(Path(tmp) / "missing"), 0)
+
+
 class RepoListingTest(unittest.TestCase):
     # #24 TC7
     def test_repo_descriptions_and_listing_within_limits(self):

@@ -1,8 +1,8 @@
 ---
 name: factory-github-flow
 description: >-
-  Issue, linked branch, PR, review gate and auto-merge on GitHub. Use when
-  asked to open a PR. Not for reviews (use verify-code-review).
+  GitHub issue, branch, PR, review gate, auto-merge. Use when asked to open a
+  PR or for a stuck PR. Not for reviews (use verify-code-review).
 license: MIT
 metadata:
   phase: factory
@@ -123,8 +123,8 @@ and what `cleanup` removes. Before you push to a PR with auto-merge on, run
 - [ ] Issue exists and is linked in `spec.md` and `status.md`; folder renamed to `<n>-<slug>`
 - [ ] Branch created through `gh issue develop` (visible on the issue)
 - [ ] PR opened with `Closes #n` and the test plan
-- [ ] A separate agent's review of the final commit is posted, Blocker and
-      Major findings fixed, auto-merge on
+- [ ] A separate agent's review of the final commit (an `update-branch`
+      rebase aside) is posted, Blocker and Major findings fixed, auto-merge on
 - [ ] Human approval requested, or the user told that none is required
 - [ ] `status` shows MERGED, or the open blocker is reported to the user
 - [ ] After merge, `cleanup` ran: no stale worktree or branch; `main` up to date

@@ -145,7 +145,7 @@ def not_for_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
     """A 'Not for ...' clause costs listing space; keep it only where evals record a real overlap."""
     paired = {o["owner"] for o in overlaps} | {o["other"] for o in overlaps}
     return [f"{n}: 'Not for' clause, but the skill is in no evals/overlaps.json pair; drop it"
-            for n, d in sorted(descs.items()) if "Not for" in d and n not in paired]
+            for n, d in sorted(descs.items()) if "not for" in d.lower() and n not in paired]
 
 
 def body_warnings(body: str) -> list[str]:
@@ -382,7 +382,7 @@ def validate_skills() -> set[str]:
     for e in listing_errors(descs, front_descs(COMMANDS)):
         err(SKILLS, e)
     for e in not_for_errors(descs, load_overlaps()):
-        err(OVERLAPS, e)
+        err(SKILLS / e.split(":", 1)[0] / "SKILL.md", e.split(": ", 1)[1])
     try:
         table = json.loads(MARKERS.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:

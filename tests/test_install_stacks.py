@@ -144,6 +144,8 @@ class InstallStacksTest(unittest.TestCase):
         repo.mkdir()
         (repo / "go.mod").write_text("module x\n")
         real = subprocess.run(["bash", "-c", "command -v python3"], capture_output=True, text=True).stdout.strip()
+        # The fake python3 fails only the manifest read in install.sh's project block
+        # (the `-c '... .get("skills", {}) ...'` line); keep the two in step.
         fake = self.base / "bin"
         fake.mkdir()
         (fake / "python3").write_text(
@@ -167,7 +169,7 @@ class InstallStacksTest(unittest.TestCase):
         total = int(line.split()[1])
         self.assertIn("all packs", line)
         self.assertGreater(total, len("other-pack-skill") + len("Other pack. Use for x."))
-        self.assertNotIn("warning", out)
+        self.assertNotIn("warning: the skill listing", out)
         (other / "SKILL.md").write_text("---\nname: other-pack-skill\ndescription: " + "y" * 9000 + "\n---\n")
         out = self.sh("install.sh", "--global", "--tools", "claude")
         self.assertIn("warning: the skill listing", out)

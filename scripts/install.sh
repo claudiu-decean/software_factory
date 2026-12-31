@@ -195,7 +195,12 @@ from factory_lib import installed_listing; print(installed_listing(*map(Path, sy
   echo "listing: $listing chars of skill and command descriptions Claude Code loads here (all packs; budget ~8,000)"
   if [[ $listing =~ ^[0-9]+$ && $listing -gt 8000 ]]; then
     echo "warning: the skill listing is over budget, so Claude Code will drop some descriptions."
-    echo "  Install packs per repo (install.sh --project <repo>), or raise skillListingBudgetFraction in settings."
+    if [[ $MODE == global ]]; then
+      echo "  Install some packs per repo (install.sh --project <repo>), or raise skillListingBudgetFraction in settings."
+    else
+      echo "  Move a pack out of ~/.claude (uninstall.sh --global, then install it per repo), trim this repo's skills,"
+      echo "  or raise skillListingBudgetFraction in settings."
+    fi
   fi
 fi
 if [[ $TAILOR_FAILED -eq 1 ]]; then

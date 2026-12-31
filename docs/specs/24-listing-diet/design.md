@@ -1,4 +1,4 @@
-# Design 0000: listing diet for the factory and the researcher pack
+# Design 24: listing diet for the factory and the researcher pack
 
 - **Spec:** ./spec.md · **Status:** Approved · **Date:** 2026-12-31
 
