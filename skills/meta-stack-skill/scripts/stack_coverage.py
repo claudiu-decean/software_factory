@@ -5,7 +5,7 @@
 
 Prints JSON with:
 - whether stack-<lang>, stack-<lang>-<fw>, and the scaffold pack exist
-- whether those skills are installed for the user
+- whether those skills are installed (tailored into the repo, or global with --with-stacks)
 - where the factory repo is and how it was found
 - what to do next
 
@@ -112,7 +112,9 @@ def main(argv=None) -> int:
     if missing:
         action = "run the meta-stack-skill skill to add: " + ", ".join(missing)
     elif reinstall:
-        action = f"skills exist but are not installed: run {root}/scripts/install.sh --global"
+        # stack skills are tailored into each repo, not installed globally (#22)
+        action = ("skills exist but this repo has no copy: run "
+                  f"{root}/skills/factory-bootstrap/scripts/stack_tailor.py apply")
     else:
         action = "none"
     print(json.dumps({
