@@ -30,7 +30,13 @@ skip a gate silently; if you skip one, say so and say why.
    If none exists, run **factory-bootstrap** first.
 2. Find the project's verify commands (`make lint test build` or what
    `AGENTS.md` lists). You will run them at every gate.
-3. Classify the request with the routing table below.
+3. **Stack tailoring check.** Run
+   `python3 ../factory-bootstrap/scripts/stack_tailor.py check`. On drift
+   (exit 1: a stack skill missing, unneeded or stale), run `apply`, tell the
+   user what was added or removed, and note it under Decisions in `status.md`.
+   Repeat it whenever the work adds or removes a language, framework or
+   dependency manifest (a stack change).
+4. Classify the request with the routing table below.
 
 ## Routing table
 | Request looks like | Start at | Track |
@@ -48,7 +54,7 @@ skip a gate silently; if you skip one, say so and say why.
 | CI broken / add pipeline | ship-ci-cd-pipeline | Ship |
 | Cut a release | ship-release-management | Ship |
 | Language or framework the factory has no `stack-*` skill for | meta-stack-skill | Factory PR (then continue) |
-| Writing code in a covered stack | load `stack-<lang>` (+ `stack-<lang>-<framework>`) alongside the phase skill | n/a |
+| Writing code in a covered stack | load the repo's tailored `stack-<lang>` (+ `stack-<lang>-<framework>`) alongside the phase skill | n/a |
 
 ## Phases and gates (Full track, GitHub-native)
 | # | Phase | Skill | Exit gate |
@@ -60,7 +66,7 @@ skip a gate silently; if you skip one, say so and say why.
 | 5 | Plan | define-task-breakdown | `tasks.md`: small ordered tasks, each naming its test-case IDs |
 | 6 | Branch | factory-github-flow `branch` | Branch `feat/<n>-<slug>` linked to the issue and checked out |
 | 7 | Build | build-implement-tdd | All tasks done; unit **and** integration tests green; test plan statuses `green` |
-| 8 | Self-verify | verify-security-review, verify-static-analysis (+ verify-performance-review when relevant) | No open Blocker or Major findings locally |
+| 8 | Self-verify | verify-security-review, verify-static-analysis (+ verify-performance-review when relevant) | No open Blocker or Major findings locally; if the diff touches a stack marker or dependency manifest, `stack_tailor.py check` exits 0 |
 | 9 | Document | ship-documentation | README/CHANGELOG/API docs updated |
 | 10 | PR | ship-git-workflow + factory-github-flow `pr` | PR open with `Closes #n` and the test plan; auto-merge still off |
 | 11 | PR review (**mandatory**) | separate `reviewer` agent with verify-code-review, then factory-github-flow `review` | Review of the final commit posted; Blocker and Major findings fixed; then auto-merge enabled |

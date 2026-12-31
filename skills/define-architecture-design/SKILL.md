@@ -45,6 +45,7 @@ metadata:
 - Design to interfaces; keep modules loosely coupled.
 - Every new dependency needs a justification (maintenance status, license,
   security posture, size).
+- If this change adds or removes a language, framework or dependency manifest, re-run `python3 ../factory-bootstrap/scripts/stack_tailor.py check` (and `apply` on drift).
 - Plan for rollback from day one (feature flags, expand/contract migrations).
 
 ## Definition of done

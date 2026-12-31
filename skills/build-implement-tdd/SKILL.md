@@ -56,6 +56,7 @@ service is done only when its **unit and integration** tests are green.
 - Never hardcode values just to satisfy a test ("teaching to the test").
 - Handle errors explicitly. Validate input at boundaries. Never log secrets.
 - Do not add dependencies without asking (see AGENTS.md boundaries).
+  If this change adds or removes a language, framework or dependency manifest, re-run `python3 ../factory-bootstrap/scripts/stack_tailor.py check` (and `apply` on drift).
 - If you are stuck after 3 attempts on the same failure, stop, summarize what
   you tried, and switch to **build-debugging** or ask the human.
 - Change only what the task needs: no speculative abstractions, flags, or

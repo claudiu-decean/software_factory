@@ -289,5 +289,46 @@ class MarkersTableTest(unittest.TestCase):
         self.assertEqual(validate.marker_errors(names, json.loads(MARKERS.read_text())), [])
 
 
+
+def text(rel):
+    return (ROOT / rel).read_text()
+
+
+class SkillTextTest(unittest.TestCase):
+    """The rule "re-check the tailoring after a stack change" is stated where agents act (#22)."""
+
+    # TC21
+    def test_bootstrap_and_new_project_run_apply(self):
+        boot = text("skills/factory-bootstrap/SKILL.md")
+        self.assertIn("python3 scripts/stack_tailor.py apply", boot)
+        self.assertIn(".factory-stacks.json", boot)
+        self.assertIn("../factory-bootstrap/scripts/stack_tailor.py apply", text("skills/factory-new-project/SKILL.md"))
+
+    # TC22
+    def test_workflow_checks_at_task_start_and_self_verify(self):
+        wf = text("skills/factory-workflow/SKILL.md")
+        step0 = wf.split("## Step 0")[1].split("\n## ")[0]
+        self.assertIn("../factory-bootstrap/scripts/stack_tailor.py check", step0)
+        row = next(l for l in wf.splitlines() if l.startswith("| 8 | Self-verify"))
+        self.assertIn("stack_tailor.py check", row)
+        self.assertIn("status.md", step0)
+
+    # TC23
+    def test_agents_templates_tell_agents_to_recheck_after_stack_change(self):
+        for rel in ("skills/factory-bootstrap/templates/AGENTS.md", "skills/factory-new-project/templates/common/AGENTS.md"):
+            body = text(rel)
+            self.assertIn("factory-bootstrap/scripts/stack_tailor.py check", body, rel)
+            self.assertIn("stack change", body.lower(), rel)
+
+    # TC24
+    def test_change_making_skills_have_recheck_rule_and_meta_adds_marker(self):
+        for skill in ("build-implement-tdd", "ops-dependency-upgrade", "define-architecture-design"):
+            self.assertIn("../factory-bootstrap/scripts/stack_tailor.py check", text(f"skills/{skill}/SKILL.md"), skill)
+        meta = text("skills/meta-stack-skill/SKILL.md")
+        self.assertIn("references/stack-markers.json", meta)
+        self.assertIn("stack_tailor.py apply", meta)
+        self.assertNotIn("install.sh --global      # links any new skills", meta)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,12 +39,15 @@ python3 ../meta-stack-skill/scripts/stack_coverage.py --stack <stack> [--framewo
 ```
 - `action: none`: load the detailed skill **stack-<stack>** (and
   **stack-<stack>-<framework>**) and follow it for every later step.
+  After scaffolding (Step 2), tailor them into the repo:
+  `python3 ../factory-bootstrap/scripts/stack_tailor.py apply --project <path>`.
 - `missing` is non-empty: run **meta-stack-skill**. It drafts the missing
   skill (and, for a new language, the scaffold pack) in a factory worktree
   and opens a factory PR. Continue this project **with the draft**. After
   the PR merges, the factory is pulled and reinstalled.
-- `reinstall_needed`: run `<factory_root>/scripts/install.sh --global`,
-  then continue.
+- `reinstall_needed`: the skill exists but the repo has no copy yet; the
+  tailoring step after Step 2 adds it. Read it from `<factory_root>/skills/`
+  until then.
 
 ## Step 2: Scaffold (deterministic, use the script)
 ```bash

@@ -29,9 +29,15 @@ metadata:
    Record failures; do not paper over them.
    Then check **stack coverage** for the detected language and main framework:
    `python3 ../meta-stack-skill/scripts/stack_coverage.py --stack <lang> --framework <fw>`.
-   Load the matching **stack-*** skills and reference them in `AGENTS.md`.
    If something is `missing`, offer **meta-stack-skill**, which extends the
    factory through a reviewed PR.
+   **Tailor the stack skills:** `python3 scripts/stack_tailor.py apply`
+   copies only the `stack-*` skills this repo's marker files call for into
+   `.claude/skills/` and `.agents/skills/`, and records them in
+   `.factory-stacks.json` (commit both). Add `include`/`exclude` there when
+   detection misses a stack or finds a false one. Load the tailored skills
+   and name them in `AGENTS.md`. Skills added now may only be listed from the
+   next session.
 3. **Map structure.** Note the main directories, entry points, and where tests
    live. Note generated or vendored paths agents must not edit.
 4. **Write `AGENTS.md`** from [templates/AGENTS.md](templates/AGENTS.md).
@@ -63,3 +69,4 @@ metadata:
 - [ ] CLAUDE.md / GEMINI.md point to AGENTS.md
 - [ ] Gap list reported to the user (retrofit only if approved)
 - [ ] Stack coverage checked; missing stack skills offered via meta-stack-skill
+- [ ] Stack skills tailored (`stack_tailor.py check` exits 0); `.factory-stacks.json` committed
