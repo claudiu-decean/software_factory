@@ -17,9 +17,9 @@ def descriptions():
 
 class DescriptionRulesTest(unittest.TestCase):
     # TC1
-    def test_description_over_500_chars_is_rejected(self):
-        errs = validate.description_errors("Does it. Use when asked. " + "x" * 500)
-        self.assertTrue(any("max 500" in e for e in errs), errs)
+    def test_description_over_200_chars_is_rejected(self):
+        errs = validate.description_errors("Does it. Use when asked. " + "x" * 200)
+        self.assertTrue(any("max 200" in e for e in errs), errs)
 
     # TC2
     def test_description_needs_use_when_or_use_for(self):
@@ -59,12 +59,13 @@ class DescriptionLimitTest(unittest.TestCase):
     def test_description_warning_and_error_limits(self):
         def desc(n):
             return "Use when " + "x" * (n - len("Use when "))
-        for name, limit in (("build-x", 350), ("stack-x", 250)):
-            self.assertEqual(validate.description_warnings(name, desc(limit)), [])
-            self.assertIn(f"aim for {limit}", validate.description_warnings(name, desc(limit + 1))[0])
-            self.assertEqual(validate.description_errors(desc(500)), [])
-            self.assertEqual(validate.description_warnings(name, desc(501)), [])  # an error, not both
-        self.assertIn("max 500", validate.description_errors(desc(501))[0])
+        # #24 TC3: one limit for every skill: warn above 140, error above 200
+        for name in ("build-x", "stack-x"):
+            self.assertEqual(validate.description_warnings(name, desc(140)), [])
+            self.assertIn("aim for 140", validate.description_warnings(name, desc(141))[0])
+            self.assertEqual(validate.description_errors(desc(200)), [])
+            self.assertEqual(validate.description_warnings(name, desc(201)), [])  # an error, not both
+        self.assertIn("max 200", validate.description_errors(desc(201))[0])
 
 
 class OverlapRulesTest(unittest.TestCase):
@@ -105,7 +106,67 @@ class OverlapRulesTest(unittest.TestCase):
         self.assertEqual(validate.overlap_errors(descs, pair), [])
 
 
+class ListingDietTest(unittest.TestCase):
+    """Issue #24: count what tools load (skills and commands), and keep agents, commands and bodies short."""
+
+    # #24 TC1
+    def test_listing_totals_count_commands(self):
+        skills = {"build-x": "a" * 50, "stack-y": "b" * 30}
+        totals = validate.listing_totals(skills, {"cmd": "c" * 20})
+        self.assertEqual(totals["global"], len("build-x") + 50 + len("cmd") + 20)
+        self.assertEqual(totals["worst_project"], totals["global"] + len("stack-y") + 30)
+
+    # #24 TC2
+    def test_global_over_5200_or_worst_over_8000_is_rejected(self):
+        errs = validate.listing_errors({"build-x": "x" * 5000}, {"cmd": "y" * 300})
+        self.assertTrue(any("global listing" in e and "5200" in e for e in errs), errs)
+        errs = validate.listing_errors({"build-x": "x" * 100, **{f"stack-{i}": "y" * 1000 for i in range(8)}})
+        self.assertTrue(any("worst project" in e for e in errs), errs)
+
+    # #24 TC4
+    def test_not_for_clause_only_for_overlap_skills(self):
+        overlaps = [{"phrase": "flaky", "owner": "build-debugging", "other": "verify-testing-strategy"}]
+        ok = {"verify-testing-strategy": "Audits. Use for QA. Not for a flaky test (use build-debugging)."}
+        self.assertEqual(validate.not_for_errors(ok, overlaps), [])
+        bad = {"ship-documentation": "Docs. Use for docs. Not for release notes (use ship-release-management)."}
+        self.assertTrue(validate.not_for_errors(bad, overlaps))
+
+    # #24 TC5
+    def test_agent_and_command_description_limits(self):
+        self.assertEqual(validate.short_desc_issues("agent", "x" * 120), ([], []))
+        self.assertTrue(validate.short_desc_issues("agent", "x" * 121)[1])
+        self.assertTrue(validate.short_desc_issues("agent", "x" * 161)[0])
+        self.assertEqual(validate.short_desc_issues("command", "x" * 60), ([], []))
+        self.assertTrue(validate.short_desc_issues("command", "x" * 61)[1])
+        self.assertTrue(validate.short_desc_issues("command", "x" * 91)[0])
+
+    # #24 TC6
+    def test_body_over_900_words_warns(self):
+        self.assertEqual(validate.body_warnings("word " * 900), [])
+        self.assertIn("900", validate.body_warnings("word " * 901)[0])
+
+    # #24 TC10
+    def test_github_flow_and_workflow_bodies_under_900_words_with_linked_references(self):
+        for skill, refs in (("factory-github-flow", ("after-the-pr.md", "prerequisites.md")),
+                            ("factory-workflow", ("tracks.md", "state-on-disk.md"))):
+            _, body = read_md(ROOT / "skills" / skill / "SKILL.md")
+            self.assertLessEqual(len(body.split()), 900, skill)
+            for ref in refs:
+                self.assertTrue((ROOT / "skills" / skill / "references" / ref).exists(), ref)
+                self.assertIn(f"references/{ref}", body, f"{skill} must link {ref}")
+
+
 class RepoListingTest(unittest.TestCase):
+    # #24 TC7
+    def test_repo_descriptions_and_listing_within_limits(self):
+        descs = descriptions()
+        for name, desc in descs.items():
+            self.assertEqual(validate.description_warnings(name, desc), [], name)
+        self.assertEqual(validate.not_for_errors(descs, validate.load_overlaps()), [])
+        for kind, folder in (("agent", ROOT / "agents"), ("command", ROOT / "commands")):
+            for md in sorted(folder.glob("*.md")):
+                self.assertEqual(validate.short_desc_issues(kind, read_md(md)[0]["description"]), ([], []), md.name)
+
     # TC8
     def test_repo_listing_meets_budget(self):
         descs = descriptions()

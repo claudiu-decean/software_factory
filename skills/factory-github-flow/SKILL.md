@@ -1,10 +1,8 @@
 ---
 name: factory-github-flow
 description: >-
-  Runs a feature's GitHub side with gh_flow.py: issue, linked branch or
-  worktree, PR, agent review, auto-merge, PR status. Use for "create
-  issue", "open a PR", or a stuck PR. Not for writing a review (use
-  verify-code-review).
+  Issue, linked branch, PR, review gate and auto-merge on GitHub. Use when
+  asked to open a PR. Not for reviews (use verify-code-review).
 license: MIT
 metadata:
   phase: factory

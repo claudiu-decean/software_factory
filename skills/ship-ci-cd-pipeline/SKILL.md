@@ -1,9 +1,8 @@
 ---
 name: ship-ci-cd-pipeline
 description: >-
-  Writes, hardens, or repairs GitHub Actions pipelines with least privilege
-  and SHA-pinned actions. Use when CI fails, is slow, or is missing, or for
-  "pipeline". Not for scan findings (use verify-static-analysis).
+  Writes, fixes or hardens GitHub Actions pipelines. Use when CI fails, is
+  slow or missing. Not for findings (use verify-static-analysis).
 license: MIT
 metadata:
   phase: ship

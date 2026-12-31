@@ -1,9 +1,8 @@
 ---
 name: build-implement-tdd
 description: >-
-  Implements planned tasks test-first, with green checks and small commits.
-  Use when writing or changing production code, or for "implement", "code
-  this", or "TDD".
+  Implements planned tasks test-first with small green commits. Use when
+  writing or changing production code, or to implement a task with TDD.
 license: MIT
 metadata:
   phase: build

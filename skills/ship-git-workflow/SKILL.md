@@ -1,9 +1,8 @@
 ---
 name: ship-git-workflow
 description: >-
-  Local git practice: branches, Conventional Commits, clean history, rebases,
-  conflicts. Use for "commit", "rebase", "push", or a merge conflict. Not for
-  opening PRs (use factory-github-flow).
+  Local git: branches, Conventional Commits, rebases, conflicts. Use for
+  commit, rebase or push. Not for PRs (use factory-github-flow).
 license: MIT
 metadata:
   phase: ship

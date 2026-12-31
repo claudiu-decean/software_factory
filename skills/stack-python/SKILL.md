@@ -1,9 +1,8 @@
 ---
 name: stack-python
 description: >-
-  Python practices: uv, src layout, ruff, strict mypy, pytest, testcontainers,
-  packaging. Use when writing, testing, reviewing, or setting up Python code.
-  For PyTorch also load stack-python-pytorch.
+  Python practice: uv, src layout, ruff, strict mypy, pytest, testcontainers.
+  Use when writing, testing or setting up Python code.
 license: MIT
 metadata:
   phase: stack

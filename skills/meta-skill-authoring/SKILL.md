@@ -1,9 +1,8 @@
 ---
 name: meta-skill-authoring
 description: >-
-  Creates or improves factory skills, agents, and commands for every supported
-  tool. Use for "new skill" or "improve this skill". Not for a language or
-  framework skill (use meta-stack-skill).
+  Creates or improves factory skills, agents and commands. Use for a new skill
+  or bad triggering. Not for languages (use meta-stack-skill).
 license: MIT
 metadata:
   phase: meta

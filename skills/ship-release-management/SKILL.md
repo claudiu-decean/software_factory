@@ -1,9 +1,8 @@
 ---
 name: ship-release-management
 description: >-
-  Cuts releases: semver, changelog from Conventional Commits, tags, signed
-  artifacts, staged rollout, rollback plan. Use for "release", "version bump",
-  "hotfix", or "deploy to prod".
+  Cuts releases: semver, changelog, tags, staged rollout, rollback. Use for a
+  release, version bump, hotfix, or deploy to prod.
 license: MIT
 metadata:
   phase: ship

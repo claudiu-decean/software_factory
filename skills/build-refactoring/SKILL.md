@@ -2,7 +2,7 @@
 name: build-refactoring
 description: >-
   Improves code structure without changing behavior, in small test-protected
-  steps. Use for cleanup, duplication, complexity, tech debt, or "refactor".
+  steps. Use for cleanup, duplication, tech debt, or refactor.
 license: MIT
 metadata:
   phase: build

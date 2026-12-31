@@ -1,9 +1,8 @@
 ---
 name: stack-rust
 description: >-
-  Rust practices: pinned toolchain, clippy, nextest, proptest, unsafe policy,
-  cargo-deny, MSRV, tracing. Use when writing, testing, reviewing, or setting
-  up Rust code.
+  Rust practice: toolchain, clippy, nextest, proptest, unsafe policy,
+  cargo-deny. Use when writing, testing or setting up Rust code.
 license: MIT
 metadata:
   phase: stack

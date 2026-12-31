@@ -1,5 +1,5 @@
 ---
-description: Onboard an existing repo to the factory (AGENTS.md, verified commands, gap report)
+description: "Onboard an existing repo: AGENTS.md, verified commands"
 argument-hint: "[path]"
 ---
 

@@ -1,9 +1,8 @@
 ---
 name: factory-new-project
 description: >-
-  Scaffolds a new repo for typescript-node, python, go, java-kotlin, dotnet,
-  or rust, with Makefile, CI, security scanning, and releases. Use for a new
-  repo, service, or library, or "scaffold".
+  Creates a new repo with Makefile, CI, security scanning and releases. Use
+  for a new repo, service or library, or to scaffold one.
 license: MIT
 metadata:
   phase: factory

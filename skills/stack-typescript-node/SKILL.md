@@ -1,9 +1,8 @@
 ---
 name: stack-typescript-node
 description: >-
-  TypeScript on Node: pnpm, strict tsc, typescript-eslint, Vitest,
-  testcontainers, msw, ESM. Use when writing, testing, reviewing, or setting
-  up TypeScript or JavaScript on Node.
+  TypeScript on Node: pnpm, strict tsc, typescript-eslint, Vitest, msw, ESM.
+  Use when writing, testing or setting up TS or JS on Node.
 license: MIT
 metadata:
   phase: stack

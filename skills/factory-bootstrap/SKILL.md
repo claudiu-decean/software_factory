@@ -1,9 +1,8 @@
 ---
 name: factory-bootstrap
 description: >-
-  Onboards an existing repo: discovers stack and commands, writes AGENTS.md,
-  retrofits hygiene files without overwriting. Use when a repo has no
-  AGENTS.md. Not for a new repo (use factory-new-project).
+  Onboards a repo: verified commands, AGENTS.md, stack skills. Use when
+  AGENTS.md is missing. Not for new repos (use factory-new-project).
 license: MIT
 metadata:
   phase: factory

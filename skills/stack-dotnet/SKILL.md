@@ -1,9 +1,8 @@
 ---
 name: stack-dotnet
 description: >-
-  C# and .NET practices: pinned SDK, analyzers, xUnit, Testcontainers, NuGet
-  audit, CI, OpenTelemetry. Use when writing, testing, reviewing, or setting
-  up C# or .NET code.
+  C# and .NET practice: SDK pinning, analyzers, xUnit, Testcontainers, NuGet
+  audit. Use when writing, testing or setting up C# or .NET code.
 license: MIT
 metadata:
   phase: stack

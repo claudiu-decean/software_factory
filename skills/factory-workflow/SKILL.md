@@ -1,9 +1,8 @@
 ---
 name: factory-workflow
 description: >-
-  Master playbook: routes a task to its phase, enforces the gates, keeps state
-  in docs/specs. Use for taking work from idea to PR, or when unsure which
-  skill applies. Not for one coding task (use build-implement-tdd).
+  Takes work from idea to merged PR through gated phases. Use for a whole
+  feature, or when unsure. Not for one task (use build-implement-tdd).
 license: MIT
 metadata:
   phase: factory

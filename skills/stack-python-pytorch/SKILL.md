@@ -1,9 +1,8 @@
 ---
 name: stack-python-pytorch
 description: >-
-  PyTorch practices: wheels for CPU, CUDA, or MPS, determinism, training
-  loops, CPU-only CI tests, safe serialization, export. Use when a project
-  trains, fine-tunes, or serves a PyTorch model.
+  PyTorch practice: wheels per device, determinism, training loops, CPU CI
+  tests, export. Use when a project trains or serves PyTorch models.
 license: MIT
 metadata:
   phase: stack

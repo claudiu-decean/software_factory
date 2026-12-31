@@ -1,7 +1,8 @@
 ---
 name: product-analyst
 description: >-
-  Product analyst that turns ideas and issues into clear, testable specs with user stories and Given/When/Then acceptance criteria. Use for requirements, scoping, and clarifying ambiguous requests before any design or code.
+  Turns ideas and issues into testable specs with acceptance criteria. Use
+  before any design or code.
 access: read-only
 skills: [define-requirements-spec]
 skills_on_demand: [factory-workflow, factory-github-flow]

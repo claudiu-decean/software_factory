@@ -37,12 +37,16 @@ MAX_LINES = 500
 # Every tool lists all skill names and descriptions in each session, so the listing
 # has a budget: Claude Code truncates past its listing budget, and Codex falls back
 # to names only past about 8,000 characters.
-MAX_DESC = 500
-# Softer targets that keep headroom in the listing; stack skills are many, so tighter.
-WARN_DESC, WARN_STACK_DESC = 350, 250
+# #24: short descriptions route as well as long ones (SkillReducer: ~48% compressible), so aim
+# for 140 and stop at 200. Agents and commands are listed every session too.
+MAX_DESC = 200
+WARN_DESC = 140
+SHORT_DESC = {"agent": (120, 160), "command": (60, 90)}   # kind: (aim, max)
+MAX_BODY_WORDS = 900
 # Agents often preview a long file; a Contents section shows them what else is in it.
 REF_TOC_LINES = 100
 MAX_LISTING = 8000
+MAX_GLOBAL = 5200   # skills + commands of a global install; leaves room for a second pack
 OVERLAPS = EVALS / "overlaps.json"
 MARKERS = SKILLS / "meta-stack-skill" / "references" / "stack-markers.json"
 # A script path in a SKILL.md: relative to the skill folder (scripts/x.py, ../other/scripts/x.py),
@@ -122,9 +126,32 @@ def description_errors(desc: str) -> list[str]:
 
 
 def description_warnings(name: str, desc: str) -> list[str]:
-    limit = WARN_STACK_DESC if name.startswith("stack-") else WARN_DESC
-    if limit < len(desc) <= MAX_DESC:
-        return [f"description is {len(desc)} chars (aim for {limit} or less)"]
+    if WARN_DESC < len(desc) <= MAX_DESC:
+        return [f"description is {len(desc)} chars (aim for {WARN_DESC} or less)"]
+    return []
+
+
+def short_desc_issues(kind: str, desc: str) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for an agent or command description."""
+    aim, top = SHORT_DESC[kind]
+    if len(desc) > top:
+        return [f"{kind} description is {len(desc)} chars (max {top})"], []
+    if len(desc) > aim:
+        return [], [f"{kind} description is {len(desc)} chars (aim for {aim} or less)"]
+    return [], []
+
+
+def not_for_errors(descs: dict[str, str], overlaps: list[dict]) -> list[str]:
+    """A 'Not for ...' clause costs listing space; keep it only where evals record a real overlap."""
+    paired = {o["owner"] for o in overlaps} | {o["other"] for o in overlaps}
+    return [f"{n}: 'Not for' clause, but the skill is in no evals/overlaps.json pair; drop it"
+            for n, d in sorted(descs.items()) if "Not for" in d and n not in paired]
+
+
+def body_warnings(body: str) -> list[str]:
+    words = len(body.split())
+    if words > MAX_BODY_WORDS:
+        return [f"body is {words} words (aim for {MAX_BODY_WORDS}); move rarely needed detail into references/"]
     return []
 
 
@@ -134,19 +161,21 @@ def reference_errors(text: str) -> list[str]:
     return []
 
 
-def listing_totals(descs: dict[str, str]) -> dict[str, int]:
-    """Stack skills are tailored per repo (#22): a global install lists every other skill,
-    and the worst repo (a monorepo using every stack) adds all of them."""
+def listing_totals(descs: dict[str, str], commands: "dict[str, str] | None" = None) -> dict[str, int]:
+    """Stack skills are tailored per repo (#22): a global install lists every other skill plus the
+    commands (they share Claude Code's listing, #24); the worst repo (every stack) adds all stacks."""
     size = {name: len(name) + len(desc) for name, desc in descs.items()}
-    glob = sum(v for n, v in size.items() if not n.startswith("stack-"))
-    return {"global": glob, "worst_project": sum(size.values())}
+    cmds = sum(len(n) + len(d) for n, d in (commands or {}).items())
+    glob = sum(v for n, v in size.items() if not n.startswith("stack-")) + cmds
+    return {"global": glob, "worst_project": glob + sum(v for n, v in size.items() if n.startswith("stack-")),
+            "commands": cmds}
 
 
-def listing_errors(descs: dict[str, str]) -> list[str]:
-    totals = listing_totals(descs)
+def listing_errors(descs: dict[str, str], commands: "dict[str, str] | None" = None) -> list[str]:
+    totals = listing_totals(descs, commands)
     out = []
-    if totals["global"] > MAX_LISTING:
-        out.append(f"global listing is {totals['global']} chars of names plus descriptions (max {MAX_LISTING})")
+    if totals["global"] > MAX_GLOBAL:
+        out.append(f"global listing (skills and commands) is {totals['global']} chars (max {MAX_GLOBAL})")
     if totals["worst_project"] > MAX_LISTING:
         out.append(f"worst project listing (every stack skill tailored in) is {totals['worst_project']} chars"
                    f" (max {MAX_LISTING})")
@@ -317,6 +346,8 @@ def validate_skills() -> set[str]:
             for s in sections:
                 if s not in heads:
                     err(skill_md, f"stack skill missing section '## {s}'")
+        for w in body_warnings(body):
+            warn(skill_md, w)
         for e in metadata_errors(meta) + yaml_type_errors(skill_md.read_text(encoding="utf-8")):
             err(skill_md, e)
         for nxt in meta_list(meta.get("next")):
@@ -348,8 +379,10 @@ def validate_skills() -> set[str]:
             else:
                 for e in eval_errors(d.name, evals[d.name], names):
                     err(eval_json, e)
-    for e in listing_errors(descs):
+    for e in listing_errors(descs, front_descs(COMMANDS)):
         err(SKILLS, e)
+    for e in not_for_errors(descs, load_overlaps()):
+        err(OVERLAPS, e)
     try:
         table = json.loads(MARKERS.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
@@ -388,6 +421,25 @@ def agent_errors(fm: dict, skills: set[str]) -> list[str]:
     return out
 
 
+def front_descs(folder: Path) -> dict[str, str]:
+    """name -> description of the agents or commands in a folder (unreadable files are skipped)."""
+    out = {}
+    for md in md_files(folder):
+        try:
+            out[md.stem] = str(read_md(md)[0].get("description", ""))
+        except FrontmatterError:
+            continue
+    return out
+
+
+def check_short_desc(kind: str, md: Path, desc: str) -> None:
+    errs, warns = short_desc_issues(kind, desc)
+    for e in errs:
+        err(md, e)
+    for w in warns:
+        warn(md, w)
+
+
 def validate_agents(skills: set[str]) -> None:
     for md in md_files(AGENTS):
         try:
@@ -397,6 +449,7 @@ def validate_agents(skills: set[str]) -> None:
             continue
         if fm.get("name") != md.stem:
             err(md, "name must equal file name")
+        check_short_desc("agent", md, str(fm.get("description", "")))
         for e in agent_errors(fm, skills):
             err(md, e)
         if not body.strip():
@@ -412,6 +465,7 @@ def validate_commands(skills: set[str]) -> None:
             continue
         if not fm.get("description"):
             err(md, "description is required")
+        check_short_desc("command", md, str(fm.get("description", "")))
         if "$ARGUMENTS" not in body:
             warn(md, "body does not use $ARGUMENTS")
         if not any(s in body for s in skills):
@@ -460,8 +514,10 @@ def main() -> int:
     print(f"\n{len(skills)} skills, {len(md_files(AGENTS))} agents, {len(md_files(COMMANDS))} commands: "
           f"{len(errors)} errors, {len(warnings)} warnings")
     totals = listing_totals({d.name: read_md(d / "SKILL.md")[0].get("description", "") for d in skill_dirs()
-                             if (d / "SKILL.md").exists()})
-    print(f"listing: global {totals['global']} chars, worst project {totals['worst_project']} (max {MAX_LISTING})")
+                             if (d / "SKILL.md").exists()}, front_descs(COMMANDS))
+    agents = sum(len(n) + len(d) for n, d in front_descs(AGENTS).items())
+    print(f"listing: global {totals['global']} chars incl. {totals['commands']} of commands (max {MAX_GLOBAL}), "
+          f"worst project {totals['worst_project']} (max {MAX_LISTING}); agents {agents}")
     return 1 if errors else 0
 
 

@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: "Release manager that prepares versioned releases from Conventional Commits, validates release PRs and changelogs, checks CI and security gates, and plans rollout and rollback. Use when cutting releases, hotfixes, or fixing CI/CD."
+description: "Prepares releases from Conventional Commits, checks CI and security gates. Use for releases, hotfixes, CI."
 skills:
   - ship-release-management
   - ship-ci-cd-pipeline

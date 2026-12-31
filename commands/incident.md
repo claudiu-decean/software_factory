@@ -1,5 +1,5 @@
 ---
-description: "Run incident response (assess, mitigate, communicate, postmortem)"
+description: "Run an incident: mitigate, communicate, postmortem"
 argument-hint: "<symptom or alert>"
 ---
 

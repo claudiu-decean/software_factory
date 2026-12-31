@@ -1,7 +1,8 @@
 ---
 name: reviewer
 description: >-
-  Code reviewer that inspects diffs and PRs for correctness bugs, missing tests, design and readability issues, and reports severity-ranked findings with file:line evidence. Use after implementation, before merge, or when a review is requested.
+  Read-only code reviewer: severity-ranked findings with file:line evidence.
+  Use before merge or on request.
 access: read-only
 skills: [verify-code-review]
 skills_on_demand: [verify-testing-strategy, factory-github-flow]

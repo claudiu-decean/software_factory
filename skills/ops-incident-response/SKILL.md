@@ -1,9 +1,8 @@
 ---
 name: ops-incident-response
 description: >-
-  Runs a production incident: severity, roles, mitigation first, status
-  updates, root cause, blameless postmortem. Use for an outage, error spike,
-  "incident", or "prod is down".
+  Runs a production incident: mitigate first, status updates, root cause,
+  postmortem. Use for an outage, error spike, or prod down.
 license: MIT
 metadata:
   phase: ops

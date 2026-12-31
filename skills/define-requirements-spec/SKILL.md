@@ -1,9 +1,8 @@
 ---
 name: define-requirements-spec
 description: >-
-  Turns an idea or issue into a testable spec: user stories, Given/When/Then
-  criteria, non-goals. Use when starting a feature or requirements are
-  unclear, or for "spec", "PRD", or "user story".
+  Turns an idea into a testable spec: stories, acceptance criteria, non-goals.
+  Use for a new feature, a spec, PRD or user story.
 license: MIT
 metadata:
   phase: define

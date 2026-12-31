@@ -1,9 +1,8 @@
 ---
 name: meta-stack-skill
 description: >-
-  Adds a missing stack skill for a language or framework to the factory
-  through a source-cited PR. Use when a project picks a stack the factory
-  lacks, or stack_coverage.py reports a gap.
+  Adds a missing language or framework stack skill to the factory by PR. Use
+  when a project's stack has no stack skill.
 license: MIT
 metadata:
   phase: meta

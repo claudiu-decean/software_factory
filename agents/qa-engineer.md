@@ -1,7 +1,8 @@
 ---
 name: qa-engineer
 description: >-
-  QA engineer that designs test strategies, traces acceptance criteria to tests, fills coverage gaps, writes integration and e2e tests, and eliminates flaky tests. Use for test planning, coverage gaps, flaky tests, and release verification.
+  Plans tests, fills coverage gaps, writes integration and e2e tests, fixes
+  flaky ones. Use for test work.
 access: read-write
 skills: [verify-testing-strategy, define-test-plan]
 skills_on_demand: [build-implement-tdd, build-debugging, factory-github-flow]

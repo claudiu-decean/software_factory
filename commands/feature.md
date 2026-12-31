@@ -1,5 +1,5 @@
 ---
-description: "Deliver a feature end to end: spec, GitHub issue, test plan, linked branch, TDD, PR, mandatory agent review, auto-merge"
+description: "Deliver a feature: spec, issue, TDD, PR, review, merge"
 argument-hint: "<feature idea or issue number>"
 ---
 

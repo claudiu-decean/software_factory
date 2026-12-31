@@ -1,9 +1,8 @@
 ---
 name: stack-java-kotlin
 description: >-
-  Java and Kotlin on the JVM: Gradle toolchains, Spotless, SpotBugs, detekt,
-  JUnit, Testcontainers. Use when writing, testing, reviewing, or setting up
-  Java or Kotlin code.
+  Java and Kotlin on the JVM: Gradle, Spotless, SpotBugs, detekt, JUnit,
+  Testcontainers. Use when writing, testing or setting up JVM code.
 license: MIT
 metadata:
   phase: stack

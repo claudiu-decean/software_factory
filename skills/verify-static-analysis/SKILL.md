@@ -1,9 +1,8 @@
 ---
 name: verify-static-analysis
 description: >-
-  Runs and triages linters, type checkers, CodeQL, and Semgrep, fixing real
-  findings and justifying suppressions. Use when code scanning fails, or for
-  "SAST" or "fix lint". Not for monitoring alerts (use ops-observability).
+  Triages linter, CodeQL and Semgrep findings. Use when code scanning fails,
+  or for SAST or lint. Not for monitoring (use ops-observability).
 license: MIT
 metadata:
   phase: verify

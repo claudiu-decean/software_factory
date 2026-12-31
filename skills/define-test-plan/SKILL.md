@@ -1,9 +1,8 @@
 ---
 name: define-test-plan
 description: >-
-  Maps a spec's acceptance criteria to test cases in test-plan.md, with an
-  integration test per boundary. Use when a spec is approved, or for "test
-  plan" or "test cases".
+  Maps acceptance criteria to test cases, with integration tests at
+  boundaries. Use for a feature's test plan or test cases.
 license: MIT
 metadata:
   phase: define
