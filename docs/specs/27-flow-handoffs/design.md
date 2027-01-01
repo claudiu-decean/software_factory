@@ -21,7 +21,7 @@
 - `commands/plan.md`: check for an approved spec, design, test plan, tasks, handoff.
 - AGENTS.md (this repo and the bootstrap template): a "Flow" section of three lines. It is the one place loaded before any skill, so the permission for the reviewer agent belongs there.
 
-**Hook (B).** Not built; see Dropped in the spec. The hook design is in the git history of this file.
+**Hook (B).** Not built; see Dropped in the spec.
 
 ## Test approach
 See ./test-plan.md.
