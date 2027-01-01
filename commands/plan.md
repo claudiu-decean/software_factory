@@ -1,5 +1,5 @@
 ---
-description: Design the solution and break it into TDD tasks
+description: Design a spec, create its issue, break it into TDD tasks
 argument-hint: "<spec id or path>"
 ---
 

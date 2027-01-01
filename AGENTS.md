@@ -43,6 +43,7 @@ then commit `dist/` together with the sources.
 ## Flow
 - Start non-trivial work with the `factory-workflow` skill, also for changes to
   skills and when you work from another repo. Specs live in `docs/specs/<id>/`.
-- Open PRs only with `factory-github-flow`, never with `gh pr create`. Every
-  PR gets a review by a separate reviewer agent before the merge; this file is
+- On GitHub, open PRs for a spec or an issue with `factory-github-flow`, not
+  with `gh pr create`. For a chore without an issue, follow `ship-git-workflow`.
+- In this repo a separate agent reviews every PR before the merge. This file is
   the user's request for it, so do not ask again. If you skip a step, say so.

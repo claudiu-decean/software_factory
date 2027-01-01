@@ -39,8 +39,8 @@ python3 scripts/gh_flow.py issue docs/specs/<id>-<slug> [--type fix] [--mode aut
   checkboxes too.
 - One issue with a checklist; **sub-issues** when there are more than 5
   tasks or any `[P]` task (`--mode auto`, the default).
-- **Safe to re-run** after a failure. Modes, re-runs, issues created before
-  tasks, and sub-issue branches: [references/issue-modes.md](references/issue-modes.md).
+- **Safe to re-run** after a failure. Modes and details:
+  [references/issue-modes.md](references/issue-modes.md).
 - Renames the spec folder to `docs/specs/<issue#>-<slug>/` and writes the
   issue URL into `spec.md` and `status.md`. From then on, the issue number is
   the spec id.
@@ -54,7 +54,7 @@ python3 scripts/gh_flow.py branch <issue#> --type fix [--worktree]
 This runs `gh issue develop`, so the branch `feat/<n>-<slug>` shows under the
 issue's **Development** panel, and checks it out.
 
-For parallel work or a busy main checkout, add `--worktree`; read
+For parallel work, add `--worktree`; read
 [references/worktrees.md](references/worktrees.md) first.
 
 ### 3. Open the PR (verify commands green, branch pushed)
@@ -81,9 +81,10 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
    Requested changes block until there is a new commit. If you dispute a
    finding, ask the user.
 3. Fix the findings and push. Every push needs a new review, because the
-   review counts only for the commit it was posted on. The one exception is
+   review counts only for the commit it was posted on. The exception is
    `gh pr update-branch` while auto-merge is on (step 5).
-4. Turn on auto-merge (squash, delete branch):
+4. Turn on auto-merge (squash, delete branch). If the repo requires no approval,
+   this merges: ask the user first. A plain "ok" to the PR is not enough.
    ```bash
    python3 scripts/gh_flow.py automerge <pr>
    ```
@@ -103,8 +104,7 @@ python3 scripts/gh_flow.py status <pr>      # act on its `next` hint
 python3 scripts/gh_flow.py cleanup <pr>     # after the merge
 ```
 Read [references/after-the-pr.md](references/after-the-pr.md) for each
-`next` hint (behind main, failing checks, conflicts, no approval required)
-and what `cleanup` removes. Before you push to a PR with auto-merge on, run
+`next` hint and what `cleanup` removes. Before you push to a PR with auto-merge on, run
 `gh pr merge <pr> --disable-auto`, or GitHub may merge the fix unreviewed.
 
 ## Rules

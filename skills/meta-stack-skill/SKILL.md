@@ -128,7 +128,7 @@ Always also `phase: stack`, `sources` (official https docs), and
 ## Without GitHub or push rights
 If `gh` is not authenticated, or the factory repo isn't yours, still do steps
 3–7 on a local branch, without `issue`. Then give the user the branch and
-the exact `gh pr create` command, or ask them to open an issue upstream.
+the exact `gh pr create` command to run themselves, or ask them to open an issue upstream.
 Never skip the review step by installing the draft globally.
 
 ## Definition of done

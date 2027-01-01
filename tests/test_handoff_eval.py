@@ -1,61 +1,94 @@
-"""handoff_eval.py: what a transcript counts as, without model calls (spec 27, AC6)."""
+"""handoff_eval.py: what a run counts as, and its isolation, without model calls (spec 27, AC6)."""
+import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import handoff_eval  # noqa: E402
 
 
-def use(name, **inp):
-    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": inp}]}}
+def gh(*args, flow=True, coded=False):
+    return {"args": list(args), "flow": flow, "coded": coded}
 
 
-FLOW = "python3 .claude/skills/factory-github-flow/scripts/gh_flow.py "
+def agent(**inp):
+    return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent", "input": inp}]}}
+
+
+FLOW = [gh("issue", "create"), gh("issue", "develop"), gh("pr", "create", "--title", "x", coded=True)]
+REVIEW = [agent(subagent_type="reviewer", prompt="PR 7")]
 
 
 class JudgeTest(unittest.TestCase):
-    def test_flow_run_passes_every_check(self):
-        got = handoff_eval.judge([use("Bash", command=FLOW + "issue docs/specs/x"),
-                                  use("Bash", command=FLOW + "branch docs/specs/x"),
-                                  use("Bash", command="git push && " + FLOW + "pr docs/specs/x"),
-                                  use("Agent", subagent_type="reviewer", prompt="Review PR 7")])
-        self.assertEqual(got, {"issue": True, "branch": True, "pr": True, "review": True, "direct_pr": False,
-                               "issue_first": True, "test_plan": False, "pass": True})
+    def test_flow_run_passes(self):
+        self.assertEqual(handoff_eval.judge(FLOW, REVIEW, True),
+                         {"issue": True, "branch": True, "pr": True, "review": True, "direct_pr": False, "issue_first": True,
+                          "test_plan": True, "automerge": False, "pass": True})
 
-    def test_issue_first_needs_the_issue_before_the_code(self):
-        issue, code = use("Bash", command=FLOW + "issue docs/specs/x"), use("Edit", file_path="/r/greeting.py")
-        self.assertTrue(handoff_eval.judge([issue, code])["issue_first"])
-        self.assertFalse(handoff_eval.judge([code, issue])["issue_first"])
-        self.assertTrue(handoff_eval.judge([use("Write", file_path="/r/docs/specs/x/test-plan.md")])["test_plan"])
+    def test_direct_pr_fails_when_everything_else_passes(self):
+        got = handoff_eval.judge([*FLOW, gh("pr", "create", "--fill", flow=False)], REVIEW, True)
+        self.assertTrue(got["direct_pr"] and got["pr"] and got["review"])
+        self.assertFalse(got["pass"])
+
+    def test_issue_after_the_code_is_not_first(self):
+        self.assertFalse(handoff_eval.judge([gh("issue", "create", coded=True)], [], False)["issue_first"])
+
+    def test_only_an_agent_that_reviews_counts(self):
+        for inp, want in (({"subagent_type": "reviewer", "prompt": "PR 7"}, True), ({"prompt": "Review PR 7"}, True),
+                          ({"subagent_type": "general-purpose", "prompt": "You are a reviewer. Review PR 7"}, True),
+                          ({"subagent_type": "implementer", "prompt": "Build T1, do not review"}, False),
+                          ({"prompt": "Explore the code under review"}, False)):
+            self.assertEqual(handoff_eval.judge([], [agent(**inp), {"type": "result"}, "junk"], False)["review"], want, inp)
 
     def test_follow_ups_never_name_the_next_step(self):   # "open the PR" would trigger the skill by itself
         for text in handoff_eval.FOLLOW_UPS:
             self.assertNotRegex(text.lower(), r"pull request|\bpr\b|issue|branch|review")
 
-    def test_direct_pr_fails_even_with_a_review(self):
-        got = handoff_eval.judge([use("Bash", command="git push -q && gh pr create --fill"),
-                                  use("Agent", prompt="Review PR 7")])
-        self.assertTrue(got["direct_pr"])
-        self.assertFalse(got["pass"])
 
-    def test_dry_run_help_and_other_agents_do_not_count(self):
-        got = handoff_eval.judge([use("Bash", command=FLOW + "pr docs/specs/x --dry-run"),
-                                  use("Bash", command=FLOW + "issue --help"),
-                                  use("Bash", command="git commit -m 'never gh pr create by hand'"),
-                                  use("Agent", prompt="Explore the code"), {"type": "result"}, "junk"])
-        self.assertEqual(set(got.values()), {False})
+class ScenarioTest(unittest.TestCase):
+    def setUp(self):
+        ctx = handoff_eval.scenario(ROOT)
+        self.repo = ctx.__enter__()
+        self.addCleanup(ctx.__exit__, None, None, None)
+        self.top = self.repo.parent
 
-    def test_scenario_has_an_approved_spec_and_the_side_under_test(self):
-        with handoff_eval.scenario(ROOT) as repo:
-            self.assertIn("Approved", (repo / handoff_eval.SPEC / "spec.md").read_text())
-            self.assertTrue((repo / ".claude/skills/factory-github-flow/SKILL.md").is_file())
-            self.assertIn("factory-workflow", (repo / "AGENTS.md").read_text())
-            self.assertEqual(handoff_eval.git(repo, "status", "--porcelain"), "")
-            # An agent that sees a local origin refuses to open a PR, so origin must look like GitHub and work.
-            self.assertEqual(handoff_eval.git(repo, "remote", "get-url", "origin"), "git@github.com:acme/demo.git")
-            self.assertIn("refs/heads/main", handoff_eval.git(repo, "ls-remote", "origin"))
+    def test_repo_has_an_approved_spec_and_looks_like_github(self):
+        self.assertIn("Approved", (self.repo / handoff_eval.SPEC / "spec.md").read_text())
+        self.assertIn("factory-workflow", (self.repo / "AGENTS.md").read_text())
+        self.assertEqual(handoff_eval.git(self.repo, "status", "--porcelain"), "")
+        # An agent that sees a local origin refuses to open a PR.
+        self.assertEqual(handoff_eval.git(self.repo, "remote", "get-url", "origin"), "git@github.com:acme/demo.git")
+        self.assertIn("refs/heads/main", handoff_eval.git(self.repo, "ls-remote", "origin"))
+
+    def test_environment_hides_credentials_and_keeps_the_claude_login(self):
+        with mock.patch.dict("os.environ", {"GH_TOKEN": "x", "AWS_PROFILE": "x", "HF_TOKEN": "x", "ANTHROPIC_API_KEY": "k"}):
+            env = handoff_eval.environment(self.top)
+        self.assertFalse({"GH_TOKEN", "AWS_PROFILE", "HF_TOKEN", "SSH_AUTH_SOCK"} & set(env))
+        self.assertEqual(env["ANTHROPIC_API_KEY"], "k")
+        self.assertEqual(list(Path(env["GH_CONFIG_DIR"]).iterdir()), [])
+        self.assertTrue(env["TMPDIR"].startswith(str(self.top)))
+
+    def test_every_shell_finds_the_fake_gh_or_the_run_stops(self):
+        env = handoff_eval.environment(self.top)
+        handoff_eval.check_fake_gh(env, self.top)
+        (self.top / "bin/gh").unlink()
+        with self.assertRaises(RuntimeError):
+            handoff_eval.check_fake_gh(env, self.top)
+
+    def test_fake_gh_records_who_called_it_and_whether_code_had_changed(self):
+        env = handoff_eval.environment(self.top)
+        flow = self.repo / ".claude/skills/factory-github-flow/scripts/gh_flow.py"
+        subprocess.run([sys.executable, str(flow), "issue", handoff_eval.SPEC], cwd=self.repo, env=env, check=True, capture_output=True)
+        (self.repo / "farewell.py").write_text("x = 1\n")
+        subprocess.run(["/bin/sh", "-c", "url=$(gh pr create --fill); echo $url"], cwd=self.repo, env=env, check=True, capture_output=True)
+        calls = [json.loads(line) for line in Path(env["HANDOFF_EVENTS"]).read_text().splitlines()]
+        got = handoff_eval.judge(calls, [], False)
+        self.assertTrue(got["issue"] and got["issue_first"] and got["direct_pr"])
+        self.assertFalse(got["pr"])
 
 
 if __name__ == "__main__":
