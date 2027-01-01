@@ -35,6 +35,10 @@ class HandoffTest(unittest.TestCase):
             self.assertIn('"ok"', step, name)
             self.assertTrue((ROOT / "skills" / target / "SKILL.md").is_file())
 
+    def test_build_handoff_does_not_read_ok_as_permission_to_merge(self):
+        body = flat(read_md(ROOT / "skills/build-implement-tdd/SKILL.md")[1])
+        self.assertIn('A plain "ok" covers the PR and the review, not the merge', body)
+
     # TC3
     def test_agents_md_and_templates_have_the_flow_rules(self):
         for path in ("AGENTS.md", "skills/factory-bootstrap/templates/AGENTS.md",

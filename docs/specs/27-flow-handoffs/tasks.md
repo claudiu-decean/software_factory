@@ -5,18 +5,18 @@ Verify (all tasks): `python3 scripts/validate.py && python3 scripts/sync.py --ch
 
 ## T1: Measure the problem first (AC6)
 - Tests: TC10, before side
-- [ ] Scenario: a temporary repo with an approved plan, a fake `gh`, and the message "Agree". Count runs that use `gh_flow.py` and ask for a reviewer
-- [ ] Run 5 times on `main` and record the result
+- [x] Scenario: a temporary repo with an approved plan, a fake `gh`, and the message "Agree". Count runs that use `gh_flow.py` and ask for a reviewer
+- [x] Run 5 times on `main` and record the result
 - Depends on: none
 
 ## T2: Handoffs in commands, skills and AGENTS.md (AC1, AC2, AC3, AC7)
 - Tests: TC1, TC2, TC3, TC11
-- [ ] Failing tests, then edit `commands/plan.md`, the three skills, AGENTS.md and the bootstrap template; run `sync.py`
+- [x] Failing tests, then edit `commands/plan.md`, the three skills, AGENTS.md and the bootstrap template; run `sync.py`
 - Depends on: T1
 
 ## T3: Measure again and decide on the hook (AC6)
 - Tests: TC10, after side
-- [ ] Run 5 times. Report both results to the user; continue with T4 only if they agree
+- [x] Run 5 times. Report both results to the user; continue with T4 only if they agree
 - Depends on: T2
 
 ## T4: The guard hook and its installer (AC4, AC5)
