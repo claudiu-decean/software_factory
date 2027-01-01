@@ -1,6 +1,6 @@
 # Status: keep the agent in the flow
 
-- **Phase:** decision after T3 · **Track:** Full
+- **Phase:** PR · **Track:** Full
 - **Issue:** #27 · **Branch:** feat/27-flow-handoffs · **PR:** none yet
 
 ## Gate log
@@ -8,7 +8,7 @@
 |---|---|
 | Spec and design | Approved by claudiu-decean, 2027-01-01 |
 | T1, T2, T3 | Done |
-| Hook (T4) | Waits for the user's decision |
+| Hook (T4) | Dropped by claudiu-decean after T3, 2027-01-01 |
 
 ## Scenario eval (TC10), 5 runs per side, same fixture
 | Runs that | Before | After |

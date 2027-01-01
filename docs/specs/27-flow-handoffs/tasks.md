@@ -19,13 +19,11 @@ Verify (all tasks): `python3 scripts/validate.py && python3 scripts/sync.py --ch
 - [x] Run 5 times. Report both results to the user; continue with T4 only if they agree
 - Depends on: T2
 
-## T4: The guard hook and its installer (AC4, AC5)
-- Tests: TC4, TC5, TC6, TC7, TC8, TC9
-- [ ] Failing tests, then `hooks/pr_guard.py`, `install.sh --with-hooks`, `uninstall.sh`
-- Depends on: T3
+## T4: dropped
+The guard hook was not built; see Dropped in spec.md.
 
 ## T5: Verify all ACs end-to-end and update docs
-- [ ] Full suite, README, `docs/compatibility.md` (hook is Claude Code only), evidence in `status.md`
-- Depends on: T2, T4
+- [x] Full suite, `evals/README.md`, evidence in `status.md`
+- Depends on: T2, T3
 
-Coverage: AC1–AC3 T2 · AC4, AC5 T4 · AC6 T1, T3 · AC7 T2
+Coverage: AC1–AC3 T2 · AC6 T1, T3 · AC7 T2

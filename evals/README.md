@@ -72,6 +72,17 @@ real miss, not noise.
 
 If a skill misses, fix its `description` first.
 
+## Measure the handoffs (Claude Code)
+```bash
+python3 scripts/handoff_eval.py --root . --runs 5 --out /tmp/handoff.json
+```
+Each run is one conversation in a throwaway repo with a fake `gh`: /plan on an
+approved spec, then two short approvals. It counts the runs that create the
+issue, branch and PR with `gh_flow.py` and start a reviewer agent. Run it by
+hand when you change a command or a handoff step: a run is a full session
+(about 1.30 USD). The fake `gh` does not show posted reviews, so no run
+reaches the merge.
+
 ## Other tools (manual)
 Codex, Copilot, and Gemini have no equivalent probe yet:
 1. Install into a scratch project: `scripts/install.sh --project <dir>`.

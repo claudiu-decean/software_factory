@@ -23,12 +23,12 @@ Two patterns: after an approval, no user words trigger the next skill, so the ha
 - AC1: `/plan` stops if there is no approved spec and points to `/spec`. It includes the test plan, and ends by naming the next steps: issue, branch, build.
 - AC2: `define-task-breakdown`, `build-implement-tdd` and `meta-skill-authoring` end with a handoff step in the body that names the next skill, also when the user only says "ok".
 - AC3: AGENTS.md of software_factory, and the one factory-bootstrap writes, say: load factory-workflow for non-trivial work, open PRs only through factory-github-flow, and the agent review is requested by this file.
-- AC4: An optional Claude Code hook refuses a direct `gh pr create` or `gh pr merge` in a repo whose AGENTS.md names factory-workflow, and says what to run instead. `gh_flow.py` still works, and other repos are not affected.
-- AC5: The hook is installed only on request (`install.sh --with-hooks`), keeps existing settings, and `uninstall.sh` removes only what it added.
 - AC6: A scenario eval measures the handoff: after an approved plan and "Agree", does the agent use factory-github-flow and ask for a review? It is run before and after the change.
 - AC7: No skill description changes; the listing budget holds.
 
+## Dropped
+- AC4 and AC5, a Claude Code hook that refuses a direct `gh pr create` (decided by claudiu-decean, 2027-01-01). None of the 10 eval runs opened a PR by hand, and the hook would change user settings and need upkeep. Reconsider it if it happens again in real work.
+
 ## Non-goals
 - A required review check in GitHub. It would need workflow changes, and the private researcher repo cannot use rulesets on its plan.
-- Blocking every way around the flow, such as `gh api`. The hook stops a slip, not intent.
-- The same change in the researcher pack (follow-up, if the eval shows a gain).
+- The same rules in the researcher pack (separate PR).
