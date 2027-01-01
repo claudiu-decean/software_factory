@@ -7,5 +7,8 @@
   "type": "feat",
   "complete": true,
   "branch": "feat/27-flow-handoffs",
-  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/27-flow-handoffs"
+  "worktree": "/Users/claudiudecean/work/repos/software_factory.worktrees/27-flow-handoffs",
+  "pr": 28,
+  "pr_url": "https://github.com/claudiu-decean/software_factory/pull/28",
+  "auto_merge": false
 }

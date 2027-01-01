@@ -1,5 +1,7 @@
 # Status: keep the agent in the flow
 
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/28
+
 - **Phase:** PR · **Track:** Full
 - **Issue:** #27 · **Branch:** feat/27-flow-handoffs · **PR:** none yet
 
