@@ -30,8 +30,9 @@ metadata:
 5. **Find the root cause**, not just the trigger. Ask "why" until you reach
    a cause you can fix (5 whys). Check whether the same bug pattern exists
    elsewhere (`grep`).
-6. **Fix with a regression test.** The failing test from step 2 must now
-   pass. Keep the fix minimal.
+6. **Fix with a regression test.** Keep the fix minimal. Always add a new
+   assertion to the test files for an input the existing tests miss (an edge
+   or a second failing case), even when a test already failed on the bug.
 7. **Verify** the full suite. Remove temporary logging.
 8. **Record** the root cause, the fix, and how it was found in the PR body
    (and in `status.md` if a spec exists).
