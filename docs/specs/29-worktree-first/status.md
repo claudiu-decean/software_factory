@@ -5,7 +5,7 @@
 - **Issue:** https://github.com/claudiu-decean/software_factory/issues/29
 - **Branch:** `fix/29-worktree-first`
 - **Worktree:** `../software_factory.worktrees/worktree-first`
-- **PR:** <url>
+- **PR:** https://github.com/claudiu-decean/software_factory/pull/30
 
 ## Gate log
 | Date | Phase | Result | Evidence |
