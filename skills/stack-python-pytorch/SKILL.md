@@ -135,7 +135,7 @@ fixtures in [references/testing-patterns.md](references/testing-patterns.md)):
 - **Overfit one batch** with dropout and weight decay off: every loss term, not
   just the total, nears its floor in 50–200 steps. The most valuable model test.
 - **Loss at init** is near chance, and **samples do not mix** in a batch.
-- **Gradients flow** to every trainable parameter (`gradcheck` if custom).
+- **Gradients flow** to every trainable parameter (`gradcheck` for custom autograd).
 - **Determinism**, **checkpoint round-trip**, and **export parity**, all
   compared with `torch.testing.assert_close`, never `==`.
 - Integration (boundary ACs): a tiny end-to-end training run that writes a
@@ -193,7 +193,7 @@ read [references/serving-and-export.md](references/serving-and-export.md).
 - [ ] stack-python's definition of done holds (lint, types, tests, lock)
 - [ ] Wheel source explicit per platform; CPU wheels in CI; `uv.lock` committed
 - [ ] Seeded, config-driven runs; config, seed, versions, and commit logged
-- [ ] Tests: shapes, **overfit one batch**, gradients flow, checkpoint round-trip, export parity; GPU tests marked
+- [ ] Tests: shapes, loss at init, samples do not mix, **overfit one batch**, gradients flow, checkpoint round-trip, export parity; GPU tests marked
 - [ ] Checkpoints are state dicts written atomically; loaded with `weights_only=True`
 - [ ] Profiled before optimizing; `torch.compile` gains measured, not assumed
 - [ ] Export via `torch.export` or ONNX (no new TorchScript)

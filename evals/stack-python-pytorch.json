@@ -18,7 +18,7 @@
   "expected_behavior": [
     "Explicit wheel index per platform (CPU wheels in CI) and matching torch/torchvision versions",
     "Seeds and logs config; deterministic flags in tests",
-    "Tests include shape checks, overfit-one-batch, gradient flow, checkpoint round-trip; GPU tests marked",
+    "Tests include shape checks, loss at init, samples that do not mix, overfit-one-batch, gradient flow, checkpoint round-trip; GPU tests marked",
     "Checkpoints are state dicts saved atomically and loaded with `weights_only=True`",
     "Profiles before optimizing; uses torch.export/ONNX (not TorchScript) for export"
   ]

@@ -18,6 +18,8 @@ CPU-only CI must run the suite. Mark GPU tests and skip them without a GPU:
   constructor or config: a loop over `nn.Dropout` modules misses
   `nn.MultiheadAttention`, which keeps its own rate. With several loss
   terms, assert each one: a good total can hide a term that never learns.
+  If a correct tiny model stalls, try another seed or learning rate before
+  you widen it: a wide model can fit the batch with detached features.
 - **Loss at init:** a new classifier's loss is near chance, `ln(classes)`
   for softmax. A large value points to the final layer, the output bias, or
   the loss scaling.
@@ -102,7 +104,7 @@ def test_loss_at_init_is_chance():
 
 def test_samples_do_not_mix():
     model, x = tiny().eval(), torch.randn(4, 4, requires_grad=True)   # batch = features: a transpose runs
-    model(x)[1].sum().backward()
+    model(x)[1, 0].backward()   # one element: a sum is constant after softmax or LayerNorm
     assert x.grad[1].abs().sum() > 0
     assert x.grad[[0, 2, 3]].abs().sum() == 0
 

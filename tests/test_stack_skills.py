@@ -76,10 +76,17 @@ class StackContentTest(unittest.TestCase):
         for test in ("test_loss_at_init_is_chance", "test_samples_do_not_mix", "test_overfits_one_batch"):
             self.assertIn(f"def {test}(", ref)
         self.assertIn("dropout=0.0", ref)
+        self.assertIn("lr=3e-2, weight_decay=0.0", ref)   # at 1e-2 a correct model fails on 10 of 50 seeds
+        self.assertIn("model(x)[1, 0].backward()", ref)   # a sum is constant after softmax or LayerNorm
+        self.assertIn("assert x.grad[[0, 2, 3]].abs().sum() == 0", ref)
+        self.assertIn("- math.log(3)) < 0.3", ref)
         self.assertIn("MultiheadAttention", ref)
         testing = self.body("stack-python-pytorch")[1].split("## Testing")[1].split("\n## ")[0]
         for topic in ("every loss term", "dropout", "Loss at init", "do not mix"):
             self.assertIn(topic, testing)
+        done = self.body("stack-python-pytorch")[1].split("## Definition of done")[1].lower()
+        for topic in ("loss at init", "do not mix"):
+            self.assertIn(topic, done)
 
     # TC6
     def test_validator_requires_skill_per_scaffold_pack(self):
