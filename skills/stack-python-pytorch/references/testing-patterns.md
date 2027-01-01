@@ -11,8 +11,21 @@ CPU-only CI must run the suite. Mark GPU tests and skip them without a GPU:
   assert the output shape and dtype, and that it is finite
   (`torch.isfinite(out).all()`).
 - **Overfit one batch:** with a tiny model and 1–8 samples, 50–200 steps
-  must drive the loss near zero. This catches broken losses, labels, or
-  detached graphs fast, and it is the single most valuable model test.
+  must drive the loss near its floor (zero, unless targets are soft). This
+  catches broken losses, labels, or detached graphs fast, and it is the
+  single most valuable model test. Turn augmentation, dropout, drop path,
+  weight decay and label smoothing off. Set the rates through the
+  constructor or config: a loop over `nn.Dropout` modules misses
+  `nn.MultiheadAttention`, which keeps its own rate. With several loss
+  terms, assert each one: a good total can hide a term that never learns.
+  If a correct tiny model stalls, try another seed or learning rate before
+  you widen it: a wide model can fit the batch with detached features.
+- **Loss at init:** a new classifier's loss is near chance, `ln(classes)`
+  for softmax. A large value points to the final layer, the output bias, or
+  the loss scaling.
+- **Samples do not mix:** the gradient of output `i` is zero for every other
+  input in the batch. This catches a wrong `reshape` or `transpose`. Use
+  eval mode, because BatchNorm in train mode mixes samples by design.
 - **Gradients flow:** after `backward()`, every trainable parameter has a
   non-None, non-zero `grad`. Use `torch.autograd.gradcheck` (float64) for
   custom autograd functions.
@@ -64,6 +77,8 @@ gpu = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
 ```python
 # tests/unit/test_model.py
+import math
+
 import torch
 from torch.testing import assert_close
 
@@ -71,7 +86,7 @@ from mypkg.model import Classifier
 
 
 def tiny():
-    return Classifier(in_features=4, hidden=8, classes=3)
+    return Classifier(in_features=4, hidden=8, classes=3, dropout=0.0)
 
 
 def test_forward_shape_and_finite():
@@ -81,9 +96,22 @@ def test_forward_shape_and_finite():
     assert torch.isfinite(out).all()
 
 
+def test_loss_at_init_is_chance():
+    x, y = torch.randn(64, 4), torch.randint(0, 3, (64,))
+    loss = torch.nn.functional.cross_entropy(tiny()(x), y)
+    assert abs(loss.item() - math.log(3)) < 0.3
+
+
+def test_samples_do_not_mix():
+    model, x = tiny().eval(), torch.randn(4, 4, requires_grad=True)   # batch = features: a transpose runs
+    model(x)[1, 0].backward()   # one element: a sum is constant after softmax or LayerNorm
+    assert x.grad[1].abs().sum() > 0
+    assert x.grad[[0, 2, 3]].abs().sum() == 0
+
+
 def test_overfits_one_batch():
     model, x, y = tiny(), torch.randn(8, 4), torch.randint(0, 3, (8,))
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-2)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-2, weight_decay=0.0)
     for _ in range(200):
         opt.zero_grad(set_to_none=True)
         loss = torch.nn.functional.cross_entropy(model(x), y)

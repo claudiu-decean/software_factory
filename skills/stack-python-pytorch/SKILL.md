@@ -6,7 +6,7 @@ description: >-
 license: MIT
 metadata:
   phase: stack
-  version: 1.0.0
+  version: 1.1.0
   stack: python
   framework: pytorch
   sources: https://pytorch.org/get-started/locally/, https://docs.astral.sh/uv/guides/integration/pytorch/, https://docs.pytorch.org/docs/stable/notes/randomness.html, https://docs.pytorch.org/docs/stable/data.html, https://docs.pytorch.org/docs/stable/amp.html, https://docs.pytorch.org/docs/stable/generated/torch.load.html, https://docs.pytorch.org/docs/stable/torch.compiler.html, https://docs.pytorch.org/docs/stable/profiler.html, https://docs.pytorch.org/docs/stable/notes/ddp.html, https://docs.pytorch.org/docs/stable/export.html, https://docs.pytorch.org/docs/stable/onnx.html, https://pytorch.org/blog/pytorch-2-11-release-blog/
@@ -132,10 +132,10 @@ CPU-only CI must run the suite; mark GPU tests `@pytest.mark.gpu` and skip
 them without a GPU. Each model needs these tests (details and copy-ready
 fixtures in [references/testing-patterns.md](references/testing-patterns.md)):
 - **Shape and dtype contract** on a tiny batch, with finite outputs.
-- **Overfit one batch**: the loss goes near zero in 50–200 steps. It is the
-  single most valuable model test.
-- **Gradients flow** to every trainable parameter (`gradcheck` for custom
-  autograd).
+- **Overfit one batch** with dropout and weight decay off: every loss term, not
+  just the total, nears its floor in 50–200 steps. The most valuable model test.
+- **Loss at init** is near chance, and **samples do not mix** in a batch.
+- **Gradients flow** to every trainable parameter (`gradcheck` for custom autograd).
 - **Determinism**, **checkpoint round-trip**, and **export parity**, all
   compared with `torch.testing.assert_close`, never `==`.
 - Integration (boundary ACs): a tiny end-to-end training run that writes a
@@ -193,7 +193,7 @@ read [references/serving-and-export.md](references/serving-and-export.md).
 - [ ] stack-python's definition of done holds (lint, types, tests, lock)
 - [ ] Wheel source explicit per platform; CPU wheels in CI; `uv.lock` committed
 - [ ] Seeded, config-driven runs; config, seed, versions, and commit logged
-- [ ] Tests: shapes, **overfit one batch**, gradients flow, checkpoint round-trip, export parity; GPU tests marked
+- [ ] Tests: shapes, loss at init, samples do not mix, **overfit one batch**, gradients flow, checkpoint round-trip, export parity; GPU tests marked
 - [ ] Checkpoints are state dicts written atomically; loaded with `weights_only=True`
 - [ ] Profiled before optimizing; `torch.compile` gains measured, not assumed
 - [ ] Export via `torch.export` or ONNX (no new TorchScript)
