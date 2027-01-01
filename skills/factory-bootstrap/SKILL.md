@@ -40,6 +40,8 @@ metadata:
 3. **Map structure.** Note the main directories, entry points, and where tests
    live. Note generated or vendored paths agents must not edit.
 4. **Write `AGENTS.md`** from [templates/AGENTS.md](templates/AGENTS.md).
+   Tell the user that it makes an agent review the policy for every PR; remove
+   that line if they do not want it.
    Keep it short (aim for under 150 lines), concrete, and command-first. If one
    exists, merge: keep human-written rules, fix wrong commands, and show the
    diff to the user.

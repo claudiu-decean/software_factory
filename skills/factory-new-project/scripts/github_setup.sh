@@ -119,4 +119,4 @@ echo "  'default setup' disabled to avoid duplicate analyses."
 
 echo
 echo "Done. Open a first PR to verify all required checks report green:"
-echo "  gh pr create --fill && gh pr checks --watch"
+echo "  push a small branch, open its PR on GitHub, then: gh pr checks --watch"

@@ -72,6 +72,25 @@ real miss, not noise.
 
 If a skill misses, fix its `description` first.
 
+## Measure the handoffs (Claude Code)
+```bash
+git worktree add /tmp/base main                                  # the "before" side
+python3 scripts/handoff_eval.py --root /tmp/base --out /tmp/before.json
+python3 scripts/handoff_eval.py --root . --out /tmp/after.json
+```
+Each run is one conversation in a throwaway repo with a fake `gh`: /plan on an
+approved spec, then two short approvals. It counts the runs that create the
+issue, branch and PR with `gh_flow.py` and start a reviewer agent. Run it by
+hand when you change a command or a handoff step: a run is a full session
+(about 1.30 USD). The fake `gh` does not show posted reviews, so no run
+reaches the merge.
+
+**Exposure.** The agent runs unattended with an unrestricted shell as your
+user. The script removes common token variables from the environment, logs `gh` out, loads no
+connectors, and stops if a shell would find the real `gh`. Your files, SSH
+keys and network stay reachable, so use a container if that matters. Each run
+leaves a session folder in `~/.claude/projects`.
+
 ## Other tools (manual)
 Codex, Copilot, and Gemini have no equivalent probe yet:
 1. Install into a scratch project: `scripts/install.sh --project <dir>`.
