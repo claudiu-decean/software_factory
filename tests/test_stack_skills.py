@@ -70,6 +70,17 @@ class StackContentTest(unittest.TestCase):
             self.assertIn(topic, low, f"stack-python-pytorch does not cover {topic}")
         self.assertGreaterEqual(body.count("\n"), 150)
 
+    # researcher spec 2, AC6
+    def test_pytorch_patterns_cover_the_training_checks(self):
+        ref = (ROOT / "skills/stack-python-pytorch/references/testing-patterns.md").read_text()
+        for test in ("test_loss_at_init_is_chance", "test_samples_do_not_mix", "test_overfits_one_batch"):
+            self.assertIn(f"def {test}(", ref)
+        self.assertIn("dropout=0.0", ref)
+        self.assertIn("MultiheadAttention", ref)
+        testing = self.body("stack-python-pytorch")[1].split("## Testing")[1].split("\n## ")[0]
+        for topic in ("every loss term", "dropout", "Loss at init", "do not mix"):
+            self.assertIn(topic, testing)
+
     # TC6
     def test_validator_requires_skill_per_scaffold_pack(self):
         with tempfile.TemporaryDirectory() as tmp:
