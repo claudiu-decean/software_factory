@@ -54,7 +54,7 @@ python3 scripts/gh_flow.py branch <issue#> --type fix [--worktree]
 This runs `gh issue develop`, so the branch `feat/<n>-<slug>` shows under the
 issue's **Development** panel, and checks it out.
 
-For parallel work or a busy main checkout, add `--worktree`; read
+Add `--worktree` only if you are not in a worktree yet; read
 [references/worktrees.md](references/worktrees.md) first.
 
 ### 3. Open the PR (verify commands green, branch pushed)

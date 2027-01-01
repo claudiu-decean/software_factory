@@ -6,6 +6,10 @@ spec, design, ADR or plan counts, not only code: the main checkout may be
 running a job or be in use by the user or another session, and you often
 cannot tell.
 
+**First look for earlier work** with `git worktree list`. If this work
+already has a worktree, continue there. If its spec is untracked in the main
+checkout, move that folder into the new worktree.
+
 ```bash
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 git fetch -q origin main
@@ -14,6 +18,8 @@ git worktree add --detach "$main.worktrees/<slug>" origin/main
 - Work there from now on. If your tool can switch its session to a folder, do
   it (Claude Code: `EnterWorktree` with the path; this rule is the instruction
   it asks for).
+- Without a remote, use `main` instead of `origin/main` and skip the fetch.
+- Fill in the Worktree line of `status.md`.
 - It has no branch yet. Once the issue exists, run
   `gh_flow.py branch docs/specs/<n>-<slug>` inside it, without `--worktree`.
 - Ignored files are missing: run the project's setup. Read data and
@@ -30,7 +36,9 @@ GitHub, checks it out in a separate folder,
 current checkout alone. An untracked spec folder moves into the worktree
 with the work, and the state file records the path.
 
-## Use a worktree when
+## When to add `--worktree`
+Not if you already started in a worktree: you would get a second one, and
+`cleanup` would not remove the first. Otherwise, when
 - several issues or `[P]` sub-issues are worked on at once (one worktree
   per sub-issue and agent);
 - the human keeps working in the main checkout;

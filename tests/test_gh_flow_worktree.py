@@ -205,16 +205,20 @@ class WorktreeTest(unittest.TestCase):
         git(self.repo, "switch", "-q", "-c", "feat/3-other")      # someone else's work is checked out
         draft = self.repo.parent / "draft"
         self.spec.rename(draft)
+        (draft / ".github-flow.json").unlink()                    # no issue yet
         wt = self.start_work(self.repo)
         (wt / "docs/specs").mkdir(parents=True)
-        draft.rename(wt / "docs/specs/4-worktrees")               # the spec is written here
-        self.run_flow("branch", "docs/specs/4-worktrees", cwd=wt)  # no --worktree: already in one
-        self.assertEqual(git(wt, "branch", "--show-current"), BRANCH)
+        draft.rename(wt / "docs/specs/0000-worktrees")            # the spec is written here
+        issue = json.loads(self.run_flow("issue", "docs/specs/0000-worktrees", cwd=wt).stdout)["issue"]
+        self.run_flow("branch", f"docs/specs/{issue}-worktrees", cwd=wt)  # no --worktree: already in one
+        branch = f"feat/{issue}-worktrees"
+        self.assertEqual(git(wt, "branch", "--show-current"), branch)
         self.assertEqual(git(self.repo, "branch", "--show-current"), "feat/3-other")
         self.assertEqual(git(self.repo, "status", "--porcelain", "--untracked-files=all"), "")
         git(wt, "add", ".")
         git(wt, "commit", "-q", "-m", "feat: worktrees")
-        out = json.loads(self.run_flow("cleanup", "7", env={"FAKE_GH_PR_STATE": "MERGED"}).stdout)
+        merged = {"FAKE_GH_PR_STATE": "MERGED", "FAKE_GH_HEAD": branch}
+        out = json.loads(self.run_flow("cleanup", "7", env=merged).stdout)
         self.assertTrue(out["worktree_removed"] and out["branch_deleted"])
         self.assertFalse(wt.exists())
 
@@ -229,7 +233,7 @@ class WorktreeTest(unittest.TestCase):
 
 class WorktreeFirstTextTest(unittest.TestCase):
     """Each of these can be the first skill of a session that writes a file, for example through /plan."""
-    WRITES_FIRST = {"factory-workflow": "## Phases and gates", "define-requirements-spec": "**Write the spec**",
+    WRITES_FIRST = {"factory-workflow": "factory-bootstrap", "define-requirements-spec": "**Write the spec**",
                     "define-architecture-design": "**Specify the chosen design**"}
 
     def test_skills_point_to_the_rule_before_they_write(self):
@@ -239,8 +243,18 @@ class WorktreeFirstTextTest(unittest.TestCase):
 
     def test_the_rule_covers_drafts_and_names_its_exceptions(self):
         text = " ".join(before_the_first_file().split())
-        for needed in ("spec", "design", "ADR", "already in a linked worktree", "user asks"):
+        for needed in ("spec", "design", "ADR", "already in a linked worktree", "user asks",
+                       "continues a branch that is checked out here"):
             self.assertIn(needed, text)
+
+    def test_the_rule_handles_work_that_already_exists(self):
+        before_command = before_the_first_file().split("```bash", 1)[0]
+        for needed in ("git worktree list", "continue there", "untracked in the main"):
+            self.assertIn(needed, before_command)
+
+    def test_the_status_template_has_a_worktree_line(self):
+        text = (ROOT / "skills/factory-workflow/references/status-template.md").read_text(encoding="utf-8")
+        self.assertIn("- **Worktree:** ", text)
 
 
 if __name__ == "__main__":

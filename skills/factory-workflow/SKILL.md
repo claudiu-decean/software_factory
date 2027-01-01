@@ -22,11 +22,13 @@ silently: say which and why.
 - Not: one-line fixes, questions, or a request for one specific skill.
 
 ## Step 0: Orient (always)
-1. Read the nearest `AGENTS.md` (and any nested one for the touched area).
+1. Before you write any file, even a draft, start in
+   [your own worktree](../factory-github-flow/references/worktrees.md).
+2. Read the nearest `AGENTS.md` (and any nested one for the touched area).
    If none exists, run **factory-bootstrap** first.
-2. Find the verify commands in `AGENTS.md` (or `make lint test build`). Run
+3. Find the verify commands in `AGENTS.md` (or `make lint test build`). Run
    them at every gate.
-3. **Stack tailoring check.** Run
+4. **Stack tailoring check.** Run
    `python3 ../factory-bootstrap/scripts/stack_tailor.py check`. On drift
    (exit 1: a stack skill missing, unneeded or stale), run `apply`, tell the
    user what was added or removed, and note it under Decisions in `status.md`.
@@ -35,9 +37,7 @@ silently: say which and why.
    or delete the copy if unused.
    Repeat it after a stack change (language, framework or dependency
    manifest).
-4. Classify the request (routing table below).
-5. Before the first file, even a draft, start in
-   [your own worktree](../factory-github-flow/references/worktrees.md).
+5. Classify the request (routing table below).
 
 ## Routing table
 | Request looks like | Start at | Track |
