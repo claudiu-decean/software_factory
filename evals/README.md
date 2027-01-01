@@ -86,7 +86,7 @@ hand when you change a command or a handoff step: a run is a full session
 reaches the merge.
 
 **Exposure.** The agent runs unattended with an unrestricted shell as your
-user. The script removes tokens from the environment, logs `gh` out, loads no
+user. The script removes common token variables from the environment, logs `gh` out, loads no
 connectors, and stops if a shell would find the real `gh`. Your files, SSH
 keys and network stay reachable, so use a container if that matters. Each run
 leaves a session folder in `~/.claude/projects`.

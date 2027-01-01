@@ -68,6 +68,15 @@ class HandoffTest(unittest.TestCase):
                          "For a chore without an issue, follow `ship-git-workflow`", "a separate agent reviews every PR before the merge",
                          "If you skip a step, say so")
 
+    def test_this_repo_asks_for_the_agent_review_itself(self):
+        self.assertIn("This file is the user's request for it, so do not ask again", flat((ROOT / "AGENTS.md").read_text()))
+
+    def test_chore_without_an_issue_has_a_way_to_open_its_pr(self):
+        text = flat(skill("ship-git-workflow"))
+        self.assertIn("For a small chore without an issue, run `gh pr create`", text)
+        self.assertIn("step 4 of factory-github-flow (the agent review) still applies", text)
+        self.assertIn("issues created before tasks", flat(skill("factory-github-flow")))
+
     def test_templates_state_repo_policy_not_a_request_of_the_user(self):
         for path in TEMPLATES:
             text = flat((ROOT / path).read_text())

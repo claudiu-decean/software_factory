@@ -32,3 +32,4 @@ The first two columns were judged from the commands the agent typed, the last on
 - The before run without a reviewer stopped because the fake `gh` reported auto-merge as on. The review count is therefore not evidence of a gain.
 - Turning on auto-merge after the review is what the flow prescribes, and the fake repo requires an approval, so those attempts are allowed. In a repo that requires none it is the merge itself. The new rule, ask the user first, covers that case and was **not** measured.
 - The fake `gh` shows no posted reviews, so no run could reach the merge.
+- After the final runs, the recorder was fixed (a direct `gh pr create` after a failed `gh_flow.py` in one command counted as the flow's) and two skills got small wording changes. No recorded run had such a command. The runs were not repeated.

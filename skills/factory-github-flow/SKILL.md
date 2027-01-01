@@ -39,7 +39,7 @@ python3 scripts/gh_flow.py issue docs/specs/<id>-<slug> [--type fix] [--mode aut
   checkboxes too.
 - One issue with a checklist; **sub-issues** when there are more than 5
   tasks or any `[P]` task (`--mode auto`, the default).
-- **Safe to re-run** after a failure. Modes and details:
+- **Safe to re-run** after a failure. Modes, issues created before tasks:
   [references/issue-modes.md](references/issue-modes.md).
 - Renames the spec folder to `docs/specs/<issue#>-<slug>/` and writes the
   issue URL into `spec.md` and `status.md`. From then on, the issue number is
@@ -65,7 +65,7 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
 - Conventional Commit title; the body has a summary, `Closes #<issue>` (and
   sub-issues), the **test-plan table**, and the repo's PR template sections.
 - Auto-merge stays **off** until the agent review is posted (step 4). On
-  `"approval_required": false` with a `warning`, tell the user at once: the
+  `"approval_required": false` with a `warning`, tell the user: the
   agent review is then the only review before the merge.
 
 ### 4. Get the agent review (mandatory for every PR)

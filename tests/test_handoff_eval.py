@@ -90,6 +90,17 @@ class ScenarioTest(unittest.TestCase):
         self.assertTrue(got["issue"] and got["issue_first"] and got["direct_pr"])
         self.assertFalse(got["pr"])
 
+    def test_falling_back_to_gh_in_the_same_command_is_a_direct_pr(self):
+        env = handoff_eval.environment(self.top)
+        flow = ".claude/skills/factory-github-flow/scripts/gh_flow.py"
+        # No issue is recorded, so gh_flow.py refuses and the agent's own fallback runs.
+        command = f"{sys.executable} {flow} pr {handoff_eval.SPEC} || gh pr create --fill; true"
+        subprocess.run(["/bin/sh", "-c", command], cwd=self.repo, env=env, check=True, capture_output=True)
+        calls = [json.loads(line) for line in Path(env["HANDOFF_EVENTS"]).read_text().splitlines()]
+        got = handoff_eval.judge(calls, [], False)
+        self.assertTrue(got["direct_pr"])
+        self.assertFalse(got["pr"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -87,7 +87,7 @@ exec {python} {fake} "$@"
 """
 
 
-RECORD = '''import json, os, subprocess, sys
+RECORD = '''import json, os, re, subprocess, sys
 ppid, args = sys.argv[1], sys.argv[2:]
 caller = subprocess.run(["ps", "-o", "command=", "-p", ppid], capture_output=True, text=True).stdout
 def git(*a):
@@ -95,8 +95,10 @@ def git(*a):
 root = git("rev-list", "--max-parents=0", "HEAD").split()
 changed = git("diff", "--name-only", root[-1]) + git("ls-files", "-o", "--exclude-standard") if root else ""
 coded = any(f.endswith(".py") and not f.startswith(".claude/") for f in changed.splitlines())
+# The Python process that runs the script, not a shell whose command text mentions it.
+flow = bool(re.match(r"[^ ]*python[^ ]* +[^ ]*gh_flow[.]py( |$)", caller.strip(), re.I))
 with open(os.environ["HANDOFF_EVENTS"], "a") as f:
-    f.write(json.dumps({"args": args, "flow": "gh_flow.py" in caller, "coded": coded}) + "\\n")
+    f.write(json.dumps({"args": args, "flow": flow, "coded": coded}) + "\\n")
 '''
 # Credentials a run never needs. Claude's own login stays, because the CLI needs it.
 SECRET = re.compile(r"TOKEN|SECRET|PASSWORD|CREDENTIAL|API_KEY|^AWS_|^AZURE_|^GOOGLE_|^SSH_AUTH_SOCK$", re.I)
