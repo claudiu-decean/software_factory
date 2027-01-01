@@ -31,6 +31,9 @@ metadata:
    **factory-github-flow** use sub-issues.
 7. **Coverage check.** Every AC maps to at least one task; every task maps
    to an AC or to an enabling need (setup, refactor). List orphans.
+8. **Hand off.** Once the user approves, even with a plain "ok", continue with
+   factory-github-flow (`issue` if there is none yet, then `branch`), then
+   build-implement-tdd. If you skip one, say which and why.
 
 ## Rules
 - No task says "and also refactor X". Make it its own task.

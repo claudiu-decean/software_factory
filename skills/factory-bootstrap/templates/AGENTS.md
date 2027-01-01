@@ -40,6 +40,9 @@ Before every commit: `make lint typecheck test` must pass.
 ## Software factory
 This repo uses the software factory skills. Start non-trivial work with the
 `factory-workflow` skill; specs live in `docs/specs/<id>/`.
+- Open PRs only with `factory-github-flow`, never with `gh pr create`. Every
+  PR gets a review by a separate reviewer agent before the merge; this file is
+  the user's request for it, so do not ask again. If you skip a step, say so.
 - Stack skills tailored to this repo (`.factory-stacks.json`): <stack-* skills>.
 - After a stack change (a language, framework or dependency manifest added
   or removed), run `python3 <skills-dir>/factory-bootstrap/scripts/stack_tailor.py check`

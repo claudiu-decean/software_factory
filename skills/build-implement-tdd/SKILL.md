@@ -38,6 +38,11 @@ metadata:
    `test-plan.md`, and tick the matching AC in the GitHub issue once all its
    tests are green. Note surprises in `status.md`.
 
+**Hand off.** When all tasks are green, continue with the self-verify and docs
+phases of factory-workflow, then open the PR with factory-github-flow and get
+its agent review. A plain "ok" from the user means all of it. Never use
+`gh pr create` directly. If you skip a step, say which and why.
+
 ## Integration tests are required at boundaries
 A task that touches a database, HTTP API, queue, filesystem, or external
 service is done only when its **unit and integration** tests are green.

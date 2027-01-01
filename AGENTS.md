@@ -39,3 +39,10 @@ then commit `dist/` together with the sources.
 - Update `docs/compatibility.md` when tool paths or formats change, and cite
   sources.
 - Use Conventional Commits.
+
+## Flow
+- Start non-trivial work with the `factory-workflow` skill, also for changes to
+  skills and when you work from another repo. Specs live in `docs/specs/<id>/`.
+- Open PRs only with `factory-github-flow`, never with `gh pr create`. Every
+  PR gets a review by a separate reviewer agent before the merge; this file is
+  the user's request for it, so do not ask again. If you skip a step, say so.
