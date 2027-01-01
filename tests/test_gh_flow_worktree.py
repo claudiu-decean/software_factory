@@ -241,6 +241,11 @@ class WorktreeFirstTextTest(unittest.TestCase):
             body = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             self.assertTrue("references/worktrees.md" in body.split(write, 1)[0], f"{name} writes first")
 
+    def test_plan_starts_in_the_worktree_before_it_creates_the_issue(self):
+        body = (ROOT / "commands/plan.md").read_text(encoding="utf-8").split("---", 2)[2]
+        self.assertIn("references/worktrees.md", body.split("`issue`", 1)[0])
+        self.assertIn("references/worktrees.md", body.split("approved spec", 1)[0])  # it may be in a worktree
+
     def test_the_rule_covers_drafts_and_names_its_exceptions(self):
         text = " ".join(before_the_first_file().split())
         for needed in ("spec", "design", "ADR", "already in a linked worktree", "user asks",

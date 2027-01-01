@@ -46,8 +46,9 @@ Rules:
 2. Push: `git push -u origin <branch>` (never `--force` to shared branches;
    use `--force-with-lease` only on your own branch).
 3. Open the PR with **factory-github-flow** (step 3, `pr`). For a small
-   chore without a spec, use [templates/pull_request.md](templates/pull_request.md)
-   as the body; factory-github-flow covers the rest.
+   chore without an issue, run `gh pr create` with
+   [templates/pull_request.md](templates/pull_request.md) as the body; step 4 of
+   factory-github-flow (the agent review) still applies.
 4. Fill in the verification evidence in the PR body if anything was run by
    hand.
 5. Keep PRs under ~400 changed lines. Split them otherwise (stacked PRs are

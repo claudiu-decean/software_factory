@@ -9,7 +9,7 @@ metadata:
   version: 1.0.0
   inputs: the workflow or expertise to capture
   outputs: skills/<name>/SKILL.md (+ references, templates, scripts), evals/<name>.json
-  next: ""
+  next: factory-github-flow
 ---
 
 # Skill authoring
@@ -51,6 +51,8 @@ metadata:
 8. **Measure triggering:** `python3 <factory_root>/scripts/trigger_evals.py --skills <name>`
    must reach an 80% trigger rate with no false triggers. Check one more
    tool by hand. If it misses, fix the description first.
+9. **Hand off.** A skill change is a code change: branch, PR and agent review
+   with factory-github-flow, also when the user only says "ok".
 
 ## Agents and commands
 - Agents: `agents/<name>.md` with frontmatter `name`, `description`,
@@ -65,3 +67,4 @@ metadata:
 - [ ] Validator passes; sync regenerated the adapters
 - [ ] Eval JSON written with a near miss; `trigger_evals.py` ≥ 80% for the skill; one more tool checked by hand
 - [ ] README skill table updated
+- [ ] PR opened with factory-github-flow, and a separate agent's review posted

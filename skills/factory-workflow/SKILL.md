@@ -22,7 +22,7 @@ silently: say which and why.
 - Not: one-line fixes, questions, or a request for one specific skill.
 
 ## Step 0: Orient (always)
-1. Before you write any file, even a draft, start in
+1. Before writing in a repo, even a draft, start in
    [your own worktree](../factory-github-flow/references/worktrees.md).
 2. Read the nearest `AGENTS.md` (and any nested one for the touched area).
    If none exists, run **factory-bootstrap** first.
