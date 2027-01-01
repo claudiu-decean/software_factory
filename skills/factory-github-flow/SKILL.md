@@ -54,8 +54,8 @@ python3 scripts/gh_flow.py branch <issue#> --type fix [--worktree]
 This runs `gh issue develop`, so the branch `feat/<n>-<slug>` shows under the
 issue's **Development** panel, and checks it out.
 
-For parallel work, add `--worktree`; read
-[references/worktrees.md](references/worktrees.md) first.
+Not in a worktree yet? Add `--worktree`: see
+[references/worktrees.md](references/worktrees.md).
 
 ### 3. Open the PR (verify commands green, branch pushed)
 ```bash
@@ -70,7 +70,7 @@ python3 scripts/gh_flow.py pr docs/specs/<n>-<slug> [--scope <area>] [--draft]
 
 ### 4. Get the agent review (mandatory for every PR)
 1. Start a **separate reviewer agent** on the PR (`reviewer` role, with
-   verify-code-review); this flow *is* the user's request for it, so do not
+   verify-code-review); this flow *is* the user's request for it, do not
    ask again. Your own check does not count. Without subagents use a fresh
    session; if impossible, stop and tell the user.
 2. Post its report unedited, with the commit it reviewed:

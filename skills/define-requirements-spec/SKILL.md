@@ -26,7 +26,9 @@ metadata:
    similar features, and constraints (performance, compliance, platforms).
 3. **Ask clarifying questions.** Batch at most 5, each with a recommended
    default. Ask only what changes the design or the scope.
-4. **Write the spec** from [templates/spec.md](templates/spec.md):
+4. **Start in your own worktree** before the first file:
+   [worktrees.md](../factory-github-flow/references/worktrees.md).
+5. **Write the spec** from [templates/spec.md](templates/spec.md):
    - User stories: "As a <role>, I want <capability>, so that <outcome>."
    - Acceptance criteria per story: Given/When/Then, observable, and
      automatable. Each one becomes at least one test.
@@ -34,11 +36,11 @@ metadata:
    - Non-functional requirements: performance, security, accessibility,
      observability, each with a number where possible.
    - Open questions: anything unresolved, with an owner.
-5. **Self-check** with the rubric below; fix gaps.
-6. **Gate: get human approval.** Present a short summary and the open
+6. **Self-check** with the rubric below; fix gaps.
+7. **Gate: get human approval.** Present a short summary and the open
    questions. Do not proceed to design or code until approved. Record the
    approval in `status.md`.
-7. **Create the GitHub issue** with **factory-github-flow**:
+8. **Create the GitHub issue** with **factory-github-flow**:
    `gh_flow.py issue docs/specs/<id>-<slug>`. The issue number becomes the
    spec id. If GitHub is unavailable, note "offline" in `status.md`.
    Then continue with define-test-plan.

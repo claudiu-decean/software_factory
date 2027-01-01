@@ -28,16 +28,18 @@ metadata:
    option: a sketch, pros and cons, risk, effort, and reversibility.
 4. **Choose and justify** against the forces. Prefer boring, reversible,
    well-understood technology.
-5. **Specify the chosen design** with [templates/design.md](templates/design.md):
+5. **Start in your own worktree** before the first file, if you are not in one:
+   [worktrees.md](../factory-github-flow/references/worktrees.md).
+6. **Specify the chosen design** with [templates/design.md](templates/design.md):
    component diagram (Mermaid), interfaces/contracts (API shapes, events,
    schemas), data model and migrations, error handling, security model,
    observability, and the test approach for each acceptance criterion.
-6. **Write an ADR** with [templates/adr.md](templates/adr.md) for each
+7. **Write an ADR** with [templates/adr.md](templates/adr.md) for each
    decision that is significant (hard to reverse, cross-team, new tech).
    Number it sequentially in `docs/adr/`.
-7. **Risk review:** failure modes, security (do a STRIDE pass for anything
+8. **Risk review:** failure modes, security (do a STRIDE pass for anything
    that touches auth, data, or external input), migration and rollback.
-8. **Gate:** if the change is risky (data loss, security, public API, infra,
+9. **Gate:** if the change is risky (data loss, security, public API, infra,
    cost), get human approval before planning.
 
 ## Rules

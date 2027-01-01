@@ -6,6 +6,7 @@
 - **Spec:** ./spec.md · **Design:** ./design.md · **Test plan:** ./test-plan.md · **Tasks:** ./tasks.md
 - **Issue:** <url>
 - **Branch:** `<type>/<n>-<slug>`
+- **Worktree:** `<path>`, or why there is none
 - **PR:** <url>
 
 ## Gate log

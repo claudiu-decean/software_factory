@@ -1,6 +1,7 @@
 """Worktree support in gh_flow.py: real git repos in temp dirs plus the fake gh CLI."""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,11 @@ BRANCH = "feat/4-worktrees"
 
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def before_the_first_file() -> str:
+    text = (ROOT / "skills/factory-github-flow/references/worktrees.md").read_text(encoding="utf-8")
+    return (text.split("## Before the first file", 1) + [""])[1].split("\n## ", 1)[0]
 
 
 class WorktreeTest(unittest.TestCase):
@@ -188,6 +194,72 @@ class WorktreeTest(unittest.TestCase):
         out = json.loads(self.run_flow("cleanup", "7", "--force", env={"FAKE_GH_PR_STATE": "MERGED"}).stdout)
         self.assertTrue(out["worktree_removed"])
         self.assertFalse(self.default_wt.exists())
+
+    # Work starts in its own worktree. Runs the command as documented, from the first draft on.
+    def start_work(self, cwd):
+        command = re.search(r"```bash\n(.*?)```", before_the_first_file(), re.S).group(1).replace("<slug>", "worktrees")
+        subprocess.run(["bash", "-ec", command], cwd=cwd, check=True, capture_output=True, text=True, env=self.env)
+        return self.repo.parent / "proj.worktrees" / "worktrees"
+
+    def test_start_in_a_worktree_from_the_first_draft_to_the_cleanup(self):
+        git(self.repo, "switch", "-q", "-c", "feat/3-other")      # someone else's work is checked out
+        draft = self.repo.parent / "draft"
+        self.spec.rename(draft)
+        (draft / ".github-flow.json").unlink()                    # no issue yet
+        wt = self.start_work(self.repo)
+        (wt / "docs/specs").mkdir(parents=True)
+        draft.rename(wt / "docs/specs/0000-worktrees")            # the spec is written here
+        issue = json.loads(self.run_flow("issue", "docs/specs/0000-worktrees", cwd=wt).stdout)["issue"]
+        self.run_flow("branch", f"docs/specs/{issue}-worktrees", cwd=wt)  # no --worktree: already in one
+        branch = f"feat/{issue}-worktrees"
+        self.assertEqual(git(wt, "branch", "--show-current"), branch)
+        self.assertEqual(git(self.repo, "branch", "--show-current"), "feat/3-other")
+        self.assertEqual(git(self.repo, "status", "--porcelain", "--untracked-files=all"), "")
+        git(wt, "add", ".")
+        git(wt, "commit", "-q", "-m", "feat: worktrees")
+        merged = {"FAKE_GH_PR_STATE": "MERGED", "FAKE_GH_HEAD": branch}
+        out = json.loads(self.run_flow("cleanup", "7", env=merged).stdout)
+        self.assertTrue(out["worktree_removed"] and out["branch_deleted"])
+        self.assertFalse(wt.exists())
+
+    def test_start_in_a_worktree_uses_remote_main_from_any_checkout(self):
+        git(self.repo, "switch", "-q", "-c", "feat/3-other")
+        git(self.repo, "commit", "-q", "--allow-empty", "-m", "other work")
+        other = self.repo.parent / "elsewhere"
+        git(self.repo, "worktree", "add", "-q", "--detach", str(other))
+        wt = self.start_work(other)                               # still next to the main checkout
+        self.assertEqual(git(wt, "rev-parse", "HEAD"), git(self.repo, "rev-parse", "origin/main"))
+
+
+class WorktreeFirstTextTest(unittest.TestCase):
+    """Each of these can be the first skill of a session that writes a file, for example through /plan."""
+    WRITES_FIRST = {"factory-workflow": "factory-bootstrap", "define-requirements-spec": "**Write the spec**",
+                    "define-architecture-design": "**Specify the chosen design**"}
+
+    def test_skills_point_to_the_rule_before_they_write(self):
+        for name, write in self.WRITES_FIRST.items():
+            body = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertTrue("references/worktrees.md" in body.split(write, 1)[0], f"{name} writes first")
+
+    def test_plan_starts_in_the_worktree_before_it_creates_the_issue(self):
+        body = (ROOT / "commands/plan.md").read_text(encoding="utf-8").split("---", 2)[2]
+        self.assertIn("references/worktrees.md", body.split("`issue`", 1)[0])
+        self.assertIn("references/worktrees.md", body.split("approved spec", 1)[0])  # it may be in a worktree
+
+    def test_the_rule_covers_drafts_and_names_its_exceptions(self):
+        text = " ".join(before_the_first_file().split())
+        for needed in ("spec", "design", "ADR", "already in a linked worktree", "user asks",
+                       "continues a branch that is checked out here"):
+            self.assertIn(needed, text)
+
+    def test_the_rule_handles_work_that_already_exists(self):
+        before_command = before_the_first_file().split("```bash", 1)[0]
+        for needed in ("git worktree list", "continue there", "untracked in the main"):
+            self.assertIn(needed, before_command)
+
+    def test_the_status_template_has_a_worktree_line(self):
+        text = (ROOT / "skills/factory-workflow/references/status-template.md").read_text(encoding="utf-8")
+        self.assertIn("- **Worktree:** ", text)
 
 
 if __name__ == "__main__":
