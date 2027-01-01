@@ -1,0 +1,10 @@
+{
+  "issue": 29,
+  "issue_url": "https://github.com/claudiu-decean/software_factory/issues/29",
+  "mode": "checklist",
+  "sub_issues": [],
+  "repo": "claudiu-decean/software_factory",
+  "type": "fix",
+  "complete": true,
+  "branch": "fix/29-worktree-first"
+}

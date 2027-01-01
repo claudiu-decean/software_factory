@@ -1,5 +1,29 @@
 # Worktrees: parallel work with a clean main checkout
 
+## Before the first file
+Start in a worktree of your own **before you write anything in the repo**. A
+spec, design, ADR or plan counts, not only code: the main checkout may be
+running a job or be in use by the user or another session, and you often
+cannot tell.
+
+```bash
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+git fetch -q origin main
+git worktree add --detach "$main.worktrees/<slug>" origin/main
+```
+- Work there from now on. If your tool can switch its session to a folder, do
+  it (Claude Code: `EnterWorktree` with the path; this rule is the instruction
+  it asks for).
+- It has no branch yet. Once the issue exists, run
+  `gh_flow.py branch docs/specs/<n>-<slug>` inside it, without `--worktree`.
+- Ignored files are missing: run the project's setup. Read data and
+  checkpoints from the main checkout by absolute path, but write nothing there.
+- Skip this only if you are already in a linked worktree, if the user asks
+  for the current checkout, or if the work continues a branch that is checked
+  out here. Say which.
+
+## A worktree for an issue
+
 `gh_flow.py branch <target> --worktree` links the branch to the issue on
 GitHub, checks it out in a separate folder,
 `../<repo>.worktrees/<n>-<slug>` (override with `--path`), and leaves the
