@@ -38,7 +38,9 @@ repos:
         pass_filenames: false
       - id: factory-pre-push-guard
         name: factory pre-push guard
-        entry: python3 -c "import os,re,sys; sys.exit(0) if os.environ.get('FACTORY_BYPASS_GUARD')=='1' else None; lines=[l.split() for l in sys.stdin if l.strip()]; bad=[p[2] for p in lines if len(p)>=3 and (p[2] in ('refs/heads/main','refs/heads/master') or (p[2].startswith('refs/heads/') and not re.match(r'^refs/heads/(?:[a-z]+/[0-9]+-[a-z0-9._-]+|(?:chore|docs)/[a-z0-9._-]+)$',p[2])))]; print('error: blocked by factory pre-push guard:',', '.join(bad),file=sys.stderr) if bad else None; sys.exit(1 if bad else 0)"
+        # pre-commit consumes stdin and exposes the first non-delete ref via env vars;
+        # CI factory-flow.yml remains authoritative for multi-ref pushes.
+        entry: python3 -c "import os,re,sys; sys.exit(0) if os.environ.get('FACTORY_BYPASS_GUARD')=='1' else None; ref=os.environ.get('PRE_COMMIT_REMOTE_BRANCH',''); to_ref=os.environ.get('PRE_COMMIT_TO_REF',''); full=('refs/heads/'+ref) if (ref and not ref.startswith('refs/')) else ref; protected=full in ('refs/heads/main','refs/heads/master'); deleting=(to_ref=='0'*40 and bool(to_ref)); pat=r'^refs/heads/(?:[a-z]+/[0-9]+-[a-z0-9._-]+|(?:chore|docs)/[a-z0-9._-]+)$'; bad=bool(full) and (protected or (full.startswith('refs/heads/') and not deleting and not re.match(pat,full))); print('error: blocked by factory pre-push guard:',full,file=sys.stderr) if bad else None; sys.exit(1 if bad else 0)"
         language: system
         stages: [pre-push]
         pass_filenames: false

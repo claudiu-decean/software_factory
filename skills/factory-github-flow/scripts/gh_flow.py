@@ -693,8 +693,47 @@ def cmd_status(args, gh: GH) -> dict:
     return result
 
 
+def _has_factory_flow_context(checks_obj: object) -> bool:
+    """True when a classic required_status_checks object lists 'factory-flow'."""
+    if not isinstance(checks_obj, dict):
+        return False
+    contexts = checks_obj.get("contexts")
+    if isinstance(contexts, list) and "factory-flow" in contexts:
+        return True
+    items = checks_obj.get("checks")
+    if isinstance(items, list):
+        return any(
+            isinstance(c, dict) and c.get("context") == "factory-flow" for c in items
+        )
+    return False
+
+
+def _rules_require_pr_and_check(rules: object) -> bool:
+    if not isinstance(rules, list):
+        return False
+    has_pr = False
+    has_check = False
+    for r in rules:
+        if not isinstance(r, dict):
+            continue
+        rtype = r.get("type")
+        if rtype == "pull_request":
+            has_pr = True
+        elif rtype == "required_status_checks":
+            params = r.get("parameters") or {}
+            checks = params.get("required_status_checks") if isinstance(params, dict) else []
+            if isinstance(checks, list) and any(
+                isinstance(c, dict) and c.get("context") == "factory-flow" for c in checks
+            ):
+                has_check = True
+    return has_pr and has_check
+
+
 def cmd_doctor(args: argparse.Namespace, gh: GH) -> dict:
-    """Audit local and GitHub enforcement for the mandatory factory flow."""
+    """Audit local and GitHub enforcement for the mandatory factory flow.
+
+    Always exits 0 (matching other gh_flow.py commands); inspect JSON 'ok' field.
+    """
     root = Path(git("rev-parse", "--show-toplevel"))
     checks: dict[str, bool] = {}
     hints: list[str] = []
@@ -705,10 +744,17 @@ def cmd_doctor(args: argparse.Namespace, gh: GH) -> dict:
         hints.append("Add .github/workflows/factory-flow.yml from factory-new-project templates.")
 
     pc = root / ".pre-commit-config.yaml"
-    pc_text = pc.read_text(encoding="utf-8") if pc.is_file() else ""
-    checks["no_commit_to_branch"] = "no-commit-to-branch" in pc_text
+    pc_lines = [
+        line for line in (pc.read_text(encoding="utf-8").splitlines() if pc.is_file() else [])
+        if not line.lstrip().startswith("#")
+    ]
+    pc_active = "\n".join(pc_lines)
+    checks["no_commit_to_branch"] = "no-commit-to-branch" in pc_active
     if not checks["no_commit_to_branch"]:
         hints.append("Add 'no-commit-to-branch' (main, master) to .pre-commit-config.yaml.")
+    checks["pre_push_guard"] = "factory-pre-push-guard" in pc_active
+    if not checks["pre_push_guard"]:
+        hints.append("Add 'factory-pre-push-guard' (stages: [pre-push]) to .pre-commit-config.yaml.")
 
     agents = root / "AGENTS.md"
     agents_text = agents.read_text(encoding="utf-8") if agents.is_file() else ""
@@ -734,17 +780,15 @@ def cmd_doctor(args: argparse.Namespace, gh: GH) -> dict:
         if prot_raw:
             try:
                 prot = json.loads(prot_raw)
-                prot_ok = bool(prot.get("required_pull_request_reviews") is not None)
-                if not prot_ok:
-                    prot_ok = "required_status_checks" in prot
+                prot_ok = (
+                    prot.get("required_pull_request_reviews") is not None
+                    and _has_factory_flow_context(prot.get("required_status_checks"))
+                )
             except ValueError:
                 prot_ok = False
         if not prot_ok and rules_raw:
             try:
-                rules = json.loads(rules_raw)
-                if isinstance(rules, list):
-                    types = {r.get("type") for r in rules if isinstance(r, dict)}
-                    prot_ok = "pull_request" in types
+                prot_ok = _rules_require_pr_and_check(json.loads(rules_raw))
             except ValueError:
                 prot_ok = False
     checks["branch_protection"] = prot_ok
@@ -812,7 +856,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("pr", type=pr_number)
     p.set_defaults(func=cmd_status)
 
-    p = sub.add_parser("doctor", help="check repo flow enforcement: rulesets, workflows, hooks, AGENTS.md")
+    p = sub.add_parser("doctor", help="check repo flow enforcement (exits 0; check JSON 'ok' field)")
     p.add_argument("--base", default="main")
     p.set_defaults(func=cmd_doctor)
 

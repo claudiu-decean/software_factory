@@ -6,7 +6,8 @@ Modes:
   guard_flow.py --command CMD    Check a single shell command string (exit 2 if blocked).
   guard_flow.py --git-pre-push   Check git pre-push ref lines on stdin (exit 1 if blocked).
 
-Escape hatch: set FACTORY_BYPASS_GUARD=1 to allow a blocked action explicitly.
+Escape hatch: export FACTORY_BYPASS_GUARD=1 in the parent environment to allow a blocked action
+(inline `FACTORY_BYPASS_GUARD=1 git ...` prefixes are stripped and intentionally ignored).
 Only enforces inside git repositories whose AGENTS.md mentions factory-github-flow or
 factory-workflow (pass --strict to enforce everywhere).
 """
@@ -22,11 +23,13 @@ import sys
 from pathlib import Path
 
 PROTECTED = ("main", "master")
+ZERO_SHA = "0" * 40
 LINKED_OR_CHORE_RE = re.compile(
     r"^(?:[a-z]+/[0-9]+-[a-z0-9._-]+|(?:chore|docs)/[a-z0-9._-]+)$"
 )
 EDIT_TOOLS = frozenset({"write_file", "edit_file", "Edit", "Write", "MultiEdit"})
 SHELL_TOOLS = frozenset({"run_command", "Bash"})
+_PY_VALUE_FLAGS = frozenset({"-X", "-W", "--check-hash-based-pycs"})
 
 
 def _git(cwd: str | Path, *args: str) -> str:
@@ -66,7 +69,7 @@ def _is_factory_repo(root: Path | None) -> bool:
 
 
 def _split_segments(cmd: str) -> list[str]:
-    """Split a shell command on &&, ||, ;, or newline while respecting quotes."""
+    """Split a shell command on &&, ||, |, ;, or newline while respecting quotes."""
     parts: list[str] = []
     buf: list[str] = []
     quote: str | None = None
@@ -101,7 +104,7 @@ def _split_segments(cmd: str) -> list[str]:
             buf = []
             i += 2
             continue
-        if ch in (";", "\n"):
+        if ch in (";", "\n", "|"):
             seg = "".join(buf).strip()
             if seg:
                 parts.append(seg)
@@ -116,24 +119,80 @@ def _split_segments(cmd: str) -> list[str]:
     return parts
 
 
-def _strip_env_prefix(tokens: list[str]) -> list[str]:
+def _strip_wrappers(tokens: list[str]) -> list[str]:
+    """Strip leading KEY=VAL env prefixes and simple `env` / `command` wrappers."""
     i = 0
-    while i < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i]):
-        i += 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
+            i += 1
+            continue
+        name = Path(tok).name
+        if name == "env":
+            i += 1
+            while i < len(tokens):
+                et = tokens[i]
+                if et in ("-i", "-0", "--ignore-environment", "--null"):
+                    i += 1
+                elif et in ("-u", "--unset", "-C", "--chdir") and i + 1 < len(tokens):
+                    i += 2
+                elif et.startswith("--unset=") or et.startswith("--chdir="):
+                    i += 1
+                elif re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", et):
+                    i += 1
+                else:
+                    break
+            continue
+        if name == "command":
+            i += 1
+            while i < len(tokens) and tokens[i] in ("-p", "--"):
+                i += 1
+            continue
+        break
     return tokens[i:]
 
 
+def _is_gh_flow_invocation(tokens: list[str]) -> bool:
+    """True only when executing gh_flow.py directly or via python*."""
+    if not tokens:
+        return False
+    exe = Path(tokens[0]).name
+    if exe == "gh_flow.py":
+        return True
+    if exe.startswith("python"):
+        i = 1
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok == "-c" or tok == "-m":
+                return False
+            if tok in _PY_VALUE_FLAGS and i + 1 < len(tokens):
+                i += 2
+                continue
+            if tok.startswith("-"):
+                i += 1
+                continue
+            return Path(tok).name == "gh_flow.py"
+    return False
+
+
 def _extract_git_cwd_and_args(tokens: list[str], base_cwd: Path) -> tuple[Path, list[str]]:
-    """Strip leading git flags like -C <dir> and return (effective_cwd, subcmd_args)."""
+    """Strip leading git flags like -C <dir> / -C=<dir> and return (effective_cwd, subcmd_args)."""
     cwd = base_cwd
     i = 1
     while i < len(tokens):
         tok = tokens[i]
         if tok == "-C" and i + 1 < len(tokens):
-            cwd = Path(tokens[i + 1]) if Path(tokens[i + 1]).is_absolute() else base_cwd / tokens[i + 1]
+            target = Path(tokens[i + 1])
+            cwd = target if target.is_absolute() else base_cwd / target
             i += 2
+        elif tok.startswith("-C="):
+            target = Path(tok[3:])
+            cwd = target if target.is_absolute() else base_cwd / target
+            i += 1
         elif tok in ("-c", "--git-dir", "--work-tree") and i + 1 < len(tokens):
             i += 2
+        elif tok.startswith(("--git-dir=", "--work-tree=")):
+            i += 1
         elif tok.startswith("-"):
             i += 1
         else:
@@ -141,11 +200,120 @@ def _extract_git_cwd_and_args(tokens: list[str], base_cwd: Path) -> tuple[Path, 
     return cwd, tokens[i:]
 
 
+def _strip_gh_global_flags(tokens: list[str]) -> list[str]:
+    """Skip global gh flags like -R owner/repo or --repo=owner/repo after `gh`."""
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in ("-R", "--repo", "--hostname") and i + 1 < len(tokens):
+            i += 2
+        elif tok.startswith(("--repo=", "--hostname=")):
+            i += 1
+        elif tok.startswith("-"):
+            i += 1
+        else:
+            break
+    return tokens[i:]
+
+
 def _is_protected_ref(ref: str) -> bool:
-    name = ref.split(":")[-1]
+    name = ref.split(":")[-1].lstrip("+")
     if name.startswith("refs/heads/"):
         name = name[len("refs/heads/"):]
     return name in PROTECTED
+
+
+def _push_positionals(rest: list[str]) -> tuple[bool, list[str]]:
+    """Return (has_explicit_repo_flag, positional_args) for `git push`."""
+    has_repo = False
+    pos: list[str] = []
+    i = 0
+    while i < len(rest):
+        tok = rest[i]
+        if tok == "--":
+            pos.extend(rest[i + 1:])
+            break
+        if tok.startswith("--repo="):
+            has_repo = True
+            i += 1
+        elif tok == "--repo" and i + 1 < len(rest):
+            has_repo = True
+            i += 2
+        elif tok in ("-o", "--push-option", "--receive-pack", "--exec") and i + 1 < len(rest):
+            i += 2
+        elif tok.startswith("-"):
+            i += 1
+        else:
+            pos.append(tok)
+            i += 1
+    return has_repo, pos
+
+
+def _new_branch_name(sub: str, rest: list[str]) -> str | None:
+    """Extract the created branch name from git checkout -b/-B or git switch -c/-C/--create."""
+    i = 0
+    while i < len(rest):
+        tok = rest[i]
+        if sub == "checkout" and tok in ("-b", "-B") and i + 1 < len(rest):
+            return rest[i + 1]
+        if sub == "switch":
+            if tok in ("-c", "-C", "--create", "--force-create") and i + 1 < len(rest):
+                return rest[i + 1]
+            if tok.startswith("--create="):
+                return tok[len("--create="):]
+            if tok.startswith("--force-create="):
+                return tok[len("--force-create="):]
+        i += 1
+    return None
+
+
+def _has_approve_flag(rest: list[str]) -> bool:
+    for tok in rest:
+        if tok == "--":
+            break
+        if tok == "--approve":
+            return True
+        if tok.startswith("-") and not tok.startswith("--") and "a" in tok[1:]:
+            return True
+    return False
+
+
+def _is_ff_only_sync(rest: list[str]) -> bool:
+    """True only when final ff mode is --ff-only and all targets are origin/main|master|FETCH_HEAD."""
+    ff_mode: str | None = None
+    targets: list[str] = []
+    for tok in rest:
+        if tok == "--ff-only":
+            ff_mode = "ff-only"
+        elif tok in ("--no-ff", "--ff"):
+            ff_mode = tok.lstrip("-")
+        elif not tok.startswith("-"):
+            targets.append(tok)
+    return (
+        ff_mode == "ff-only"
+        and bool(targets)
+        and all(t in ("origin/main", "origin/master", "FETCH_HEAD") for t in targets)
+    )
+
+
+def _strip_outer_parens(seg: str) -> str:
+    s = seg.strip()
+    while s.startswith("(") and s.endswith(")"):
+        depth = 0
+        balanced = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0 and idx < len(s) - 1:
+                    balanced = False
+                    break
+        if balanced and depth == 0:
+            s = s[1:-1].strip()
+        else:
+            break
+    return s
 
 
 def check_command(cmd: str, cwd: str | Path, *, strict: bool = False) -> str | None:
@@ -153,16 +321,16 @@ def check_command(cmd: str, cwd: str | Path, *, strict: bool = False) -> str | N
     if os.environ.get("FACTORY_BYPASS_GUARD") == "1":
         return None
     cur_cwd = Path(cwd) if cwd else Path.cwd()
-    for segment in _split_segments(cmd):
+    for raw_segment in _split_segments(cmd):
+        segment = _strip_outer_parens(raw_segment)
         try:
             tokens = shlex.split(segment)
         except ValueError:
             continue
-        tokens = _strip_env_prefix(tokens)
+        tokens = _strip_wrappers(tokens)
         if not tokens:
             continue
-        # Never block gh_flow.py itself.
-        if any(Path(t).name == "gh_flow.py" for t in tokens[:3]):
+        if _is_gh_flow_invocation(tokens):
             continue
         exe = Path(tokens[0]).name
 
@@ -183,8 +351,13 @@ def check_command(cmd: str, cwd: str | Path, *, strict: bool = False) -> str | N
             branch = _current_branch(eff_cwd)
 
             if sub == "push":
-                positionals = [a for a in rest if not a.startswith("-")]
-                refs = positionals[1:] if len(positionals) >= 2 else []
+                if "--all" in rest or "--mirror" in rest:
+                    return (
+                        "Blocked by factory-flow guard: `--all`/`--mirror` pushes protected branches. "
+                        "Push a linked branch and open a PR with `gh_flow.py pr`."
+                    )
+                has_repo, positionals = _push_positionals(rest)
+                refs = positionals if has_repo else (positionals[1:] if len(positionals) >= 2 else [])
                 if any(_is_protected_ref(r) for r in refs):
                     return (
                         "Blocked by factory-flow guard: never push directly to main/master. "
@@ -197,55 +370,39 @@ def check_command(cmd: str, cwd: str | Path, *, strict: bool = False) -> str | N
                     )
 
             elif sub == "merge" and branch in PROTECTED:
-                is_ff_only = "--ff-only" in rest
-                targets = [a for a in rest if not a.startswith("-")]
-                is_origin_sync = bool(targets) and all(
-                    t in ("origin/main", "origin/master", "FETCH_HEAD") for t in targets
-                )
-                if not (is_ff_only and is_origin_sync):
+                if not _is_ff_only_sync(rest):
                     return (
                         f"Blocked by factory-flow guard: never merge locally into '{branch}'. "
                         "Open a PR via `factory-github-flow` (`gh_flow.py pr` -> review -> `gh_flow.py automerge`)."
                     )
 
-            elif sub == "checkout" and "-b" in rest:
-                idx = rest.index("-b")
-                if idx + 1 < len(rest):
-                    new_br = rest[idx + 1]
-                    if not LINKED_OR_CHORE_RE.match(new_br):
-                        return (
-                            f"Blocked by factory-flow guard: branch '{new_br}' has no issue number. "
-                            "Use `gh_flow.py branch` (`gh issue develop`), or prefix with `chore/` or `docs/`."
-                        )
+            elif sub in ("checkout", "switch"):
+                new_br = _new_branch_name(sub, rest)
+                if new_br and not LINKED_OR_CHORE_RE.match(new_br):
+                    return (
+                        f"Blocked by factory-flow guard: branch '{new_br}' has no issue number. "
+                        "Use `gh_flow.py branch` (`gh issue develop`), or prefix with `chore/` or `docs/`."
+                    )
 
-            elif sub == "switch" and ("-c" in rest or "--create" in rest):
-                flag = "-c" if "-c" in rest else "--create"
-                idx = rest.index(flag)
-                if idx + 1 < len(rest):
-                    new_br = rest[idx + 1]
-                    if not LINKED_OR_CHORE_RE.match(new_br):
-                        return (
-                            f"Blocked by factory-flow guard: branch '{new_br}' has no issue number. "
-                            "Use `gh_flow.py branch` (`gh issue develop`), or prefix with `chore/` or `docs/`."
-                        )
-
-        elif exe == "gh" and len(tokens) >= 3 and tokens[1] == "pr":
-            root = _repo_root(cur_cwd)
-            if not strict and not _is_factory_repo(root):
-                continue
-            action = tokens[2]
-            rest = tokens[3:]
-            if action == "merge" and "--disable-auto" not in rest:
-                return (
-                    "Blocked by factory-flow guard: never run `gh pr merge` directly "
-                    "(it skips the mandatory agent review check). "
-                    "Use `gh_flow.py review` followed by `gh_flow.py automerge <pr>`."
-                )
-            if action == "review" and ("--approve" in rest or "-a" in rest):
-                return (
-                    "Blocked by factory-flow guard: agents never approve PRs. "
-                    "Post reviews with `gh_flow.py review --event comment|request-changes`."
-                )
+        elif exe == "gh":
+            gh_args = _strip_gh_global_flags(tokens)
+            if len(gh_args) >= 2 and gh_args[0] == "pr":
+                root = _repo_root(cur_cwd)
+                if not strict and not _is_factory_repo(root):
+                    continue
+                action = gh_args[1]
+                rest = gh_args[2:]
+                if action == "merge" and "--disable-auto" not in rest:
+                    return (
+                        "Blocked by factory-flow guard: never run `gh pr merge` directly "
+                        "(it skips the mandatory agent review check). "
+                        "Use `gh_flow.py review` followed by `gh_flow.py automerge <pr>`."
+                    )
+                if action == "review" and _has_approve_flag(rest):
+                    return (
+                        "Blocked by factory-flow guard: agents never approve PRs. "
+                        "Post reviews with `gh_flow.py review --event comment|request-changes`."
+                    )
     return None
 
 
@@ -258,9 +415,10 @@ def check_file_edit(target_path: str, cwd: str | Path, *, strict: bool = False) 
     p = Path(target_path)
     if not p.is_absolute():
         p = Path(cwd) / p
-    check_dir = p.parent
+    check_dir = p.resolve().parent if p.exists() else p.parent
     while not check_dir.exists() and check_dir != check_dir.parent:
         check_dir = check_dir.parent
+    check_dir = check_dir.resolve()
     root = _repo_root(check_dir)
     if root is None:
         return None
@@ -284,10 +442,13 @@ def check_git_pre_push(lines: list[str]) -> str | None:
         parts = line.split()
         if len(parts) < 3:
             continue
+        local_sha = parts[1]
         remote_ref = parts[2]
         if remote_ref in ("refs/heads/main", "refs/heads/master"):
             bad.append(f"{remote_ref} (direct push to protected branch)")
         elif remote_ref.startswith("refs/heads/"):
+            if local_sha == ZERO_SHA:
+                continue  # allow deleting non-protected remote branches
             short = remote_ref[len("refs/heads/"):]
             if not LINKED_OR_CHORE_RE.match(short):
                 bad.append(f"{short} (must match <type>/<id>-<slug>, chore/*, or docs/*)")

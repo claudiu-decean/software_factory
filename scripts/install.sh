@@ -86,19 +86,7 @@ place() {  # place <src> <project-relative-dest>
     fi
   fi
   echo "  $METHOD   $dest"
-  if [[ $NO_HOOKS -eq 0 ]]; then
-  GUARD_PATH=""
-  if has_tool claude; then
-    GUARD_PATH="$BASE/.claude/skills/factory-github-flow/scripts/guard_flow.py"
-  else
-    GUARD_PATH="$BASE/.agents/skills/factory-github-flow/scripts/guard_flow.py"
-  fi
-  hook_args=(install --mode "$MODE" --base "$BASE" --guard "$GUARD_PATH" --tools "$TOOLS")
-  [[ $DRY_RUN -eq 1 ]] && hook_args+=(--dry-run)
-  python3 "$FACTORY/scripts/install_hooks.py" "${hook_args[@]}"
-fi
-
-if [[ $DRY_RUN -eq 0 ]]; then
+  if [[ $DRY_RUN -eq 0 ]]; then
     mkdir -p "$(dirname "$dest")"
     if [[ $METHOD == link ]]; then ln -s "$src" "$dest"; else cp -R "$src" "$dest"; fi
   fi
@@ -186,13 +174,13 @@ if [[ $MODE == project && $WITH_STACKS -eq 0 ]]; then
 fi
 
 if [[ $NO_HOOKS -eq 0 ]]; then
-  GUARD_PATH=""
-  if has_tool claude; then
-    GUARD_PATH="$BASE/.claude/skills/factory-github-flow/scripts/guard_flow.py"
-  else
-    GUARD_PATH="$BASE/.agents/skills/factory-github-flow/scripts/guard_flow.py"
-  fi
-  hook_args=(install --mode "$MODE" --base "$BASE" --guard "$GUARD_PATH" --tools "$TOOLS")
+  CLAUDE_GUARD="$BASE/.claude/skills/factory-github-flow/scripts/guard_flow.py"
+  AGY_GUARD="$BASE/.agents/skills/factory-github-flow/scripts/guard_flow.py"
+  hook_args=(
+    install --mode "$MODE" --base "$BASE"
+    --claude-guard "$CLAUDE_GUARD" --agy-guard "$AGY_GUARD"
+    --tools "$TOOLS"
+  )
   [[ $DRY_RUN -eq 1 ]] && hook_args+=(--dry-run)
   python3 "$FACTORY/scripts/install_hooks.py" "${hook_args[@]}"
 fi

@@ -10,12 +10,15 @@ Template: `skills/factory-new-project/templates/common/.github/workflows/factory
   on the current `HEAD` commit SHA (with no unaddressed `request-changes`).
 - Requires `Closes #N` / `Fixes #N` / `Resolves #N` and `<type>/<id>-<slug>` branch naming
   (exempts draft PRs and `chore:`/`docs:` titles).
-- Audit a repo anytime with `python3 scripts/gh_flow.py doctor`.
+- Audit a repo anytime with `python3 scripts/gh_flow.py doctor` (exits 0; check JSON `"ok": true|false`).
 
 ## 2. Local git hooks (`.pre-commit-config.yaml`)
 - `no-commit-to-branch` blocks direct commits on `main`/`master` across every agent and CLI.
-- `factory-pre-push-guard` (`stages: [pre-push]`) blocks pushes to `main`/`master` and
-  unlinked non-chore branch names (`chore/` and `docs/` exempted).
+- `factory-pre-push-guard` (`stages: [pre-push]`) reads `PRE_COMMIT_REMOTE_BRANCH` and
+  `PRE_COMMIT_TO_REF` (since `pre-commit` consumes stdin), blocks pushes to `main`/`master`
+  and unlinked non-chore branch names (`chore/` and `docs/` exempted; deleting non-protected
+  branches allowed). For multi-ref pushes, `pre-commit` only sets env vars for the first
+  non-delete ref; CI `factory-flow.yml` remains authoritative.
 
 ## 3. Agent `PreToolUse` guard (`scripts/guard_flow.py`)
 Installed automatically by `scripts/install.sh` (opt out with `--no-hooks`) via
@@ -32,7 +35,8 @@ Only activates inside git repos whose `AGENTS.md` mentions `factory-github-flow`
 - unlinked `git checkout -b` / `git switch -c` (exempts `<type>/<id>-<slug>`, `chore/*`, `docs/*`)
 - file edits while checked out on `main`/`master`
 
-Escape hatch for intentional maintenance: `FACTORY_BYPASS_GUARD=1`.
+Escape hatch for intentional maintenance: export `FACTORY_BYPASS_GUARD=1` in the parent
+shell (inline `FACTORY_BYPASS_GUARD=1 git ...` prefixes are stripped and ignored).
 
 ## 4. Skill triggering, evals, and `AGENTS.md`
 Tight routing descriptions, overlap evals, and explicit rules in `AGENTS.md` keep agents on

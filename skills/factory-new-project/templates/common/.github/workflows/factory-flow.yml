@@ -5,7 +5,7 @@ name: factory-flow
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
 
@@ -34,7 +34,7 @@ jobs:
               r"<!-- factory-agent-review verdict=(comment|request-changes) -->\s*\Z"
           )
           TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
-          CHORE_TITLE_RE = re.compile(r"^(chore|docs)(\([^)]+\))?!?:")
+          CHORE_TITLE_RE = re.compile(r"^(chore|docs)(\([^)]+\))?:")
           CLOSES_RE = re.compile(r"\b(?:closes|fixes|resolves)\s+#\d+\b", re.I)
           LINKED_BRANCH_RE = re.compile(r"^[a-z]+/\d+-[a-z0-9._-]+$")
           CHORE_BRANCH_RE = re.compile(r"^(?:chore|docs)/[a-z0-9._-]+$")
@@ -59,7 +59,13 @@ jobs:
 
           errors = []
           is_chore = bool(CHORE_TITLE_RE.match(title))
-          if not is_chore:
+          if is_chore:
+              if not (CHORE_BRANCH_RE.match(head_ref) or LINKED_BRANCH_RE.match(head_ref)):
+                  errors.append(
+                      f"Chore/docs branch '{head_ref}' must match 'chore/<slug>', "
+                      "'docs/<slug>', or '<type>/<issue#>-<slug>'."
+                  )
+          else:
               if not CLOSES_RE.search(body):
                   errors.append(
                       f"PR #{number} body must link an issue (e.g. 'Closes #123') "
@@ -95,6 +101,8 @@ jobs:
 
           matching = []
           for rev in reviews:
+              if rev.get("state") in ("DISMISSED", "PENDING"):
+                  continue
               assoc = rev.get("author_association") or ""
               rev_body = rev.get("body") or ""
               match = REVIEW_MARK_RE.search(rev_body)
@@ -107,9 +115,9 @@ jobs:
                   f"Run a separate reviewer agent and post with: "
                   f"gh_flow.py review {number} --file review.md --event comment --commit {head_sha}"
               )
-          elif matching[-1] == "request-changes":
+          elif "request-changes" in matching:
               errors.append(
-                  f"Latest factory-agent-review on HEAD ({head_sha[:7]}) requested changes. "
+                  f"A factory-agent-review on HEAD ({head_sha[:7]}) requested changes. "
                   "Fix Blocker/Major findings, push, and post a fresh review."
               )
 
