@@ -1,8 +1,8 @@
 ---
 name: ship-git-workflow
 description: >-
-  Local git: branches, Conventional Commits, rebases, conflicts. Use for
-  commit, rebase or push. Not for PRs (use factory-github-flow).
+  Local git: commits, rebases, conflicts. Use for commit, rebase or push. Not
+  for PRs or merging to main (use factory-github-flow).
 license: MIT
 metadata:
   phase: ship
@@ -59,7 +59,7 @@ Rules:
   **human approves**.
 - Address every comment: fix it, or reply with your reasoning. Push, then
   re-request review.
-- Never merge by hand, never use admin bypass, and never disable required
+- Never merge locally into `main`, never merge by hand, never use admin bypass, and never disable required
   checks to get a merge through. Watching the PR until it merges, and the
   cleanup after, follow **factory-github-flow** (steps 5 and 6).
 

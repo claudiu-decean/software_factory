@@ -1,8 +1,8 @@
 ---
 name: factory-github-flow
 description: >-
-  GitHub issue, branch, PR, review gate, auto-merge. Use when asked to open a
-  PR or for a stuck PR. Not for reviews (use verify-code-review).
+  Issue, branch, PR, review, merge. Use when asked to open a PR, merge
+  changes, or fix a stuck PR. Not for reviews (use verify-code-review).
 license: MIT
 metadata:
   phase: factory
@@ -34,16 +34,10 @@ spec approved ─► 1 issue ─► (test plan, tasks) ─► 2 linked branch �
 ```bash
 python3 scripts/gh_flow.py issue docs/specs/<id>-<slug> [--type fix] [--mode auto|checklist|sub]
 ```
-- Builds the issue from `spec.md`: problem, user stories, and acceptance
-  criteria as `- [ ]` checkboxes. Tasks from `tasks.md`, if present, become
-  checkboxes too.
-- One issue with a checklist; **sub-issues** when there are more than 5
-  tasks or any `[P]` task (`--mode auto`, the default).
-- **Safe to re-run** after a failure. Modes, issues created before tasks:
-  [references/issue-modes.md](references/issue-modes.md).
-- Renames the spec folder to `docs/specs/<issue#>-<slug>/` and writes the
-  issue URL into `spec.md` and `status.md`. From then on, the issue number is
-  the spec id.
+- Builds the issue from `spec.md` (problem, stories, ACs as checkboxes) and `tasks.md` if present.
+- One checklist issue; **sub-issues** when > 5 tasks or any `[P]` task (`--mode auto`).
+- **Safe to re-run.** Modes, issues created before tasks: [references/issue-modes.md](references/issue-modes.md).
+- Renames the folder to `docs/specs/<issue#>-<slug>/` and links the issue in `spec.md` and `status.md`.
 
 ### 2. Create the linked branch (before writing code)
 ```bash
@@ -108,9 +102,8 @@ Read [references/after-the-pr.md](references/after-the-pr.md) for each
 `gh pr merge <pr> --disable-auto`, or GitHub may merge the fix unreviewed.
 
 ## Rules
-- No merge without a separate agent's review, on any track. Never enable
-  auto-merge with `gh pr merge` directly, because that skips the check. Only the
-  user can waive the review, by merging that PR themselves.
+- Never merge locally into `main`, run `gh pr merge` directly, or start non-chore work on an unlinked branch. Guards and `doctor`: [references/guard.md](references/guard.md).
+- No merge without a separate agent's review. Only the user can waive it, by merging that PR themselves.
 - Never merge manually, never use admin bypass, and never force-push the PR
   branch once review has started (`--force-with-lease` only before that).
 - One spec, one issue, one PR (or one per sub-issue). Do not reuse branches.

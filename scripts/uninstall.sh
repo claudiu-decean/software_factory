@@ -7,6 +7,7 @@
 #   uninstall.sh --project <path> [--dry-run] [--force]
 set -euo pipefail
 
+FACTORY="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="" TARGET="" DRY_RUN=0 FORCE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -56,6 +57,12 @@ sys.exit(1 if isinstance(d, dict) and (d.get("include") or d.get("exclude")) els
     removed=$((removed + 1))
   fi
 done < "$MANIFEST"
+
+if [[ -f "$FACTORY/scripts/install_hooks.py" ]]; then
+  unhook_args=(uninstall --mode "$MODE" --base "$BASE")
+  [[ $DRY_RUN -eq 1 ]] && unhook_args+=(--dry-run)
+  python3 "$FACTORY/scripts/install_hooks.py" "${unhook_args[@]}"
+fi
 
 if [[ $DRY_RUN -eq 0 && $kept -eq 0 ]]; then
   rm -f "$MANIFEST"

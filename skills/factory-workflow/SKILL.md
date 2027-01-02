@@ -22,21 +22,14 @@ silently: say which and why.
 - Not: one-line fixes, questions, or a request for one specific skill.
 
 ## Step 0: Orient (always)
-1. Before writing in a repo, even a draft, start in
-   [your own worktree](../factory-github-flow/references/worktrees.md).
+1. Before writing anything, start in
+   [your own worktree](../factory-github-flow/references/worktrees.md); for
+   non-chore work, link an issue/branch via **factory-github-flow** first.
 2. Read the nearest `AGENTS.md` (and any nested one for the touched area).
    If none exists, run **factory-bootstrap** first.
 3. Find the verify commands in `AGENTS.md` (or `make lint test build`). Run
    them at every gate.
-4. **Stack tailoring check.** Run
-   `python3 ../factory-bootstrap/scripts/stack_tailor.py check`. On drift
-   (exit 1: a stack skill missing, unneeded or stale), run `apply`, tell the
-   user what was added or removed, and note it under Decisions in `status.md`.
-   Copies listed as `modified` (edited, or from an older factory version)
-   are never changed: ask the user whether to send the edits to the factory,
-   or delete the copy if unused.
-   Repeat it after a stack change (language, framework or dependency
-   manifest).
+4. **Stack tailoring.** Run `python3 ../factory-bootstrap/scripts/stack_tailor.py check`; on drift run `apply`, report changes, log in `status.md`. Leave `modified` copies (edited or from an older factory version) alone; ask the user to send edits to the factory or delete the copy. Repeat after stack changes.
 5. Classify the request (routing table below).
 
 ## Routing table

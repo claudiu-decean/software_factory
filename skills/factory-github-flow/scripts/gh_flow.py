@@ -9,6 +9,7 @@
   gh_flow.py review <pr> --file review.md --event comment|request-changes --commit SHA
   gh_flow.py automerge <pr>                                    # refuses without an agent review
   gh_flow.py status <pr>
+  gh_flow.py doctor [--base main]                              # audit repo flow enforcement
 
 Every command accepts --dry-run (print the gh commands and bodies, call nothing).
 State is kept in <spec-dir>/.github-flow.json (issue, sub-issues, branch, pr).
@@ -692,6 +693,69 @@ def cmd_status(args, gh: GH) -> dict:
     return result
 
 
+def cmd_doctor(args: argparse.Namespace, gh: GH) -> dict:
+    """Audit local and GitHub enforcement for the mandatory factory flow."""
+    root = Path(git("rev-parse", "--show-toplevel"))
+    checks: dict[str, bool] = {}
+    hints: list[str] = []
+
+    wf = root / ".github/workflows/factory-flow.yml"
+    checks["factory_flow_workflow"] = wf.is_file()
+    if not checks["factory_flow_workflow"]:
+        hints.append("Add .github/workflows/factory-flow.yml from factory-new-project templates.")
+
+    pc = root / ".pre-commit-config.yaml"
+    pc_text = pc.read_text(encoding="utf-8") if pc.is_file() else ""
+    checks["no_commit_to_branch"] = "no-commit-to-branch" in pc_text
+    if not checks["no_commit_to_branch"]:
+        hints.append("Add 'no-commit-to-branch' (main, master) to .pre-commit-config.yaml.")
+
+    agents = root / "AGENTS.md"
+    agents_text = agents.read_text(encoding="utf-8") if agents.is_file() else ""
+    checks["agents_md_flow"] = (
+        "factory-github-flow" in agents_text and "separate agent" in agents_text.lower()
+    )
+    if not checks["agents_md_flow"]:
+        hints.append(
+            "Refresh AGENTS.md '## Software factory' section using factory-bootstrap."
+        )
+
+    base = args.base
+    repo_raw = gh("repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner",
+                  check=False, fake="owner/repo")
+    prot_ok = False
+    if gh.dry_run:
+        gh("api", f"repos/{repo_raw}/branches/{base}/protection", check=False)
+        gh("api", f"repos/{repo_raw}/rules/branches/{base}", check=False)
+        prot_ok = True
+    elif repo_raw:
+        prot_raw = gh("api", f"repos/{repo_raw}/branches/{base}/protection", check=False)
+        rules_raw = gh("api", f"repos/{repo_raw}/rules/branches/{base}", check=False)
+        if prot_raw:
+            try:
+                prot = json.loads(prot_raw)
+                prot_ok = bool(prot.get("required_pull_request_reviews") is not None)
+                if not prot_ok:
+                    prot_ok = "required_status_checks" in prot
+            except ValueError:
+                prot_ok = False
+        if not prot_ok and rules_raw:
+            try:
+                rules = json.loads(rules_raw)
+                if isinstance(rules, list):
+                    types = {r.get("type") for r in rules if isinstance(r, dict)}
+                    prot_ok = "pull_request" in types
+            except ValueError:
+                prot_ok = False
+    checks["branch_protection"] = prot_ok
+    if not prot_ok:
+        hints.append(
+            f"Protect '{base}' on GitHub: require pull requests and the 'factory-flow' check."
+        )
+
+    return {"ok": all(checks.values()), "checks": checks, "hints": hints}
+
+
 def pr_number(value: str) -> str:
     if not re.fullmatch(r"[0-9]+", value):
         raise argparse.ArgumentTypeError(f"expected a PR number, got {value!r}")
@@ -747,6 +811,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("status", help="summarize review, checks and auto-merge state")
     p.add_argument("pr", type=pr_number)
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("doctor", help="check repo flow enforcement: rulesets, workflows, hooks, AGENTS.md")
+    p.add_argument("--base", default="main")
+    p.set_defaults(func=cmd_doctor)
 
     # allow --dry-run after the subcommand too
     raw = list(sys.argv[1:] if argv is None else argv)

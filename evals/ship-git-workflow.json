@@ -1,13 +1,17 @@
 {
   "skill": "ship-git-workflow",
   "should_trigger": [
-    "Commit these changes and open a PR.",
+    "Commit these staged changes with a Conventional Commit message.",
     "Write a commit message for this diff.",
     "Rebase my branch on main and push."
   ],
   "should_not_trigger": [
     {
       "prompt": "Open a PR for spec 42 with auto-merge on.",
+      "expect": "factory-github-flow"
+    },
+    {
+      "prompt": "Set these defaults and merge the changes into main.",
       "expect": "factory-github-flow"
     },
     {

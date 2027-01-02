@@ -13,6 +13,7 @@ fast, so re-check this page when a tool releases a major version, and update
 | **Subagents / custom agents** | `.claude/agents/*.md` (`~/.claude/agents/`) | `.codex/agents/*.toml` (`~/.codex/agents/`) | `.github/agents/*.agent.md` (`~/.copilot/agents/`) | `.gemini/agents/*.md` (`~/.gemini/agents/`) |
 | **Slash commands / prompts** | `.claude/commands/*.md` (`$ARGUMENTS`) | Custom prompts **deprecated**: invoke skills (`$skill-name`) | `.github/prompts/*.prompt.md` (`${input:args}`, VS Code) | `.gemini/commands/*.toml` (`{{args}}`) |
 | **Project instructions** | `CLAUDE.md` (we use `@AGENTS.md` import) | `AGENTS.md` (nearest wins) | `AGENTS.md`, `.github/copilot-instructions.md` | `GEMINI.md` (we use `@AGENTS.md` import) |
+| **Flow guard hooks** (`PreToolUse`) | `.claude/settings.json` (`~/.claude/settings.json`) | git hooks only (`.pre-commit-config.yaml`) | git hooks only (`.pre-commit-config.yaml`) | `.agents/hooks.json` (`~/.gemini/config/hooks.json`, Antigravity) |
 
 ## How the factory maps to them
 - **Skills** are written once in `skills/` and used unchanged by every tool.

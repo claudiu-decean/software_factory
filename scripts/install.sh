@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Install the software factory into agent tools, globally (your home dir) or into a project.
 #
-#   install.sh --global  [--tools all|claude,codex,copilot,gemini] [--copy] [--backup] [--with-stacks] [--dry-run]
-#   install.sh --project <path> [--tools ...] [--link] [--backup] [--with-stacks] [--dry-run]
+#   install.sh --global  [--tools all|claude,codex,copilot,gemini] [--copy] [--backup] [--with-stacks] [--no-hooks] [--dry-run]
+#   install.sh --project <path> [--tools ...] [--link] [--backup] [--with-stacks] [--no-hooks] [--dry-run]
 #
 # Stack skills (stack-*) are tailored per repo: --global leaves them out (and prunes the
 # stack links an older global install made); --project copies only the ones the repo's
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 FACTORY="$(cd "$(dirname "$0")/.." && pwd)"
-MODE="" TARGET="" TOOLS="all" METHOD="" BACKUP=0 DRY_RUN=0 WITH_STACKS=0 TAILOR_FAILED=0
+MODE="" TARGET="" TOOLS="all" METHOD="" BACKUP=0 DRY_RUN=0 WITH_STACKS=0 NO_HOOKS=0 TAILOR_FAILED=0
 
 usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 while [[ $# -gt 0 ]]; do
@@ -30,6 +30,7 @@ while [[ $# -gt 0 ]]; do
     --backup) BACKUP=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --with-stacks) WITH_STACKS=1; shift ;;
+    --no-hooks) NO_HOOKS=1; shift ;;
     -h|--help) usage 0 ;;
     *) echo "unknown argument: $1" >&2; usage 1 ;;
   esac
@@ -85,7 +86,19 @@ place() {  # place <src> <project-relative-dest>
     fi
   fi
   echo "  $METHOD   $dest"
-  if [[ $DRY_RUN -eq 0 ]]; then
+  if [[ $NO_HOOKS -eq 0 ]]; then
+  GUARD_PATH=""
+  if has_tool claude; then
+    GUARD_PATH="$BASE/.claude/skills/factory-github-flow/scripts/guard_flow.py"
+  else
+    GUARD_PATH="$BASE/.agents/skills/factory-github-flow/scripts/guard_flow.py"
+  fi
+  hook_args=(install --mode "$MODE" --base "$BASE" --guard "$GUARD_PATH" --tools "$TOOLS")
+  [[ $DRY_RUN -eq 1 ]] && hook_args+=(--dry-run)
+  python3 "$FACTORY/scripts/install_hooks.py" "${hook_args[@]}"
+fi
+
+if [[ $DRY_RUN -eq 0 ]]; then
     mkdir -p "$(dirname "$dest")"
     if [[ $METHOD == link ]]; then ln -s "$src" "$dest"; else cp -R "$src" "$dest"; fi
   fi
@@ -170,6 +183,18 @@ if [[ $MODE == project && $WITH_STACKS -eq 0 ]]; then
     done
     [[ $had_tailoring -eq 0 ]] && INSTALLED+=("$BASE/.factory-stacks.json	")
   fi
+fi
+
+if [[ $NO_HOOKS -eq 0 ]]; then
+  GUARD_PATH=""
+  if has_tool claude; then
+    GUARD_PATH="$BASE/.claude/skills/factory-github-flow/scripts/guard_flow.py"
+  else
+    GUARD_PATH="$BASE/.agents/skills/factory-github-flow/scripts/guard_flow.py"
+  fi
+  hook_args=(install --mode "$MODE" --base "$BASE" --guard "$GUARD_PATH" --tools "$TOOLS")
+  [[ $DRY_RUN -eq 1 ]] && hook_args+=(--dry-run)
+  python3 "$FACTORY/scripts/install_hooks.py" "${hook_args[@]}"
 fi
 
 if [[ $DRY_RUN -eq 0 ]]; then

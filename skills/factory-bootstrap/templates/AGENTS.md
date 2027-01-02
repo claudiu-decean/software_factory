@@ -42,6 +42,9 @@ This repo uses the software factory skills. Start non-trivial work with the
 `factory-workflow` skill; specs live in `docs/specs/<id>/`.
 - On GitHub, open PRs for a spec or an issue with `factory-github-flow`, not
   with `gh pr create`. For a chore without an issue, follow `ship-git-workflow`.
+- Never push directly to `main`, never merge locally into `main`, and never
+  run `gh pr merge` directly. Use `factory-github-flow` (`gh_flow.py`) for any
+  non-chore change (even without a pre-existing spec or issue).
 - In this repo a separate agent reviews every PR before the merge. Do not ask
   again, unless the user says otherwise. If you skip a step, say so.
 - Stack skills tailored to this repo (`.factory-stacks.json`): <stack-* skills>.
