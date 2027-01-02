@@ -38,6 +38,9 @@ Some tools list skills by name only, so load these by name:
   phase skill. Specs live in `docs/specs/<id>/`.
 - On GitHub, open PRs for a spec or an issue with `factory-github-flow`, not
   with `gh pr create`. For a chore without an issue, follow `ship-git-workflow`.
+- Never push directly to `main`, never merge locally into `main`, and never
+  run `gh pr merge` directly. Use `factory-github-flow` (`gh_flow.py`) for any
+  non-chore change (even without a pre-existing spec or issue).
 - In this repo a separate agent reviews every PR before the merge. Do not ask
   again, unless the user says otherwise. If you skip a step, say so.
 - `stack-{{stack}}` before writing, testing, or reviewing code in this repo

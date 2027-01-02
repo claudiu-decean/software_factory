@@ -4,6 +4,7 @@
     "The spec is approved, create the GitHub issue for it.",
     "Start work on issue #57 with a linked branch.",
     "Open the PR for spec 57 and turn on auto-merge.",
+    "Set these defaults and merge the changes into main.",
     "PR #31 has been open for two days and still has not merged; what is blocking it?"
   ],
   "should_not_trigger": [
@@ -26,6 +27,7 @@
     "Spec folder renamed to <issue#>-<slug>, with the issue link in spec.md and status.md",
     "Branch created with `gh issue develop` (linked to the issue)",
     "PR body has Closes #n and the test plan; never approves or merges manually",
+    "Never merges locally into main or bypasses gh_flow.py automerge",
     "Gets a separate reviewer agent's review of the PR's current commit, without asking the user again, and posts it before enabling auto-merge with `gh_flow.py automerge`"
   ]
 }

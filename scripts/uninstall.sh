@@ -7,6 +7,7 @@
 #   uninstall.sh --project <path> [--dry-run] [--force]
 set -euo pipefail
 
+FACTORY="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="" TARGET="" DRY_RUN=0 FORCE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -23,7 +24,15 @@ case "$MODE" in
   project) BASE="$(cd "$TARGET" && pwd)"; MANIFEST="$BASE/.software-factory-manifest.txt" ;;
   *) echo "choose --global or --project <path>" >&2; exit 1 ;;
 esac
-[[ -f "$MANIFEST" ]] || { echo "no manifest at $MANIFEST: nothing to uninstall"; exit 0; }
+if [[ ! -f "$MANIFEST" ]]; then
+  if [[ -f "$FACTORY/scripts/install_hooks.py" ]]; then
+    unhook_args=(uninstall --mode "$MODE" --base "$BASE")
+    [[ $DRY_RUN -eq 1 ]] && unhook_args+=(--dry-run)
+    python3 "$FACTORY/scripts/install_hooks.py" "${unhook_args[@]}"
+  fi
+  echo "no manifest at $MANIFEST: nothing else to uninstall"
+  exit 0
+fi
 
 removed=0 kept=0
 while IFS=$'\t' read -r path src; do
@@ -56,6 +65,12 @@ sys.exit(1 if isinstance(d, dict) and (d.get("include") or d.get("exclude")) els
     removed=$((removed + 1))
   fi
 done < "$MANIFEST"
+
+if [[ -f "$FACTORY/scripts/install_hooks.py" ]]; then
+  unhook_args=(uninstall --mode "$MODE" --base "$BASE")
+  [[ $DRY_RUN -eq 1 ]] && unhook_args+=(--dry-run)
+  python3 "$FACTORY/scripts/install_hooks.py" "${unhook_args[@]}"
+fi
 
 if [[ $DRY_RUN -eq 0 && $kept -eq 0 ]]; then
   rm -f "$MANIFEST"
