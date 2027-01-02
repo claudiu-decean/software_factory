@@ -223,8 +223,9 @@ def _is_protected_ref(ref: str) -> bool:
     return name in PROTECTED
 
 
-def _push_positionals(rest: list[str]) -> tuple[bool, list[str]]:
-    """Return (has_explicit_repo_flag, positional_args) for `git push`."""
+def _push_positionals(rest: list[str]) -> tuple[bool, bool, list[str]]:
+    """Return (has_all_or_mirror, has_explicit_repo_flag, positional_args) for `git push`."""
+    has_all = False
     has_repo = False
     pos: list[str] = []
     i = 0
@@ -233,7 +234,10 @@ def _push_positionals(rest: list[str]) -> tuple[bool, list[str]]:
         if tok == "--":
             pos.extend(rest[i + 1:])
             break
-        if tok.startswith("--repo="):
+        if tok in ("--all", "--mirror"):
+            has_all = True
+            i += 1
+        elif tok.startswith("--repo="):
             has_repo = True
             i += 1
         elif tok == "--repo" and i + 1 < len(rest):
@@ -246,7 +250,7 @@ def _push_positionals(rest: list[str]) -> tuple[bool, list[str]]:
         else:
             pos.append(tok)
             i += 1
-    return has_repo, pos
+    return has_all, has_repo, pos
 
 
 def _new_branch_name(sub: str, rest: list[str]) -> str | None:
@@ -267,14 +271,23 @@ def _new_branch_name(sub: str, rest: list[str]) -> str | None:
     return None
 
 
+_REVIEW_VALUE_FLAGS = frozenset({"-b", "--body", "-F", "--body-file", "-R", "--repo"})
+
+
 def _has_approve_flag(rest: list[str]) -> bool:
-    for tok in rest:
+    i = 0
+    while i < len(rest):
+        tok = rest[i]
         if tok == "--":
             break
+        if tok in _REVIEW_VALUE_FLAGS and i + 1 < len(rest):
+            i += 2
+            continue
         if tok == "--approve":
             return True
         if tok.startswith("-") and not tok.startswith("--") and "a" in tok[1:]:
             return True
+        i += 1
     return False
 
 
@@ -351,12 +364,12 @@ def check_command(cmd: str, cwd: str | Path, *, strict: bool = False) -> str | N
             branch = _current_branch(eff_cwd)
 
             if sub == "push":
-                if "--all" in rest or "--mirror" in rest:
+                has_all, has_repo, positionals = _push_positionals(rest)
+                if has_all:
                     return (
                         "Blocked by factory-flow guard: `--all`/`--mirror` pushes protected branches. "
                         "Push a linked branch and open a PR with `gh_flow.py pr`."
                     )
-                has_repo, positionals = _push_positionals(rest)
                 refs = positionals if has_repo else (positionals[1:] if len(positionals) >= 2 else [])
                 if any(_is_protected_ref(r) for r in refs):
                     return (

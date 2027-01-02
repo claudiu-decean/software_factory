@@ -144,6 +144,7 @@ class WorkflowAndPreCommitTest(unittest.TestCase):
         ok_rev = json.dumps([{"state": "COMMENTED", "author_association": "OWNER",
                               "body": mark_ok, "commit_id": sha}])
         self.assertEqual(self._run_wf(pr_event(title="chore: tidy", body="", ref="chore/tidy"), ok_rev).returncode, 0)
+        self.assertNotEqual(self._run_wf(pr_event(title="chore:tidy", body="", ref="chore/tidy"), ok_rev).returncode, 0)
         self.assertNotEqual(self._run_wf(pr_event(title="chore: tidy", body="", ref="random"), ok_rev).returncode, 0)
         self.assertNotEqual(self._run_wf(pr_event(title="chore!: break", body="", ref="chore/b"), ok_rev).returncode, 0)
 
@@ -156,6 +157,7 @@ class WorkflowAndPreCommitTest(unittest.TestCase):
         self.assertIn("pre-push", text)
 
         cmd = _extract_pre_push_entry()
+        self.assertNotIn(": ", " ".join(cmd))
         cmd[0] = sys.executable
 
         def run_guard(remote_branch: str, to_ref: str = "1" * 40, bypass: str = "") -> int:
@@ -232,6 +234,8 @@ class GuardFlowTest(unittest.TestCase):
             (self.repo_feat, "python3 skills/factory-github-flow/scripts/gh_flow.py automerge 97"),
             (self.repo_feat, "skills/factory-github-flow/scripts/gh_flow.py review 97 --event comment"),
             (self.repo_feat, "gh pr merge 97 --disable-auto"),
+            (self.repo_feat, "gh pr review 5 -b '-a'"),
+            (self.repo_feat, "git push -- --all"),
             (self.repo_main, "git merge --ff-only origin/main"),
             (self.repo_feat, "git merge origin/main"),
             (self.repo_main, "git checkout -b chore/cleanup"),

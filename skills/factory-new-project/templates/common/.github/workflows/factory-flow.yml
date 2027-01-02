@@ -34,7 +34,7 @@ jobs:
               r"<!-- factory-agent-review verdict=(comment|request-changes) -->\s*\Z"
           )
           TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")
-          CHORE_TITLE_RE = re.compile(r"^(chore|docs)(\([^)]+\))?:")
+          CHORE_TITLE_RE = re.compile(r"^(chore|docs)(\([^)]+\))?:\s")
           CLOSES_RE = re.compile(r"\b(?:closes|fixes|resolves)\s+#\d+\b", re.I)
           LINKED_BRANCH_RE = re.compile(r"^[a-z]+/\d+-[a-z0-9._-]+$")
           CHORE_BRANCH_RE = re.compile(r"^(?:chore|docs)/[a-z0-9._-]+$")
